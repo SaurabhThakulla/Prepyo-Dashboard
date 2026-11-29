@@ -15,6 +15,7 @@ import { api, errorMessage } from '@/lib/api';
 import { Question } from '@/lib/types';
 import { CdsPaperType, cdsApi } from './cdsApi';
 import { cdsKeys, cdsPaperName, cdsQuestion, cdsSubtask, cdsText, setLevel, setName, useCdsMocks, useCdsSets, useCdsExam } from './cdsShared';
+import { combineSetTopics } from '@/lib/setTopics';
 
 interface Checked {
   isCorrect: boolean;
@@ -116,10 +117,11 @@ export default function CdsTaskPractice() {
   const set = page < 0 ? [] : questions.slice(page * SET_SIZE, page * SET_SIZE + SET_SIZE);
   const sets = Array.from({ length: Math.ceil(questions.length / SET_SIZE) }, (_, i) => {
     const items = questions.slice(i * SET_SIZE, i * SET_SIZE + SET_SIZE);
+    const fallback = found?.subtask.name ?? cdsPaperName(paperType) ?? 'Practice';
     return {
       id: String(i + 1),
-      // Named for what it is about, not its number; the list numbers it already.
-      title: setName(items[0]?.contextPassage || items[0]?.prompt || ''),
+      // Combined topics across every question in this 5-question set.
+      title: combineSetTopics(items, fallback, i) || setName(items[0]?.contextPassage || items[0]?.prompt || ''),
       prompt: `${items.length} questions`,
       difficulty: setLevel(items.map(q => q.difficulty)),
       typeNames: [...new Set(items.map(q => q.typeName))],
