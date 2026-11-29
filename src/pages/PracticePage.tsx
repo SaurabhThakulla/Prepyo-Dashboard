@@ -36,10 +36,10 @@ import InlineBlankPassage, { passageHasGaps } from '@/components/practice/Inline
 import { LISTENING_GROUP_TYPE_NAMES, listeningPartOf } from '@/lib/listeningTypes';
 import ConversationPassage, { conversationTurns } from '@/components/practice/ConversationPassage';
 import { isAiRatedListening, isReadAloudTask, isRepeatSentenceTask, isWordHighlightTask, passageText } from '@/lib/listening';
-import { allowsMultipleChoices } from '@/lib/choices';
+import { allowsMultipleChoices, answerGloss } from '@/lib/choices';
 import { minimumWritingWords, writingLengthNote, writingWordCount, writingWordTarget } from '@/lib/writing';
 import { AdminPageSkeleton, PracticePageSkeleton, ReadingPracticeSkeleton } from '@/components/layout/PageSkeleton';
-import { Evaluation, EXAM_MAX_SCORE, ExamType, isAdmin, isExamType, isInstitutionStudent, isPremiumUser, listeningPlays, PracticeAttempt, Question, SkillType, ieltsModuleOf, isCdsSchemaExam } from '@/lib/types';
+import { Evaluation, EXAM_MAX_SCORE, ExamType, isAdmin, isExamType, isInstitutionStudent, isPremiumUser, jlptLevelOf, listeningPlays, PracticeAttempt, Question, SkillType, ieltsModuleOf, isCdsSchemaExam } from '@/lib/types';
 import FreePlanNotice from '@/institution/FreePlanNotice';
 import PracticeActionBar, { CostChip, gradingUnits } from '@/components/practice/flow/PracticeActionBar';
 import MyScore from '@/components/practice/flow/MyScore';
@@ -119,14 +119,36 @@ interface SubmitResult {
 
 // CDS practises from its own backend, one question type at a time.
 const CdsTaskPractice = React.lazy(() => import('@/cds/CdsTaskPractice'));
+// JLPT and EPS-TOPIK practise in 5-question sets, as CDS/NCC do.
+const LanguageSetPractice = React.lazy(() => import('@/components/practice/LanguageSetPractice'));
 
 export default function PracticePage() {
   const [params] = useSearchParams();
-  const { activeExam } = useApp();
+  const { activeExam: contextExam, user } = useApp();
+  const linkedExam = params.get('exam');
+  const activeExam = isExamType(linkedExam) ? linkedExam : contextExam;
+  const mistakeId = params.get('mistake') || undefined;
+  const isMockMode = Boolean(params.get('mock'));
+
   if (isCdsSchemaExam(activeExam)) {
     return (
       <React.Suspense fallback={null}>
         <CdsTaskPractice key={`${params.get('type') ?? ''}-${params.get('paper') ?? ''}`} />
+      </React.Suspense>
+    );
+  }
+  if ((activeExam === 'JLPT' || activeExam === 'EPS_TOPIK') && !mistakeId && !isMockMode && !isAdmin(user)) {
+    const skillParam = params.get('skill') as SkillType | null;
+    const validSkills = Object.keys(SYLLABUS[activeExam]) as SkillType[];
+    const selectedSkill: SkillType =
+      skillParam && validSkills.includes(skillParam) ? skillParam : (validSkills[0] ?? 'reading');
+    return (
+      <React.Suspense fallback={<PracticePageSkeleton />}>
+        <LanguageSetPractice
+          key={`${activeExam}-${selectedSkill}-${params.get('type') ?? ''}`}
+          activeExam={activeExam}
+          selectedSkill={selectedSkill}
+        />
       </React.Suspense>
     );
   }
@@ -259,13 +281,15 @@ function PracticePageContent() {
     if (opensOnList) setIsDrawerOpen(true);
   }, [listKey, opensOnList]);
 
+  const jlptLevel = activeExam === 'JLPT' ? jlptLevelOf(user) : undefined;
+
   const loadQuestionsForSubtask = useCallback(async () => {
     if (mistakeId) return;
     setLoading(true);
     setLoadFailed(false);
     try {
       const data = await queryClient.fetchQuery({
-        queryKey: queryKeys.questions(activeExam, selectedSkill),
+        queryKey: queryKeys.questions(activeExam, selectedSkill, jlptLevel),
         queryFn: () => fetchAllQuestions(activeExam, selectedSkill),
         staleTime: 5 * 60_000,
       });
@@ -307,7 +331,7 @@ function PracticePageContent() {
     } finally {
       setLoading(false);
     }
-  }, [activeExam, selectedSkill, typeParam, mistakeId, searchParams, queryClient]);
+  }, [activeExam, selectedSkill, jlptLevel, typeParam, mistakeId, searchParams, queryClient]);
 
   useEffect(() => {
     if (!isTestMockMode && !listeningPart && (isDrawerOpen || Boolean(typeParam)) && !mistakeId && questions.length === 0 && !loadFailed) {
@@ -1229,6 +1253,8 @@ function PracticePageContent() {
                     language={currentQuestion.exam === 'JLPT' ? 'Japanese' : 'Korean'}
                     premium={isPremiumUser(user)}
                     institution={isInstitutionStudent(user)}
+                    passage={passageText(currentQuestion)}
+                    answer={answerGloss(result?.review)}
                     initial={
                       result?.review?.audioTranslation
                         ? { text: result.review.audioTranslation, audioUrl: result.review.translationAudioUrl }
