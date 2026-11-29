@@ -1,14 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { Languages, Pause, Play } from 'lucide-react';
+import { choiceGlosses, underlineEnglish } from '@/lib/choices';
 import { splitTurns } from '@/lib/listeningScript';
 import { Playback, speakScript, StoppedError } from '@/lib/scriptPlayer';
 import { cn } from '@/lib/utils';
+import { MarkedText } from './OptionContent';
 
 interface EnglishVersionProps {
   /** The script in English, with the same speaker labels ("Man:", "Woman:"). */
   text: string;
   /** A stored recording of it. Without one the browser's English voice reads it. */
   audioUrl?: string;
+  /** Original question passage with `__word__` underline markers, so English underlines the matching part. */
+  passage?: string;
+  /** Correct choice gloss after submission, to disambiguate the underlined word. */
+  answer?: string;
 }
 
 /**
@@ -17,18 +23,47 @@ interface EnglishVersionProps {
  * ("Woman:", "Text:", "Choices:"). Premium learners can open it at any time;
  * after answering it also comes with the review.
  */
-/** "A. Yes. B. No." → ["A. Yes.", "B. No."], one line per choice. */
+/** "A. Yes. B. No." or "1. Yes. 2. No." → one line per choice. */
 export function splitChoices(text: string): string[] {
-  return text.split(/\s+(?=[B-D]\.\s)/);
+  return text.split(/\s+(?=(?:[B-D]|[2-4])\.\s)/);
 }
 
-export default function EnglishVersion({ text, audioUrl }: EnglishVersionProps) {
+/**
+ * Strips "(not a word)" markers before reading aloud so only the actual
+ * choices are spoken (while keeping the label visible in the card).
+ */
+export function spokenEnglishScript(text: string): string {
+  return text
+    .replace(/(?:^|\s+)(?:\d+|[A-D])\.\s*\(not a word\)\.?(?=\s|$)/gi, '')
+    .replace(/\s*\(not a word\)/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+function underlineForDisplay(turnText: string, fullText: string, passage?: string, answer?: string): string {
+  if (!passage || !/__[^_]+__/.test(passage)) return turnText;
+  if (answer || /^__[^_]+__$/.test(passage.trim())) return underlineEnglish(turnText, passage, answer);
+  const unique = [
+    ...new Set(
+      choiceGlosses(fullText, 6)
+        .map(gloss => underlineEnglish(turnText, passage, gloss))
+        .filter(marked => marked !== turnText),
+    ),
+  ];
+  return unique.length === 1 ? unique[0] : turnText;
+}
+
+export default function EnglishVersion({ text, audioUrl, passage, answer }: EnglishVersionProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const speech = useRef<Playback | null>(null);
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [speed, setSpeed] = useState(1);
-  const canSpeak = Boolean(audioUrl) || (typeof window !== 'undefined' && 'speechSynthesis' in window);
+  const browserSpeechSupported = typeof window !== 'undefined' && 'speechSynthesis' in window;
+  const canSpeak = Boolean(audioUrl) || browserSpeechSupported;
+  // Older stored English recordings include "(not a word)" verbatim; prefer cleaned
+  // browser speech for those items when speechSynthesis is available.
+  const useStoredAudio = Boolean(audioUrl) && (!/\(not a word\)/i.test(text) || !browserSpeechSupported);
   const turns = splitTurns(text);
 
   useEffect(() => () => speech.current?.stop(), []);
@@ -47,7 +82,7 @@ export default function EnglishVersion({ text, audioUrl }: EnglishVersionProps) 
 
   const play = async () => {
     setError(null);
-    if (audioUrl) {
+    if (useStoredAudio) {
       const audio = audioRef.current;
       if (!audio) return;
       audio.currentTime = 0;
@@ -55,7 +90,7 @@ export default function EnglishVersion({ text, audioUrl }: EnglishVersionProps) 
       audio.play().catch(() => setError("The audio couldn't play. Check your sound is on and try again."));
       return;
     }
-    const playback = speakScript(text, undefined, speed);
+    const playback = speakScript(spokenEnglishScript(text), undefined, speed);
     speech.current = playback;
     setPlaying(true);
     try {
@@ -124,15 +159,19 @@ export default function EnglishVersion({ text, audioUrl }: EnglishVersionProps) 
             <div key={i}>
               <span className="font-bold">Choices:</span>
               <ul className="mt-0.5 space-y-0.5">
-                {splitChoices(turn.text).map(choice => (
-                  <li key={choice}>{choice}</li>
+                {splitChoices(turn.text).map((choice, idx) => (
+                  <li key={`${idx}-${choice}`}>
+                    <MarkedText text={choice} />
+                  </li>
                 ))}
               </ul>
             </div>
           ) : (
             <p key={i}>
               {turn.speaker && <span className="font-bold">{turn.speaker}: </span>}
-              {turn.text}
+              <MarkedText
+                text={turn.speaker === 'Text' ? underlineForDisplay(turn.text, text, passage, answer) : turn.text}
+              />
             </p>
           ),
         )}
