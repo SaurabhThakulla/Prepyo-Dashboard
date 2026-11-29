@@ -25,7 +25,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { EXAM_LABELS, EXAM_MAX_SCORE, ExamType, SkillType } from '@/lib/types';
-import { SYLLABUS, taskInstruction } from '@/lib/syllabus';
+import { SYLLABUS, taskInstruction, taskSummary } from '@/lib/syllabus';
 import { getTaskMetadata } from '@/lib/taskMetadata';
 import {
   formatQuestionDisplayNumber,
@@ -39,6 +39,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 export interface DrawerItem {
   id: string;
   title: string;
+  subtitle?: string;
   prompt?: string;
   difficulty?: string;
   imageKind?: string;
@@ -197,8 +198,8 @@ export default function QuestionDrawer<T extends DrawerItem>({
   }, [questions, exam, skill]);
 
   const taskMeta = useMemo(() => getTaskMetadata(exam, skill, typeKey, isMock), [exam, skill, typeKey, isMock]);
-  // The exam's own instruction line, where it prints one (EPS-TOPIK's Korean 지시문).
-  const instruction = !isMock && typeKey ? taskInstruction(exam, skill, typeKey) : undefined;
+  // JLPT shows the plain-English summary; EPS-TOPIK keeps its official Korean 지시문.
+  const instruction = !isMock && typeKey ? (exam === 'JLPT' ? taskSummary(exam, skill, typeKey) : taskInstruction(exam, skill, typeKey)) : undefined;
 
   // Filter & sort questions
   const filteredQuestions = useMemo(() => {
@@ -215,6 +216,7 @@ export default function QuestionDrawer<T extends DrawerItem>({
           dispNum === qNum ||
           dispNum.includes(qNum) ||
           q.title?.toLowerCase().includes(qLower) ||
+          q.subtitle?.toLowerCase().includes(qLower) ||
           q.prompt?.toLowerCase().includes(qLower) ||
           q.id.toLowerCase().includes(qLower)
         );
@@ -302,7 +304,7 @@ export default function QuestionDrawer<T extends DrawerItem>({
                 </div>
                 <p className="text-xs text-white/70 truncate mt-0.5">{taskMeta.scoreWeight}</p>
                 {instruction && (
-                  <p lang="ko" className="text-xs text-white/85 font-medium truncate mt-0.5">
+                  <p lang={exam === 'EPS_TOPIK' ? 'ko' : undefined} className="text-xs text-white/85 font-medium truncate mt-0.5">
                     {instruction}
                   </p>
                 )}
@@ -495,6 +497,11 @@ export default function QuestionDrawer<T extends DrawerItem>({
                     <span className="block text-sm font-semibold text-slate-800 dark:text-slate-100 group-hover:text-primary dark:group-hover:text-white transition-colors truncate">
                       #{displayNumber} {displayTitle}
                     </span>
+                    {question.subtitle && (
+                      <span className="block text-xs text-slate-500 dark:text-slate-400 truncate">
+                        {question.subtitle}
+                      </span>
+                    )}
 
                     <div className="flex items-center gap-1.5 flex-wrap">
                       {question.difficulty && (
