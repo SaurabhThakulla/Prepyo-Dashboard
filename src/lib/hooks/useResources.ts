@@ -27,9 +27,9 @@ import {
  * lets a page say so instead of showing numbers nobody earned.
  */
 
-export function useMocks(exam: ExamType) {
+export function useMocks(exam: ExamType, variant?: string) {
   return useQuery({
-    queryKey: queryKeys.mocks(exam),
+    queryKey: queryKeys.mocks(exam, variant),
     queryFn: () => api.get<{ mocks: Mock[] }>('/mocks', { exam }),
   });
 }
@@ -101,9 +101,9 @@ export async function fetchAllQuestions(exam: ExamType, skill: SkillType): Promi
   return { questions: all };
 }
 
-export function useQuestions(exam: ExamType, skill: SkillType) {
+export function useQuestions(exam: ExamType, skill: SkillType, variant?: string) {
   return useQuery({
-    queryKey: queryKeys.questions(exam, skill),
+    queryKey: queryKeys.questions(exam, skill, variant),
     queryFn: () => fetchAllQuestions(exam, skill),
   });
 }
