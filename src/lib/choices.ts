@@ -96,3 +96,13 @@ export function choiceGlosses(english: string | undefined, count: number): strin
   }
   return glosses;
 }
+
+/** Extracts the right option's English gloss from a reviewed question payload. */
+export function answerGloss(
+  review?: Pick<Question, 'audioTranslation' | 'options' | 'correctAnswers'>,
+): string | undefined {
+  if (!review?.options?.length || !review.correctAnswers?.length) return undefined;
+  const right = new Set(review.correctAnswers.map(s => s.trim().toLowerCase()));
+  const idx = review.options.findIndex(o => right.has(o.id.trim().toLowerCase()));
+  return idx >= 0 ? choiceGlosses(review.audioTranslation, review.options.length)[idx] : undefined;
+}

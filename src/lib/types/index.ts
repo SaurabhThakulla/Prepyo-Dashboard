@@ -313,6 +313,10 @@ export interface Question {
   translationAudioUrl?: string;
   /** An English version exists; premium learners can open it with Help. */
   hasTranslation?: boolean;
+  /** Short one-line English preview of a reading item for the question list. */
+  englishPreview?: string;
+  /** Broad 1-2 word topic label (e.g. "Health", "Travel") for set summaries. */
+  contextTopic?: string;
   imageUrl?: string;
   /** What the picture is on a chart task: bar, line, pie, table, process, map, mixed or diagram. */
   imageKind?: string;

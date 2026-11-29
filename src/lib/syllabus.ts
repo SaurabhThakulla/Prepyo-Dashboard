@@ -50,7 +50,10 @@ export function taskInstruction(exam: ExamType, skill: SkillType, key: string): 
 export function taskSummary(exam: ExamType, skill: SkillType, name: string): string | undefined {
   const examData = (syllabusData.exams as Record<string, any>)[exam];
   const topics = (examData?.skills as Record<string, { topics: (Topic & { simpleDescription?: string })[] }> | undefined)?.[skill]?.topics ?? [];
-  return topics.find(topic => topic.name === name)?.simpleDescription ?? partsOf(exam, skill).find(part => part.name === name)?.simpleDescription;
+  return (
+    topics.find(topic => topic.name === name || matchesTypeKey(topic.name, name))?.simpleDescription ??
+    partsOf(exam, skill).find(part => part.name === name || matchesTypeKey(part.name, name))?.simpleDescription
+  );
 }
 
 type Topic = { name: string; module?: string };
