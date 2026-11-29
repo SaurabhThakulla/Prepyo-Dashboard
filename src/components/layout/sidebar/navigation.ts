@@ -174,7 +174,7 @@ export function buildSections(
   nccWing: NccWing = 'army',
 ): PrimarySectionConfig[] {
   const isPTE = activeExam === 'PTE';
-  // EPS-TOPIK and JLPT have no sectional mocks yet; their full mocks are to come.
+  // EPS-TOPIK has no mock papers yet; JLPT has 10 full-length mocks per level.
   const isLanguageExam = activeExam === 'EPS_TOPIK' || activeExam === 'JLPT';
   // CDS is practised as whole papers, timed, through its own backend.
   const isCds = activeExam === 'CDS';
@@ -313,6 +313,8 @@ export function buildSections(
           ? [{ href: '/mocks', label: 'NCC mock tests', icon: ClipboardCheck, sublabel: "'B' and 'C' certificate written papers" }]
           : isCds
           ? [{ href: '/mocks', label: 'CDS papers', icon: ClipboardCheck, sublabel: 'English, GK and Maths, timed' }]
+          : activeExam === 'JLPT'
+          ? [{ href: '/mocks', label: 'JLPT mock tests', icon: ClipboardCheck, sublabel: 'Timed full-length N5 & N4 papers' }]
           : isLanguageExam ? [] : isPTE ? pteMockItems(pteVariant) : ieltsMockItems()),
         ...(isCds || isNcc ? [] : [{
           href: '/diagnostic',
