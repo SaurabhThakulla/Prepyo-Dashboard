@@ -49,6 +49,10 @@ export default function MockExamRunner({
   onExit,
 }: MockExamRunnerProps) {
   const isLastQuestion = currentIndex >= questions.length - 1;
+  const currentSection = currentQuestion
+    ? mock.sections.find(s => s.questionIds.includes(currentQuestion.id))
+    : undefined;
+  const isJapanese = currentQuestion?.exam === 'JLPT';
 
   return (
     <div data-practice-workspace className="w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6 pb-10">
@@ -57,7 +61,7 @@ export default function MockExamRunner({
         className="-mx-4 -mt-6 sm:-mx-6 lg:-mx-8"
         code={`${currentIndex + 1}`}
         title={mock.title}
-        subtitle={`${mock.exam.replace('_', '-')} • question ${currentIndex + 1} of ${questions.length}`}
+        subtitle={`${mock.exam.replace('_', '-')}${currentSection ? ` • ${currentSection.name}` : ''} • question ${currentIndex + 1} of ${questions.length}`}
         secondsLeft={secondsLeft}
         answered={{ done: questions.filter(question => answers[question.id]).length, total: questions.length }}
         actions={
@@ -95,9 +99,12 @@ export default function MockExamRunner({
 
             <div className="space-y-4">
               <h4 className="font-display font-bold text-base text-foreground">{currentQuestion.title}</h4>
-              <div className="p-4 rounded-xl bg-background border border-border text-xs sm:text-sm text-foreground leading-relaxed whitespace-pre-line">
-                {/* CDS underlines the word a vocabulary question asks about, as the paper does. */}
-                {isCdsSchemaExam(currentQuestion.exam) ? <MarkedText text={currentQuestion.prompt} /> : currentQuestion.prompt}
+              <div
+                lang={isJapanese ? 'ja' : undefined}
+                className="p-4 rounded-xl bg-background border border-border text-xs sm:text-sm text-foreground leading-relaxed whitespace-pre-line"
+              >
+                {/* CDS and JLPT underline the asked-about word, as the test paper does. */}
+                {isCdsSchemaExam(currentQuestion.exam) || isJapanese ? <MarkedText text={currentQuestion.prompt} /> : currentQuestion.prompt}
               </div>
 
               {currentQuestion.contextPassage && !isWordHighlightTask(currentQuestion) && !isRepeatSentenceTask(currentQuestion) && (
@@ -109,8 +116,11 @@ export default function MockExamRunner({
                     onChange={blankResponses => onAnswer(currentQuestion, { blankResponses })}
                   />
                 ) : (
-                  <div className="p-4 rounded-xl bg-background border border-border text-xs text-foreground leading-relaxed max-h-56 overflow-y-auto">
-                    {isCdsSchemaExam(currentQuestion.exam)
+                  <div
+                    lang={isJapanese ? 'ja' : undefined}
+                    className="p-4 rounded-xl bg-background border border-border text-xs sm:text-sm text-foreground leading-relaxed max-h-56 overflow-y-auto"
+                  >
+                    {isCdsSchemaExam(currentQuestion.exam) || isJapanese
                       ? <span className="whitespace-pre-line"><MarkedText text={passageText(currentQuestion)} /></span>
                       : passageText(currentQuestion)}
                   </div>
@@ -127,7 +137,10 @@ export default function MockExamRunner({
                 audioUrl={currentQuestion.audioUrl}
                 audioTranscript={currentQuestion.audioTranscript}
                 scriptOnRequest={currentQuestion.scriptOnRequest}
-                singlePlay={currentQuestion.exam === 'IELTS'}
+                singlePlay={
+                  currentQuestion.exam === 'IELTS' ||
+                  ((currentQuestion.exam === 'EPS_TOPIK' || currentQuestion.exam === 'JLPT') && currentQuestion.skill === 'listening')
+                }
                 title={currentQuestion.title}
                 allowTranscript={false}
               />}

@@ -31,6 +31,16 @@ interface ScoreReportListProps {
   onBrowseCatalog: () => void;
 }
 
+/** Fallback title for a mock attempt when the current catalog does not list its ID (e.g. switched JLPT level). */
+function mockTitleFor(attempt: MockAttempt, mocks: Mock[]): string {
+  const fromCatalog = mocks.find(mock => mock.id === attempt.mockId)?.title;
+  if (fromCatalog) return fromCatalog;
+  if (SECTION_MOCK_TITLES[attempt.mockId]) return SECTION_MOCK_TITLES[attempt.mockId];
+  const jlpt = /^mock-jlpt-(n[45])-(\d+)$/.exec(attempt.mockId);
+  if (jlpt) return `JLPT ${jlpt[1].toUpperCase()} Mock Test ${Number(jlpt[2])}`;
+  return attempt.mockId;
+}
+
 /** Past attempts, newest first, each opening into a ScoreReport. */
 export default function ScoreReportList({
   attempts,
@@ -67,7 +77,7 @@ export default function ScoreReportList({
             <div className="flex items-center gap-2">
               <Badge variant="indigo">{attempt.exam}</Badge>
               <span className="text-xs font-bold text-foreground">
-                {mocks.find(mock => mock.id === attempt.mockId)?.title ?? SECTION_MOCK_TITLES[attempt.mockId] ?? attempt.mockId}
+                {mockTitleFor(attempt, mocks)}
               </span>
             </div>
             <div className="text-xs text-muted-foreground flex items-center gap-3">
@@ -86,7 +96,13 @@ export default function ScoreReportList({
                 {attempt.exam === 'IELTS' ? 'Band' : isCdsSchemaExam(attempt.exam) ? 'Net marks' : 'Score'}
               </div>
               <div className="font-display text-2xl font-black text-foreground">
-                {attempt.exam === 'IELTS' ? attempt.userScore.toFixed(1) : isCdsSchemaExam(attempt.exam) ? attempt.userScore.toFixed(2) : Math.round(attempt.userScore)}
+                {attempt.exam === 'IELTS'
+                  ? attempt.userScore.toFixed(1)
+                  : isCdsSchemaExam(attempt.exam)
+                    ? attempt.userScore.toFixed(2)
+                    : attempt.exam === 'JLPT'
+                      ? `${Math.round(attempt.userScore)} / 180`
+                      : Math.round(attempt.userScore)}
               </div>
             </div>
 

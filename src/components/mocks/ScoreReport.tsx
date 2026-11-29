@@ -31,6 +31,15 @@ export default function ScoreReport({ attempt, outcome, onBack, onRedo }: ScoreR
     return <CdsTestReport attemptId={attempt.id} onBack={onBack} onRedo={onRedo} />;
   }
   const skillScores = Object.entries(attempt.skillScores ?? {});
+  const isJLPT = attempt.exam === 'JLPT';
+  const jlptPassOverall = attempt.examVersionId === 'jlpt-n4-2026-01' ? 90 : 80;
+  const jlptReading = attempt.skillScores?.reading ?? 0;
+  const jlptListening = attempt.skillScores?.listening ?? 0;
+  const jlptPassed =
+    isJLPT &&
+    Math.round(attempt.userScore) >= jlptPassOverall &&
+    Math.round(jlptReading) >= 38 &&
+    Math.round(jlptListening) >= 19;
 
   return (
     <Card className="border-primary/40 p-6 sm:p-8 space-y-6 mx-4 sm:mx-6 lg:mx-8 my-6">
@@ -61,12 +70,19 @@ export default function ScoreReport({ attempt, outcome, onBack, onRedo }: ScoreR
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card className="bg-background p-5 text-center space-y-1">
           <span className="text-xs font-bold text-muted-foreground uppercase">
-            Estimated Overall
+            {isJLPT ? 'Overall Score' : 'Estimated Overall'}
           </span>
           <div className="font-display text-4xl font-black text-foreground">
             {Math.round(attempt.userScore)}
+            {isJLPT && <span className="text-xs font-bold text-muted-foreground"> / 180</span>}
           </div>
-          <Badge variant="default">Practice estimate</Badge>
+          {isJLPT ? (
+            <Badge variant={jlptPassed ? 'success' : 'default'}>
+              {jlptPassed ? 'Pass' : `Below pass (${jlptPassOverall}/180)`}
+            </Badge>
+          ) : (
+            <Badge variant="default">Practice estimate</Badge>
+          )}
         </Card>
 
         {/* A writing paper is rated, not counted, so it has no correct-answer tally. */}
@@ -108,14 +124,25 @@ export default function ScoreReport({ attempt, outcome, onBack, onRedo }: ScoreR
         <div className="space-y-3 pt-2">
           <h3 className="font-display text-sm font-bold text-foreground">Skill breakdown</h3>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {skillScores.map(([skill, score]) => (
-              <div key={skill} className="p-3.5 rounded-xl bg-card border border-border text-center space-y-1">
-                <span className="text-xs font-bold text-muted-foreground uppercase capitalize">{skill}</span>
-                <div className="font-display text-xl font-black text-foreground">
-                  {Math.round(score)}
+            {skillScores.map(([skill, score]) => {
+              const label = isJLPT
+                ? skill === 'reading'
+                  ? 'Knowledge & Reading'
+                  : skill === 'listening'
+                    ? 'Listening'
+                    : skill
+                : skill;
+              const max = isJLPT ? (skill === 'reading' ? 120 : skill === 'listening' ? 60 : null) : null;
+              return (
+                <div key={skill} className="p-3.5 rounded-xl bg-card border border-border text-center space-y-1">
+                  <span className="text-xs font-bold text-muted-foreground uppercase">{label}</span>
+                  <div className="font-display text-xl font-black text-foreground">
+                    {Math.round(score)}
+                    {max != null && <span className="text-xs font-bold text-muted-foreground"> / {max}</span>}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

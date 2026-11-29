@@ -6,7 +6,7 @@ import { queryKeys } from '@/lib/queryKeys';
 import { Award, BarChart3, FileText } from 'lucide-react';
 import { MocksPageSkeleton } from '@/components/layout/PageSkeleton';
 import { Card } from '@/components/ui/card';
-import { EXAM_LABELS, Mock, MockAttempt, isCdsSchemaExam } from '@/lib/types';
+import { EXAM_LABELS, jlptLevelOf, Mock, MockAttempt, isCdsSchemaExam } from '@/lib/types';
 import { api, errorMessage } from '@/lib/api';
 import { useToast } from '@/components/ui/toast';
 import { useMocks, useMockAttempts } from '@/lib/hooks/useResources';
@@ -24,18 +24,19 @@ const IeltsMockCenter = lazy(() => import('@/components/mocks/IeltsMockCenter'))
 const PteMockCenter = lazy(() => import('@/components/pteMock/PteMockCenter'));
 const PteMockHistory = lazy(() => import('@/components/pteMock/PteMockHistory'));
 const CdsPaperCatalog = lazy(() => import('@/cds/CdsPaperCatalog'));
+const JlptMockCatalog = lazy(() => import('@/components/mocks/JlptMockCatalog'));
 
 export default function MocksPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { activeExam } = useApp();
+  const { activeExam, user } = useApp();
   const toast = useToast();
 
   const activeTab = searchParams.get('tab') === 'reports' ? 'reports' : 'catalog';
 
   const [reviewAttempt, setReviewAttempt] = useState<MockAttempt | null>(null);
 
-  const mocksQuery = useMocks(activeExam);
+  const mocksQuery = useMocks(activeExam, activeExam === 'JLPT' ? jlptLevelOf(user) : undefined);
   const attemptsQuery = useMockAttempts();
   const queryClient = useQueryClient();
 
@@ -241,6 +242,22 @@ export default function MocksPage() {
             if (mock) void startMock(mock);
           }}
           onReview={id => navigate(`/mocks?review=${id}`)}
+        />
+      </Suspense>
+    );
+  }
+
+  // JLPT lists its 10 timed mock tests for the learner's chosen level (N5 or N4).
+  if (activeExam === 'JLPT' && activeTab === 'catalog') {
+    return (
+      <Suspense fallback={<AppPageSkeleton />}>
+        <JlptMockCatalog
+          tabs={tabs}
+          mocks={mocks}
+          attempts={otherAttempts}
+          isLoading={loading}
+          onStart={startMock}
+          onReview={setReviewAttempt}
         />
       </Suspense>
     );
