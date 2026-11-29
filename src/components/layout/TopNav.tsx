@@ -132,12 +132,12 @@ export default function TopNav() {
         <div data-stay aria-hidden className="fixed inset-0 z-30 hidden lg:block bg-slate-950/40 backdrop-blur-[2px] animate-in fade-in-0 duration-150" onClick={() => setOpenId(null)} />
       )}
 
-      <header className="sticky top-0 z-40 hidden lg:flex h-16 w-full min-w-0 items-center justify-between gap-3 xl:gap-6 px-4 sm:px-6 xl:px-8 text-white bg-gradient-to-r from-[#2a56cf] via-primary to-[#1a3a9c] dark:from-slate-950 dark:via-blue-950 dark:to-slate-950 shadow-[0_1px_0_rgba(255,255,255,0.08),0_10px_30px_-15px_rgba(15,23,42,0.6)] select-none">
+      <header className="sticky top-0 z-40 hidden lg:grid lg:grid-cols-[1fr_auto_1fr] h-16 w-full min-w-0 items-center gap-3 xl:gap-6 px-4 sm:px-6 xl:px-8 text-white bg-gradient-to-r from-[#2a56cf] via-primary to-[#1a3a9c] dark:from-slate-950 dark:via-blue-950 dark:to-slate-950 shadow-[0_1px_0_rgba(255,255,255,0.08),0_10px_30px_-15px_rgba(15,23,42,0.6)] select-none">
         {/* Brand, and the exam being studied */}
         <Link
           to={isAdmin(user) ? '/admin' : '/dashboard'}
           title={user?.institution ? `${user.institution.name} Home` : 'Home'}
-          className="group flex shrink-0 items-center gap-2.5 xl:gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-white max-w-[180px] xl:max-w-[260px] min-w-0"
+          className="group flex shrink-0 justify-self-start items-center gap-2.5 xl:gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-white max-w-[180px] xl:max-w-[260px] min-w-0"
         >
           {user?.institution ? (
             <BrandMark
@@ -159,7 +159,7 @@ export default function TopNav() {
           </span>
         </Link>
 
-        <nav aria-label="Sections" className="flex min-w-0 items-center gap-3 xl:gap-5 shrink">
+        <nav aria-label="Sections" className="flex min-w-0 justify-self-center items-center gap-3 xl:gap-5 shrink">
           {sections.map(section => {
             const Icon = section.icon;
             const isOpen = openId === section.id;
@@ -194,7 +194,7 @@ export default function TopNav() {
           })}
         </nav>
 
-        <div className="flex shrink-0 items-center gap-2 xl:gap-3">
+        <div className="flex shrink-0 justify-self-end items-center gap-2 xl:gap-3">
           {activeTestSession?.isActive && (
             <div
               role="status"
