@@ -1,3 +1,5 @@
+import { useApp } from '@/context/AppContext';
+import { natTitle } from '@/lib/types';
 import React from 'react';
 import { Play, FileText, Calendar, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -36,7 +38,7 @@ function mockTitleFor(attempt: MockAttempt, mocks: Mock[]): string {
   const fromCatalog = mocks.find(mock => mock.id === attempt.mockId)?.title;
   if (fromCatalog) return fromCatalog;
   if (SECTION_MOCK_TITLES[attempt.mockId]) return SECTION_MOCK_TITLES[attempt.mockId];
-  const jlpt = /^mock-jlpt-(n[45])-(\d+)$/.exec(attempt.mockId);
+  const jlpt = /^mock-jlpt-(n[45])-(?:r2-)?(\d+)$/.exec(attempt.mockId);
   if (jlpt) return `JLPT ${jlpt[1].toUpperCase()} Mock Test ${Number(jlpt[2])}`;
   return attempt.mockId;
 }
@@ -48,6 +50,7 @@ export default function ScoreReportList({
   onReview,
   onBrowseCatalog,
 }: ScoreReportListProps) {
+  const { user } = useApp();
   if (attempts.length === 0) {
     return (
       <Card className="text-center py-16 p-6 border-dashed border-border space-y-3">
@@ -77,7 +80,7 @@ export default function ScoreReportList({
             <div className="flex items-center gap-2">
               <Badge variant="indigo">{attempt.exam}</Badge>
               <span className="text-xs font-bold text-foreground">
-                {mockTitleFor(attempt, mocks)}
+                {natTitle(mockTitleFor(attempt, mocks), user?.natTest)}
               </span>
             </div>
             <div className="text-xs text-muted-foreground flex items-center gap-3">

@@ -37,3 +37,12 @@ export function passageText(question: Question): string {
 export function isRepeatSentenceTask(question: Question): boolean {
   return /(^|-)repeat-?sentence$/.test(question.typeId ?? '');
 }
+
+/**
+ * JLPT What Do You Say and Quick Response: the recording reads the choices out
+ * and the paper prints only their numbers. Only once the sound really has them.
+ */
+export const choicesAreSpoken = (question: Pick<Question, 'exam' | 'typeId' | 'audioUrl' | 'audioTranscript'>): boolean =>
+  question.exam === 'JLPT' &&
+  (question.typeId === 'jlpt-l-expression' || question.typeId === 'jlpt-l-response') &&
+  (Boolean(question.audioUrl) || /: 3、/.test(question.audioTranscript ?? ''));

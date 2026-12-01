@@ -5,7 +5,7 @@ import AnswerSelect from '@/components/ui/answer-select';
 import { Textarea } from '@/components/ui/textarea';
 import { AnswerSubmission, Question } from '@/lib/types';
 import ListeningAnswerInput from '@/components/practice/ListeningAnswerInput';
-import { isWordHighlightTask } from '@/lib/listening';
+import { choicesAreSpoken, isWordHighlightTask } from '@/lib/listening';
 import { allowsMultipleChoices } from '@/lib/choices';
 import { passageHasGaps } from '@/components/practice/InlineBlankPassage';
 import OptionContent, { hasPictureOptions } from '@/components/practice/OptionContent';
@@ -53,7 +53,7 @@ export default function MockAnswerInput({ question, answer, onChange }: MockAnsw
                   }
                   className="h-[18px] w-[18px] shrink-0 cursor-pointer accent-primary"
                 />
-                <OptionContent option={option} index={optionIndex} />
+                <OptionContent option={choicesAreSpoken(question) ? { ...option, text: `${optionIndex + 1}` } : option} index={optionIndex} />
               </label>
             );
           })}

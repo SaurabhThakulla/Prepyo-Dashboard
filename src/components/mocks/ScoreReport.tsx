@@ -2,6 +2,7 @@ import React from 'react';
 import { Award, RotateCcw, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { useApp } from '@/context/AppContext';
 import { Card } from '@/components/ui/card';
 import { MockAttempt, MockSubmitOutcome, isCdsSchemaExam } from '@/lib/types';
 import IeltsTestReport from '@/components/mocks/ielts/IeltsTestReport';
@@ -22,6 +23,7 @@ interface ScoreReportProps {
 
 /** The scorecard shown after finishing a mock, and when reviewing an old one. */
 export default function ScoreReport({ attempt, outcome, onBack, onRedo }: ScoreReportProps) {
+  const { user } = useApp();
   // IELTS gets its Test Report Form and the question-by-question review.
   if (attempt.exam === 'IELTS') {
     return <IeltsTestReport attemptId={attempt.id} xpAwarded={outcome?.xpAwarded} onBack={onBack} onRedo={onRedo} />;
@@ -35,6 +37,8 @@ export default function ScoreReport({ attempt, outcome, onBack, onRedo }: ScoreR
   const jlptPassOverall = attempt.examVersionId === 'jlpt-n4-2026-01' ? 90 : 80;
   const jlptReading = attempt.skillScores?.reading ?? 0;
   const jlptListening = attempt.skillScores?.listening ?? 0;
+  const n4 = attempt.examVersionId === 'jlpt-n4-2026-01';
+  const testName = user?.natTest ? `NAT-TEST ${n4 ? '4Q' : '5Q'}` : `JLPT ${n4 ? 'N4' : 'N5'}`;
   const jlptPassed =
     isJLPT &&
     Math.round(attempt.userScore) >= jlptPassOverall &&
@@ -50,7 +54,7 @@ export default function ScoreReport({ attempt, outcome, onBack, onRedo }: ScoreR
             <h2 className="font-display text-2xl font-bold text-foreground">Score Report</h2>
           </div>
           <p className="text-xs text-muted-foreground">
-            {new Date(attempt.completedAt).toLocaleString('en-US')} • {attempt.exam}
+            {new Date(attempt.completedAt).toLocaleString('en-US')} • {isJLPT ? testName : attempt.exam}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -70,16 +74,19 @@ export default function ScoreReport({ attempt, outcome, onBack, onRedo }: ScoreR
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card className="bg-background p-5 text-center space-y-1">
           <span className="text-xs font-bold text-muted-foreground uppercase">
-            {isJLPT ? 'Overall Score' : 'Estimated Overall'}
+            {isJLPT ? testName : 'Estimated Overall'}
           </span>
           <div className="font-display text-4xl font-black text-foreground">
             {Math.round(attempt.userScore)}
             {isJLPT && <span className="text-xs font-bold text-muted-foreground"> / 180</span>}
           </div>
           {isJLPT ? (
-            <Badge variant={jlptPassed ? 'success' : 'default'}>
-              {jlptPassed ? 'Pass' : `Below pass (${jlptPassOverall}/180)`}
-            </Badge>
+            <>
+              <Badge variant={jlptPassed ? 'success' : 'default'}>
+                {jlptPassed ? 'Pass' : `Below pass (${jlptPassOverall}/180)`}
+              </Badge>
+              <p className="text-xs text-muted-foreground">Practice estimate</p>
+            </>
           ) : (
             <Badge variant="default">Practice estimate</Badge>
           )}

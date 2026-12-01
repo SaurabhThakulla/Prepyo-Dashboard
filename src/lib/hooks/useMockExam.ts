@@ -4,6 +4,7 @@ import { api, ApiError, errorMessage } from '@/lib/api';
 import { useApp } from '@/context/AppContext';
 import { useToast } from '@/components/ui/toast';
 import { AnswerSubmission, Mock, MockAttempt, MockSubmitOutcome, Question, isCdsSchemaExam } from '@/lib/types';
+import { PaperState, timedSection, timedSections } from '@/lib/mockSections';
 import { cdsApi } from '@/cds/cdsApi';
 import { cdsKeys, cdsMockAttempt, cdsQuestion } from '@/cds/cdsShared';
 
@@ -17,8 +18,11 @@ import { cdsKeys, cdsMockAttempt, cdsQuestion } from '@/cds/cdsShared';
  * *what happens during an exam*.
  *
  * The exam is "not running" whenever `activeMock` is null.
+ *
+ * `institute` sits an Institute Mock's paper instead (see startPaper): its
+ * answers are saved as they are given, and the result waits for the teacher.
  */
-export function useMockExam(onAttemptFinished: (attempt: MockAttempt) => void) {
+export function useMockExam(onAttemptFinished: (attempt: MockAttempt) => void, institute?: { id: string; onSubmitted: () => void }) {
   const { refreshUser, setActiveTestSession } = useApp();
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -29,6 +33,10 @@ export function useMockExam(onAttemptFinished: (attempt: MockAttempt) => void) {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(0);
+  // JLPT: each section has its own time and is not returned to.
+  const [sectionIndex, setSectionIndex] = useState(0);
+  const earlierSeconds = useRef(0);
+  const expiredSection = useRef<number | null>(null);
   const [answers, setAnswers] = useState<Record<string, AnswerSubmission>>({});
   const [flaggedIds, setFlaggedIds] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -62,13 +70,22 @@ export function useMockExam(onAttemptFinished: (attempt: MockAttempt) => void) {
   }, [activeMock, outcome, setActiveTestSession, exit]);
 
   const currentQuestion = questions[currentIndex] ?? null;
+  const section = activeMock ? timedSection(activeMock, sectionIndex) : null;
+  const paperMinutes = section?.durationMinutes ?? activeMock?.totalDurationMinutes ?? 0;
+  const firstIndex = section?.start ?? 0;
+  const lastIndex = (section?.end ?? questions.length) - 1;
 
   const finish = useCallback(async () => {
     if (!activeMock || isSubmitting) return;
     setIsSubmitting(true);
 
     try {
-      const elapsed = activeMock.totalDurationMinutes * 60 - secondsLeft;
+      if (institute) {
+        await api.post(`/institute-mocks/${institute.id}/paper/submit`, { answers: Object.values(answers), section: sectionIndex, secondsLeft });
+        institute.onSubmitted();
+        return;
+      }
+      const elapsed = earlierSeconds.current + paperMinutes * 60 - secondsLeft;
       if (isCdsSchemaExam(activeMock.exam) && cdsAttemptId.current) {
         const chosen = Object.values(answers).filter(answer => answer.selectedOptions?.[0]);
         const { attempt, score } = await cdsApi.submitAttempt(cdsAttemptId.current, {
@@ -97,24 +114,35 @@ export function useMockExam(onAttemptFinished: (attempt: MockAttempt) => void) {
     } finally {
       setIsSubmitting(false);
     }
-  }, [activeMock, isSubmitting, secondsLeft, answers, refreshUser, toast, onAttemptFinished, queryClient]);
+  }, [activeMock, isSubmitting, secondsLeft, sectionIndex, paperMinutes, answers, refreshUser, toast, onAttemptFinished, queryClient, institute]);
+
+  /** Ends the section: on to the next one, or submits after the last. */
+  const endSection = useCallback(() => {
+    const next = activeMock ? timedSection(activeMock, sectionIndex + 1) : null;
+    if (!next) {
+      void finish();
+      return;
+    }
+    earlierSeconds.current += paperMinutes * 60 - secondsLeft;
+    setSectionIndex(sectionIndex + 1);
+    setCurrentIndex(next.start);
+    setSecondsLeft(next.durationMinutes * 60);
+  }, [activeMock, sectionIndex, paperMinutes, secondsLeft, finish]);
 
   // Exam countdown. Submitting on zero mirrors a real timed test.
   useEffect(() => {
     if (!activeMock || outcome || secondsLeft <= 0) return;
 
-    const interval = setInterval(() => {
-      setSecondsLeft(prev => {
-        if (prev <= 1) {
-          finish();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
+    const interval = setInterval(() => setSecondsLeft(prev => Math.max(0, prev - 1)), 1000);
     return () => clearInterval(interval);
-  }, [activeMock, outcome, secondsLeft, finish]);
+  }, [activeMock, outcome, secondsLeft]);
+
+  // Once for each section: a submit that fails is retried by the learner.
+  useEffect(() => {
+    if (!activeMock || outcome || secondsLeft > 0 || expiredSection.current === sectionIndex) return;
+    expiredSection.current = sectionIndex;
+    endSection();
+  }, [activeMock, outcome, secondsLeft, sectionIndex, endSection]);
 
   const start = useCallback(
     async (mock: Mock) => {
@@ -134,7 +162,10 @@ export function useMockExam(onAttemptFinished: (attempt: MockAttempt) => void) {
           setQuestions(data.questions ?? []);
         }
         setCurrentIndex(0);
-        setSecondsLeft(mock.totalDurationMinutes * 60);
+        setSectionIndex(0);
+        earlierSeconds.current = 0;
+        expiredSection.current = null;
+        setSecondsLeft((timedSections(mock)[0]?.durationMinutes ?? mock.totalDurationMinutes) * 60);
         setAnswers({});
         setFlaggedIds([]);
         setOutcome(null);
@@ -147,6 +178,39 @@ export function useMockExam(onAttemptFinished: (attempt: MockAttempt) => void) {
     },
     [toast],
   );
+
+  /** Opens an Institute Mock's paper at the section and time given. */
+  const startPaper = useCallback((mock: Mock, paper: Question[], state: Omit<PaperState, 'savedAt'>) => {
+    setActiveMock(mock);
+    setQuestions(paper);
+    setSectionIndex(state.section);
+    setCurrentIndex(timedSection(mock, state.section)?.start ?? 0);
+    earlierSeconds.current = 0;
+    expiredSection.current = null;
+    setSecondsLeft(state.secondsLeft);
+    setAnswers(Object.fromEntries(state.answers.map(answer => [answer.questionId, answer])));
+    setFlaggedIds([]);
+    setOutcome(null);
+  }, []);
+
+  // Saved a moment after each answer, and at once when a section begins.
+  const latest = useRef({ answers, sectionIndex, secondsLeft });
+  latest.current = { answers, sectionIndex, secondsLeft };
+  const savedSection = useRef<number | null>(null);
+  const instituteId = institute?.id;
+  useEffect(() => {
+    if (!instituteId || !activeMock) return;
+    const wait = savedSection.current === sectionIndex ? 1500 : 0;
+    savedSection.current = sectionIndex;
+    const timer = setTimeout(() => {
+      const now = latest.current;
+      // A save that fails is made up by the next one, or by the submit.
+      api
+        .put(`/institute-mocks/${instituteId}/paper`, { answers: Object.values(now.answers), section: now.sectionIndex, secondsLeft: now.secondsLeft })
+        .catch(() => {});
+    }, wait);
+    return () => clearTimeout(timer);
+  }, [instituteId, activeMock, answers, sectionIndex]);
 
   /** Merge a partial answer into whatever the learner has already given. */
   const answerQuestion = useCallback((question: Question, patch: Partial<AnswerSubmission>) => {
@@ -163,12 +227,12 @@ export function useMockExam(onAttemptFinished: (attempt: MockAttempt) => void) {
   }, []);
 
   const goToNext = useCallback(() => {
-    setCurrentIndex(prev => (prev < questions.length - 1 ? prev + 1 : prev));
-  }, [questions.length]);
+    setCurrentIndex(prev => (prev < lastIndex ? prev + 1 : prev));
+  }, [lastIndex]);
 
   const goToPrevious = useCallback(() => {
-    setCurrentIndex(prev => Math.max(0, prev - 1));
-  }, []);
+    setCurrentIndex(prev => Math.max(firstIndex, prev - 1));
+  }, [firstIndex]);
 
   return {
     // State
@@ -177,6 +241,7 @@ export function useMockExam(onAttemptFinished: (attempt: MockAttempt) => void) {
     currentIndex,
     currentQuestion,
     secondsLeft,
+    section,
     answers,
     flaggedIds,
     isSubmitting,
@@ -184,7 +249,8 @@ export function useMockExam(onAttemptFinished: (attempt: MockAttempt) => void) {
     outcome,
     // Actions
     start,
-    finish,
+    startPaper,
+    endSection,
     exit,
     answerQuestion,
     toggleFlag,

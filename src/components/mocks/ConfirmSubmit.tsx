@@ -12,12 +12,14 @@ export default function ConfirmSubmit({
   onConfirm,
   title = 'Do you want to submit your test?',
   description,
+  confirmLabel = 'Yes, submit',
 }: {
   open: boolean;
   onCancel: () => void;
   onConfirm: () => void;
   title?: string;
   description?: string;
+  confirmLabel?: string;
 }) {
   return (
     <Dialog open={open} onOpenChange={next => !next && onCancel()}>
@@ -38,7 +40,7 @@ export default function ConfirmSubmit({
             }}
             className="min-w-[96px]"
           >
-            Yes, submit
+            {confirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -6,7 +6,7 @@ import { queryKeys } from '@/lib/queryKeys';
 import { Award, BarChart3, FileText } from 'lucide-react';
 import { MocksPageSkeleton } from '@/components/layout/PageSkeleton';
 import { Card } from '@/components/ui/card';
-import { EXAM_LABELS, jlptLevelOf, Mock, MockAttempt, isCdsSchemaExam } from '@/lib/types';
+import { EXAM_LABELS, examLabel, jlptLevelOf, Mock, MockAttempt, isCdsSchemaExam, natTitle } from '@/lib/types';
 import { api, errorMessage } from '@/lib/api';
 import { useToast } from '@/components/ui/toast';
 import { useMocks, useMockAttempts } from '@/lib/hooks/useResources';
@@ -151,11 +151,12 @@ export default function MocksPage() {
     return (
       <Suspense fallback={<AppPageSkeleton />}>
         <MockExamRunner
-          mock={exam.activeMock}
+          mock={{ ...exam.activeMock, title: natTitle(exam.activeMock.title, user?.natTest) }}
           questions={exam.questions}
           currentIndex={exam.currentIndex}
           currentQuestion={exam.currentQuestion}
           secondsLeft={exam.secondsLeft}
+          section={exam.section}
           answers={exam.answers}
           flaggedIds={exam.flaggedIds}
           isSubmitting={exam.isSubmitting}
@@ -164,7 +165,7 @@ export default function MocksPage() {
           onGoToIndex={exam.goToIndex}
           onPrevious={exam.goToPrevious}
           onNext={exam.goToNext}
-          onFinish={exam.finish}
+          onFinish={exam.endSection}
           onExit={exam.exit}
         />
       </Suspense>
@@ -275,7 +276,7 @@ export default function MocksPage() {
             </span>
             <div className="space-y-1">
               <h1 className="font-display text-xl font-extrabold leading-tight sm:text-2xl">My mock results</h1>
-              <p className="text-xs text-white/85 sm:text-sm">Every {EXAM_LABELS[activeExam]} mock you have finished, each opening its full score report.</p>
+              <p className="text-xs text-white/85 sm:text-sm">Every {examLabel(activeExam, user)} mock you have finished, each opening its full score report.</p>
             </div>
           </div>
         </div>
@@ -337,7 +338,7 @@ function TabButton({ isActive, onClick, icon, label, count }: TabButtonProps) {
       role="tab"
       aria-selected={isActive}
       onClick={onClick}
-      className={`flex flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold transition-all [-webkit-tap-highlight-color:transparent] ${
+      className={`flex flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-lg px-2 sm:px-4 py-2 text-sm font-semibold transition-all [-webkit-tap-highlight-color:transparent] ${
         isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'text-foreground hover:bg-muted'
       }`}
     >
@@ -345,7 +346,7 @@ function TabButton({ isActive, onClick, icon, label, count }: TabButtonProps) {
       <span className="whitespace-nowrap">{label}</span>
       {count != null && count > 0 && (
         <span
-          className={`min-w-5 rounded-full px-1.5 text-center text-[11px] font-semibold leading-5 ${
+          className={`min-w-5 shrink-0 rounded-full px-1.5 text-center text-[11px] font-semibold leading-5 ${
             isActive ? 'bg-white/25 text-primary-foreground' : 'bg-primary/10 text-primary'
           }`}
         >
