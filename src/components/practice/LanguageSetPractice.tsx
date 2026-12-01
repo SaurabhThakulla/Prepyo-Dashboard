@@ -415,6 +415,7 @@ export default function LanguageSetPractice({
       <div data-practice-workspace className="w-full min-h-[calc(100vh-4rem)] p-0 m-0 flex flex-col bg-card">
         <QuestionDrawer
           exam={activeExam}
+          natTest={user?.natTest}
           skill={selectedSkill}
           typeKey={typeParam}
           isMock={false}
@@ -505,7 +506,7 @@ export default function LanguageSetPractice({
                   <Bot className="w-4 h-4 text-primary" />
                   <span><span className="hidden sm:inline">Ask </span>AI Coach</span>
                 </Button>
-                <span className={`${PILL} inline-flex items-center border border-border bg-card text-muted-foreground`}>
+                <span className={`${PILL} inline-flex items-center border border-border bg-card text-muted-foreground max-sm:ml-auto`}>
                   Set {page + 1} of {totalPages}
                 </span>
                 {head.timeLimitSeconds > 0 && (
@@ -517,15 +518,15 @@ export default function LanguageSetPractice({
                     </div>
                   </div>
                 )}
-                <Button variant="outline" onClick={showList} className={`${PILL} gap-2`}>
+                <Button variant="outline" onClick={showList} aria-label="Back to questions" className={`${PILL} gap-2 max-sm:order-first`}>
                   <ArrowLeft className="h-4 w-4" />
-                  <span>Back to questions</span>
+                  <span>Back<span className="hidden sm:inline"> to questions</span></span>
                 </Button>
               </>
             }
           >
             {sharedInstruction && (
-              <p className="text-sm text-muted-foreground leading-relaxed">{sharedInstruction}</p>
+              <p className="text-[13px] leading-snug text-muted-foreground sm:text-sm sm:leading-relaxed">{sharedInstruction}</p>
             )}
           </QuestionHeader>
 

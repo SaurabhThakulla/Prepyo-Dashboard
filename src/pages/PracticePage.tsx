@@ -885,7 +885,7 @@ function PracticePageContent() {
   return (
     <div
       data-practice-workspace
-      className={`w-full ${isReading && !isAdminUser && !listPage
+      className={`w-full ${isReading && !isAdminUser && !listPage && !searchParams.get('mock')
           ? 'min-h-[calc(100dvh-var(--app-header-h,4rem))] lg:h-[calc(100dvh-var(--app-header-h,4rem))] lg:max-h-[calc(100dvh-var(--app-header-h,4rem))] lg:overflow-hidden'
           : 'min-h-[calc(100vh-4rem)]'
         } p-0 m-0 max-sm:pb-20 flex flex-col bg-card`}
@@ -1165,9 +1165,9 @@ function PracticePageContent() {
                       </div>
                     )}
                     {drawerShown && (
-                      <Button variant="outline" onClick={showList} className={`${PILL} gap-2`}>
+                      <Button variant="outline" onClick={showList} aria-label="Back to questions" className={`${PILL} gap-2 max-sm:order-first`}>
                         <ArrowLeft className="h-4 w-4" />
-                        <span>Back to questions</span>
+                        <span>Back<span className="hidden sm:inline"> to questions</span></span>
                       </Button>
                     )}
                   </>

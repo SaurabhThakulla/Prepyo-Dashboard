@@ -29,7 +29,7 @@ import { useApp } from '@/context/AppContext';
 import ReportIssueDialog from '@/components/support/ReportIssueDialog';
 import { signedOutPath } from '@/lib/signOutPath';
 import { accountLines } from '@/lib/account';
-import { EXAM_LABELS, isAdmin, isInstitutionStudent, isPremiumUser, UserProfile } from '@/lib/types';
+import { examLabel, isAdmin, isInstitutionStudent, isPremiumUser, UserProfile } from '@/lib/types';
 import AnimatedLogo from './AnimatedLogo';
 import BrandMark from '@/institution/BrandMark';
 import NotificationDrawer from './NotificationDrawer';
@@ -114,7 +114,7 @@ export default function TopNav() {
   const isItemActive = (item: SecondaryNavItem) => isNavItemActive(item, pathname, searchParams);
   const showUpgrade = !isAdmin(user) && !isPremiumUser(user) && !isInstitutionStudent(user);
 
-  const examLabel = activeExam === 'PTE' ? (pteVariant === 'core' ? 'PTE Core' : 'PTE Academic') : EXAM_LABELS[activeExam];
+  const examName = activeExam === 'PTE' ? (pteVariant === 'core' ? 'PTE Core' : 'PTE Academic') : examLabel(activeExam, user);
   const firstName = user?.name?.split(' ')[0] || 'Learner';
 
   const tabClass = (isCurrent: boolean, isOpen: boolean) =>
@@ -155,7 +155,7 @@ export default function TopNav() {
             <span className="font-display text-base xl:text-lg font-bold tracking-tight truncate" title={user?.institution?.name || 'Prepyo'}>
               {user?.institution ? user.institution.name : 'Prepyo'}
             </span>
-            <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">{examLabel}</span>
+            <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">{examName}</span>
           </span>
         </Link>
 

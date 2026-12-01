@@ -27,7 +27,7 @@ export default function QuestionHeader({ code, title, children, actions }: {
           {children}
         </div>
       </div>
-      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2 self-start">{actions}</div>}
+      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2 max-sm:w-full sm:self-start">{actions}</div>}
     </div>
   );
 }

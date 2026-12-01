@@ -536,6 +536,10 @@ html.theme-switching *::after {
 .dark [class~="from-primary"]:not(.bg-clip-text) {
   background-color: hsl(var(--primary));
 }
+/* A page or card header band: a deep brand blue, as the bright primary glares across a whole row. */
+.dark [class~="bg-gradient-to-r"][class~="from-primary"]:is([class~="to-primary/75"], [class~="to-indigo-600"]) {
+  background-color: hsl(224 58% 24%);
+}
 .dark [class~="from-primary"].text-white:not([class*="dark:!text-"]),
 .dark [class~="from-primary"].text-primary-foreground:not([class*="dark:!text-"]) {
   color: hsl(var(--primary-foreground)) !important;

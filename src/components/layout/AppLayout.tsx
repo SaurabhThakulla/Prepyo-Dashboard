@@ -219,7 +219,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <>
     <div
       onClickCapture={handleContainerClickCapture}
-      className={`${showTabBar ? '[--mobile-nav-h:calc(4rem+env(safe-area-inset-bottom))]' : '[--mobile-nav-h:0px]'} lg:[--mobile-nav-h:0px] min-h-screen app-backdrop ${isCdsSchemaExam(activeExam) ? 'app-backdrop-india' : ''} text-foreground flex flex-col transition-colors duration-200`}
+      className={`${showTabBar ? '[--mobile-nav-h:calc(5.5rem+env(safe-area-inset-bottom))]' : '[--mobile-nav-h:0px]'} lg:[--mobile-nav-h:0px] min-h-screen app-backdrop ${isCdsSchemaExam(activeExam) ? 'app-backdrop-india' : ''} text-foreground flex flex-col transition-colors duration-200`}
     >
       <div
         // --app-header-h: a locked test hides the header, so pages sized to "the screen minus the header" get the whole screen.

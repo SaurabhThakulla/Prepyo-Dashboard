@@ -1,5 +1,5 @@
 import { FilePenLine, GraduationCap, Home, LucideIcon, PlayCircle, ShieldCheck, Timer, UserRound } from 'lucide-react';
-import { EXAM_LABELS, ExamType, isAdmin, UserProfile } from '@/lib/types';
+import { examLabel, ExamType, isAdmin, UserProfile } from '@/lib/types';
 import { courseForExam, hasLearnCourse } from '@/data/learnCourses';
 
 /**
@@ -85,8 +85,8 @@ export function isFocusRoute(pathname: string): boolean {
 }
 
 /** The short title the phone's top bar shows. */
-export function mobileTitle(pathname: string, searchParams: URLSearchParams, activeExam: ExamType): string {
-  const exam = EXAM_LABELS[activeExam];
+export function mobileTitle(pathname: string, searchParams: URLSearchParams, activeExam: ExamType, user?: UserProfile | null): string {
+  const exam = examLabel(activeExam, user);
   if (pathname === '/' || pathname === '/home' || pathname === '/dashboard') return 'Home';
   if (pathname === PRACTICE_HUB_HREF) return `${exam} Practice`;
   if (pathname.startsWith('/practice')) {

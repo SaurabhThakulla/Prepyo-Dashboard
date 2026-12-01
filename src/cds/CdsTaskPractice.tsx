@@ -215,9 +215,9 @@ export default function CdsTaskPractice() {
                 <span className={`${PILL} inline-flex items-center border border-border bg-card text-muted-foreground`}>
                   Set {page + 1} of {pages}
                 </span>
-                <Button variant="outline" onClick={() => goTo(-1)} className={`${PILL} gap-2`}>
+                <Button variant="outline" onClick={() => goTo(-1)} aria-label="Back to sets" className={`${PILL} gap-2 max-sm:order-first`}>
                   <ArrowLeft className="h-4 w-4" />
-                  <span>Back to sets</span>
+                  <span>Back<span className="hidden sm:inline"> to sets</span></span>
                 </Button>
               </>
             }

@@ -28,7 +28,7 @@ export default function MobileTopBar() {
   }, [theme]);
 
   const root = isTabRoot(pathname, searchParams);
-  const title = mobileTitle(pathname, searchParams, activeExam);
+  const title = mobileTitle(pathname, searchParams, activeExam, user);
   const tab = buildMobileTabs(activeExam, user).find(t => t.id === getMobileTab(pathname, searchParams));
 
   const goBack = () => {

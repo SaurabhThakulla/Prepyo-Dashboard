@@ -60,7 +60,7 @@ import {
   LucideIcon,
 } from 'lucide-react';
 import { useToast } from '@/components/ui/toast';
-import { SecondaryNavItem } from './navigation';
+import { SecondaryNavItem, withQuestionList } from './navigation';
 import { SkillType } from '@/lib/types';
 
 /** Skill colours for PTE score contributions: text on the white pill, text and bar in the tooltip. */
@@ -654,16 +654,11 @@ const NavItem = React.forwardRef<HTMLElement, NavItemProps>(function NavItem(
   );
 
   if (item.href) {
-    const toHref =
-      item.href.startsWith('/practice') && (item.href.includes('type=') || item.href.includes('mock='))
-        ? (item.href.includes('drawer=') ? item.href : `${item.href}&drawer=open`)
-        : item.href;
-
     return (
       <Link
         {...triggerProps}
         ref={ref as React.Ref<HTMLAnchorElement>}
-        to={toHref}
+        to={withQuestionList(item.href)}
         onClick={e => {
           triggerClick?.(e);
           onNavigate();

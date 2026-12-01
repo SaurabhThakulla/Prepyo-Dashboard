@@ -40,7 +40,7 @@ import { pteReportHref } from '@/lib/pteMock/catalog';
 import { PTE_MOCK_ATTEMPT_IDS, SECTION_MOCK_TITLES } from '@/components/mocks/ScoreReportList';
 import { SCALE } from '@/components/practice/PracticeResultCard';
 import { matchesTypeKey, SYLLABUS, typeKey } from '@/lib/syllabus';
-import { SkillType, ExamType, Evaluation, Mistake, MistakeAnalytics, MockAttempt, PracticeAttempt, isInstitutionStudent, isPremiumUser, isCdsSchemaExam } from '@/lib/types';
+import { examLabel, SkillType, ExamType, Evaluation, Mistake, MistakeAnalytics, MockAttempt, PracticeAttempt, isInstitutionStudent, isPremiumUser, isCdsSchemaExam } from '@/lib/types';
 import { PteHistoryEntry } from '@/lib/pteMock/types';
 import { DEFAULT_PLANS, formatPlanName, formatPlanPrice, premiumPlanIdFor } from '@/lib/subscriptions';
 import AskInstitution from '@/components/common/AskInstitution';
@@ -405,24 +405,24 @@ export default function MistakesPage({ embedded = false }: { embedded?: boolean 
     <div className={`relative w-full overflow-hidden ${embedded ? 'min-h-[28rem]' : 'pb-16'}`}>
       {/* Paid users see their own history; Suru sees blurred sample data under the upgrade card. */}
       <div
-        className={`mx-auto w-full space-y-6 sm:space-y-8 ${embedded ? '' : 'max-w-5xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8'} ${
+        className={`mx-auto w-full space-y-6 sm:space-y-8 ${embedded ? 'p-5 sm:p-6' : 'max-w-5xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8'} ${
           isSuru ? 'filter blur-[5px] opacity-60 pointer-events-none select-none transition-all' : ''
         }`}
         aria-hidden={isSuru ? 'true' : undefined}
       >
-        <header className="flex flex-wrap items-center justify-between gap-4">
+        <header className={`flex items-center justify-between gap-3 bg-gradient-to-r from-primary to-primary/75 text-white sm:flex-wrap sm:gap-4 ${embedded ? '-mx-5 -mt-5 px-5 py-3 sm:-mx-6 sm:-mt-6 sm:px-6 sm:py-4' : 'rounded-2xl px-4 py-3.5 sm:px-6 sm:py-5'}`}>
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 sm:flex">
               <History className="w-5 h-5" />
             </span>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 {embedded
-                  ? <h2 className="font-display text-lg font-bold tracking-tight text-foreground">Practice history</h2>
-                  : <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-foreground">Practice history</h1>}
-                <span className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground">{activeExam}</span>
+                  ? <h2 className="font-display text-lg font-bold tracking-tight">Practice history</h2>
+                  : <h1 className="font-display text-xl sm:text-3xl font-bold tracking-tight">Practice history</h1>}
+                <span className="hidden rounded-md bg-white/15 px-1.5 py-0.5 text-[11px] font-semibold sm:inline">{examLabel(activeExam, user)}</span>
               </div>
-              <p className="text-xs sm:text-sm text-muted-foreground">
+              <p className="hidden text-sm text-white/80 sm:block">
                 Your answers from the past 4 weeks, with the right answer and why.
               </p>
             </div>
@@ -432,7 +432,7 @@ export default function MistakesPage({ embedded = false }: { embedded?: boolean 
               <button
                 type="button"
                 aria-label={`Filter by skill: ${skillLabel(selectedSkill)}`}
-                className="group inline-flex h-10 min-w-[10rem] items-center gap-2.5 rounded-xl border border-border/80 bg-card pl-1.5 pr-3 text-sm font-semibold text-foreground shadow-xs transition-colors outline-none hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-primary/40 data-[state=open]:border-primary/50"
+                className="group inline-flex h-10 min-w-[8.5rem] shrink-0 items-center gap-2 sm:min-w-[10rem] sm:gap-2.5 rounded-xl border border-border/80 bg-card pl-1.5 pr-3 text-sm font-semibold text-foreground shadow-xs transition-colors outline-none hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-primary/40 data-[state=open]:border-primary/50"
               >
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   {React.createElement(SKILL_ICONS[selectedSkill] || Layers, { className: 'w-4 h-4' })}
@@ -744,20 +744,20 @@ function Stat({
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`group flex min-w-0 flex-col rounded-2xl border p-4 text-left shadow-card transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+      className={`group flex min-w-0 flex-col rounded-2xl border p-3 sm:p-4 text-left shadow-card transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
         active ? STAT_TONES[tone].active : 'border-border/70 bg-card hover:border-border'
       }`}
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-1.5 sm:gap-3">
         <div className="min-w-0">
           <p className="truncate text-[13px] font-semibold text-muted-foreground">{label}</p>
-          <p className="mt-1 font-display text-3xl font-black leading-none tabular-nums text-foreground">{value}</p>
+          <p className="mt-1 font-display text-2xl sm:text-3xl font-black leading-none tabular-nums text-foreground">{value}</p>
         </div>
-        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${STAT_TONES[tone].icon}`}>
-          <Icon className="w-5 h-5" />
+        <span className={`flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-lg sm:rounded-xl ${STAT_TONES[tone].icon}`}>
+          <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
         </span>
       </div>
-      <p className="mt-3 truncate text-xs text-muted-foreground">{hint}</p>
+      <p className="mt-2 text-[11px] leading-snug text-muted-foreground sm:mt-3 sm:truncate sm:text-xs">{hint}</p>
       {children}
     </button>
   );

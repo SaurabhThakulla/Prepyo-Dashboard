@@ -24,7 +24,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { EXAM_LABELS, EXAM_MAX_SCORE, ExamType, SkillType } from '@/lib/types';
+import { examLabel, EXAM_MAX_SCORE, ExamType, SkillType } from '@/lib/types';
 import { SYLLABUS, taskInstruction, taskSummary } from '@/lib/syllabus';
 import { getTaskMetadata } from '@/lib/taskMetadata';
 import {
@@ -120,6 +120,8 @@ interface QuestionDrawerProps<T extends DrawerItem> {
   /** Shown as "Back to question" when a question is already open behind the list. */
   onClose?: () => void;
   exam: ExamType;
+  /** Name JLPT as NAT-TEST. */
+  natTest?: boolean;
   skill: SkillType;
   typeKey?: string | null;
   isMock?: boolean;
@@ -141,6 +143,7 @@ const PAGE_SIZE = 20;
 export default function QuestionDrawer<T extends DrawerItem>({
   onClose,
   exam,
+  natTest,
   skill,
   typeKey,
   isMock,
@@ -197,6 +200,7 @@ export default function QuestionDrawer<T extends DrawerItem>({
     return present(questions, 'typeName', [...new Set(extra), ...syllabus]);
   }, [questions, exam, skill]);
 
+  const nat = (text?: string) => (natTest ? text?.replace(/JLPT/g, 'NAT-TEST') : text);
   const taskMeta = useMemo(() => getTaskMetadata(exam, skill, typeKey, isMock), [exam, skill, typeKey, isMock]);
   // JLPT shows the plain-English summary; EPS-TOPIK keeps its official Korean 지시문.
   const instruction = !isMock && typeKey ? (exam === 'JLPT' ? taskSummary(exam, skill, typeKey) : taskInstruction(exam, skill, typeKey)) : undefined;
@@ -297,12 +301,12 @@ export default function QuestionDrawer<T extends DrawerItem>({
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <h2 className="font-display text-base sm:text-lg font-bold truncate">{taskMeta.name}</h2>
+                  <h2 className="font-display text-base sm:text-lg font-bold truncate">{nat(taskMeta.name)}</h2>
                   <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/15 border border-white/20 shrink-0">
-                    {EXAM_LABELS[exam]}
+                    {examLabel(exam, { natTest })}
                   </span>
                 </div>
-                <p className="text-xs text-white/70 truncate mt-0.5">{taskMeta.scoreWeight}</p>
+                <p className="text-xs text-white/70 truncate mt-0.5">{nat(taskMeta.scoreWeight)}</p>
                 {instruction && (
                   <p lang={exam === 'EPS_TOPIK' ? 'ko' : undefined} className="text-xs text-white/85 font-medium truncate mt-0.5">
                     {instruction}
