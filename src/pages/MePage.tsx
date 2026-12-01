@@ -26,7 +26,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import ReportIssueDialog from '@/components/support/ReportIssueDialog';
 import { ExamSwitcher } from '@/components/layout/ExamSwitchers';
 import { accountLines } from '@/lib/account';
-import { EXAM_LABELS, isAdmin, isInstitutionStudent, isPremiumUser } from '@/lib/types';
+import { EXAM_LABELS, examLabel, isAdmin, isInstitutionStudent, isPremiumUser } from '@/lib/types';
 import { hasMaterials } from '@/data/materials';
 import { signedOutPath } from '@/lib/signOutPath';
 import { upgradeSummaryFor } from '@/lib/subscriptions';
@@ -146,7 +146,7 @@ export default function MePage() {
               <Flame className="h-3 w-3" /> {user.streakDays ?? 0}d streak
             </span>
             <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-muted-foreground">
-              {EXAM_LABELS[activeExam]}
+              {examLabel(activeExam, user)}
             </span>
           </div>
         </div>

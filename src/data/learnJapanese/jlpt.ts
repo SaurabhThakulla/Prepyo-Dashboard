@@ -174,7 +174,8 @@ const READING_CODES = ['V1', 'V2', 'V3', 'V4', 'G1', 'G2', 'G3', 'R1', 'R2', 'R3
 const LISTENING_CODES = ['L1', 'L2', 'L3', 'L4'];
 
 function taskLessons(skill: 'reading' | 'listening', codes: string[]): Lesson[] {
-  return syllabusData.exams.JLPT.skills[skill].topics.map(({ name, simpleDescription }, i) => {
+  // N5's tasks: one set only at another level has no lesson here.
+  return syllabusData.exams.JLPT.skills[skill].topics.filter(topic => !('level' in topic)).map(({ name, simpleDescription }, i) => {
     const code = codes[i];
     const { practice, ...intro } = GUIDES[code];
     return {

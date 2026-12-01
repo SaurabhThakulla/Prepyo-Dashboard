@@ -381,7 +381,7 @@ const JLPT_VOCABULARY = {
 };
 
 /**
- * JLPT N5's fourteen problem sets, coded by section: V vocabulary, G grammar,
+ * JLPT N5's fourteen problem sets and N4's Word Usage, coded by section: V vocabulary, G grammar,
  * R reading, L listening. The counts are the approximate ones in the Japan
  * Foundation and JEES test guidelines (jlpt.jp/e/guideline/testsections.html).
  */
@@ -392,6 +392,7 @@ const JLPT_TASK_META: Record<string, TaskMeta> = Object.fromEntries(
       ['V2', 'Word Writing', 'reading', 'Vocabulary · about 5 of 21'],
       ['V3', 'Word in Context', 'reading', 'Vocabulary · about 6 of 21'],
       ['V4', 'Same Meaning', 'reading', 'Vocabulary · about 3 of 21'],
+      ['V5', 'Word Usage', 'reading', 'Vocabulary · N4 and 4Q only'],
       ['G1', 'Grammar Form', 'reading', 'Grammar · about 9 of 17'],
       ['G2', 'Sentence Order', 'reading', 'Grammar · about 4 of 17'],
       ['G3', 'Text Grammar', 'reading', 'Grammar · about 4 of 17'],

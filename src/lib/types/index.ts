@@ -176,6 +176,12 @@ export interface UserProfile {
   targetModule?: IELTSModule;
   /** The JLPT level practised, N5 or N4. Absent on servers that predate it, which means N5. */
   jlptLevel?: JLPTLevel;
+  /** The field of work an EPS-TOPIK learner is going for; empty until chosen. */
+  epsField?: EPSField | '';
+  /** The SSW field a JLPT learner is going for; empty until chosen. */
+  sswField?: SSWField | '';
+  /** A JLPT learner who calls their level NAT-TEST 5Q or 4Q: a label only, the tests are the same. */
+  natTest?: boolean;
   targetScore: number | null;
   examDate?: string;
   nepalRegion: string;
@@ -208,6 +214,33 @@ export interface UserProfile {
 }
 
 export type IELTSModule = 'academic' | 'general_training';
+
+export type EPSField = 'manufacturing' | 'agriculture' | 'fishery' | 'construction' | 'service';
+/** EPS fields of work. The test is the same for all of them; My Field practice is not. */
+export const EPS_FIELDS: { id: EPSField; label: string }[] = [
+  { id: 'manufacturing', label: 'Manufacturing' },
+  { id: 'agriculture', label: 'Farming & livestock' },
+  { id: 'fishery', label: 'Fishing' },
+  { id: 'construction', label: 'Construction' },
+  { id: 'service', label: 'Service' },
+];
+
+export type SSWField = 'caregiving' | 'food' | 'agriculture';
+/** The SSW (特定技能) fields Prepyo has a Learn unit and My Field practice for. */
+/** The exam as the learner names it: NAT-TEST for a JLPT learner who picked 5Q or 4Q. */
+export const examLabel = (exam: ExamType, user?: Pick<UserProfile, 'natTest'> | null) =>
+  exam === 'JLPT' && user?.natTest ? 'NAT-TEST' : EXAM_LABELS[exam];
+/** What the learner calls a JLPT level: "N5", or "5Q" for NAT-TEST. */
+export const levelLabel = (level: string, nat?: boolean) => (nat ? `${level.slice(1)}Q` : level);
+/** "JLPT N5 Mock Test 1" as a NAT-TEST learner names it: "NAT-TEST 5Q Mock Test 1". */
+export const natTitle = (title: string, nat?: boolean) => (nat ? title.replace(/JLPT N([45])/g, 'NAT-TEST $1Q') : title);
+export const SSW_FIELDS: { id: SSWField; label: string }[] = [
+  { id: 'caregiving', label: 'Caregiving' },
+  { id: 'food', label: 'Food service' },
+  { id: 'agriculture', label: 'Agriculture' },
+];
+/** The practice task of a learner's own field, shown once they have chosen one. */
+export const FIELD_TASK = 'My Field';
 
 export type JLPTLevel = 'N5' | 'N4';
 export const JLPT_LEVELS: JLPTLevel[] = ['N5', 'N4'];

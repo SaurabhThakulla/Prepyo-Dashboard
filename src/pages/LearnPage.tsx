@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Check, Lock, RotateCcw, Star, Trophy } from 'lucide-react';
 import { lessonHref, type Unit } from '@/data/learnKorean';
+import WorkFieldSelect from '@/components/dashboard/WorkFieldSelect';
 import { useLearnProgress } from '@/lib/hooks/useLearnProgress';
 import { useLearnCourse } from '@/lib/learn/course';
 import { dueCount, learnedWords, lessonState, nextLesson, unitDoneCount } from '@/lib/learn/progress';
@@ -62,12 +63,18 @@ export default function LearnPage() {
 
   return (
     <div className="w-full">
-      {/* The same full-width header as the mock test pages. */}
-      <header className="bg-gradient-to-r from-primary to-primary/75 px-4 py-8 text-primary-foreground sm:px-8 lg:px-10">
-        <p className="text-[11px] font-bold uppercase tracking-widest text-white/80">New to {course.language}?</p>
-        <h1 className="mt-1 font-display text-3xl font-extrabold sm:text-4xl">{course.heading}</h1>
+      {/* The same full-width header as the mock test pages; on a phone just the heading and one row under it. */}
+      <header className="bg-gradient-to-r from-primary to-primary/75 px-4 py-3 text-primary-foreground sm:px-8 sm:py-8 lg:px-10">
+        <p className="hidden text-[11px] font-bold uppercase tracking-widest text-white/80 sm:block">New to {course.language}?</p>
+        <h1 className="truncate font-display text-xl font-extrabold sm:mt-1 sm:text-4xl">{course.heading}</h1>
+        {course.id === 'japanese' && (
+          <div className="mt-2 flex flex-wrap items-center gap-3 text-sm sm:mt-4">
+            <span className="hidden text-white/90 sm:inline">Going to Japan to work? Pick your SSW field:</span>
+            <WorkFieldSelect exam="JLPT" />
+          </div>
+        )}
         {known >= 4 && (
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="mt-6 hidden flex-wrap items-center gap-3 sm:flex">
               <Link
                 to="/learn/review"
                 className="flex items-center gap-2.5 rounded-xl bg-white/15 px-4 py-2.5 text-sm transition-colors hover:bg-white/25"
@@ -124,14 +131,14 @@ function UnitPath({
 
   return (
     <section id={`unit-${unit.id}`} className="flex scroll-mt-20 flex-col-reverse gap-6">
-      <div className={`flex items-center gap-4 rounded-2xl bg-gradient-to-r ${style.banner} p-4 sm:p-5 text-white shadow-md`}>
-        <div lang={lang} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/20 font-display text-2xl font-bold">
+      <div className={`flex items-center gap-3 rounded-2xl bg-gradient-to-r ${style.banner} px-3 py-2.5 sm:gap-4 sm:p-5 text-white shadow-md`}>
+        <div lang={lang} className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-white/20 font-display text-2xl font-bold">
           {unit.emoji}
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-xs font-bold uppercase tracking-wider text-white/80">Unit {unit.number}</p>
           <h2 className="font-display text-lg sm:text-xl font-bold leading-tight">{unit.title}</h2>
-          <p className="text-xs sm:text-sm text-white/90 leading-snug">{unit.description}</p>
+          <p className="hidden sm:block text-sm text-white/90 leading-snug">{unit.description}</p>
         </div>
         <span className="shrink-0 rounded-full bg-white/20 px-2.5 py-1 text-xs font-bold tabular-nums">
           {done}/{unit.lessons.length}

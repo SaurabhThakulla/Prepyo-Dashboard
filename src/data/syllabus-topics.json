@@ -453,6 +453,12 @@
               "instruction": "＿＿＿の ぶんと だいたい おなじ いみの ぶんが あります。１・２・３・４から いちばん いい ものを ひとつ えらんで ください。"
             },
             {
+              "name": "Word Usage",
+              "level": "N4",
+              "simpleDescription": "Choose the sentence that uses the word correctly",
+              "instruction": "つぎの ことばの つかいかたで いちばん いい ものを １・２・３・４から 一つ えらんで ください。"
+            },
+            {
               "name": "Grammar Form",
               "simpleDescription": "Choose the particle or grammar form that fits the gap",
               "instruction": "（　　）に 何を 入れますか。１・２・３・４から いちばん いい ものを 一つ えらんで ください。"

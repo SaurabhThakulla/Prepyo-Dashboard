@@ -14,6 +14,7 @@ import { daysUntilExam, formatExamDate } from '@/lib/dates';
 import { EXAM_LABELS, skillsFor, isCdsSchemaExam } from '@/lib/types';
 import { DashboardPageSkeleton } from '@/components/layout/PageSkeleton';
 import { BookOpen, Calculator, Globe } from 'lucide-react';
+import WorkFieldSelect from '@/components/dashboard/WorkFieldSelect';
 import JLPTLevelSwitch from '@/components/dashboard/JLPTLevelSwitch';
 import CdsTrackSwitch from '@/cds/CdsTrackSwitch';
 import NccWingSwitch from '@/cds/NccWingSwitch';
@@ -94,6 +95,7 @@ export default function DashboardPage() {
 
         <div className="relative flex flex-col sm:flex-row sm:items-center gap-3">
           {activeExam === 'JLPT' && <JLPTLevelSwitch />}
+          {(activeExam === 'EPS_TOPIK' || activeExam === 'JLPT') && <WorkFieldSelect exam={activeExam} />}
           {activeExam === 'CDS' && <CdsTrackSwitch />}
           {activeExam === 'NCC' && <NccWingSwitch />}
           <ExamCountdown
@@ -173,7 +175,7 @@ export default function DashboardPage() {
               label={`${skill.charAt(0).toUpperCase() + skill.slice(1)} Questions`}
               completed={row?.completed ?? 0}
               total={row?.available ?? 0}
-              href={`/practice?skill=${skill}`}
+              href={`/practice?skill=${skill}${activeExam === 'JLPT' || activeExam === 'EPS_TOPIK' ? '&drawer=open' : ''}`}
             />
           );
         })}
@@ -204,7 +206,7 @@ export default function DashboardPage() {
 
       {!isCds && <SkillProfileCard progress={progress} />}
 
-      <div className="rounded-2xl border border-border/80 bg-card p-5 sm:p-6 shadow-sm">
+      <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-sm">
         <MistakesPage embedded />
       </div>
 

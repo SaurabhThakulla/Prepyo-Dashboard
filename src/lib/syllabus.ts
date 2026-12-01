@@ -1,5 +1,5 @@
 import syllabusData from '@/data/syllabus-topics.json';
-import { ExamType, IELTSModule, SkillType } from '@/lib/types';
+import { ExamType, IELTSModule, JLPTLevel, SkillType } from '@/lib/types';
 
 export const SYLLABUS: Record<ExamType, Partial<Record<SkillType, string[]>>> = {
   IELTS: {
@@ -56,7 +56,8 @@ export function taskSummary(exam: ExamType, skill: SkillType, name: string): str
   );
 }
 
-type Topic = { name: string; module?: string };
+/** level: the one JLPT level a task is set at, when it is not set at both. */
+type Topic = { name: string; module?: string; level?: JLPTLevel };
 
 /** The parts a learner picks a skill by (IELTS Writing's Task 1 and 2, Reading's Part 1-3), if any. */
 const partsOf = (exam: ExamType, skill: SkillType): { name: string; simpleDescription?: string }[] => {
@@ -69,14 +70,15 @@ const partsOf = (exam: ExamType, skill: SkillType): { name: string; simpleDescri
  * IELTS module's own tasks. Academic learners describe a visual in Writing
  * Task 1; General Training learners write a letter. A skill split into parts
  * is offered by part instead (IELTS Writing's Task 1 and 2, Reading's Part
- * 1-3); the question list then filters by task type inside it.
+ * 1-3); the question list then filters by task type inside it. JLPT's Word
+ * Usage is set from N4 up.
  */
-export function syllabusFor(exam: ExamType, skill: SkillType, module: IELTSModule = 'academic'): string[] {
+export function syllabusFor(exam: ExamType, skill: SkillType, module: IELTSModule = 'academic', level: JLPTLevel = 'N5'): string[] {
   const examData = (syllabusData.exams as Record<string, any>)[exam];
   const topics = (examData?.skills as Record<string, { topics: Topic[] }> | undefined)?.[skill]?.topics ?? [];
   const parts = partsOf(exam, skill);
   if (parts.length > 0) return parts.map(part => part.name);
-  return topics.filter(topic => exam !== 'IELTS' || !topic.module || topic.module === module).map(topic => topic.name);
+  return topics.filter(topic => (!topic.module || topic.module === module) && (!topic.level || topic.level === level)).map(topic => topic.name);
 }
 
 export const typeKey = (name?: string | null) =>

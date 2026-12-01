@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { BookOpen, Headphones, PenLine, Mic, Languages, Puzzle } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
-import { ProgressSummary, SkillType, jlptLevelOf } from '@/lib/types';
+import { ProgressSummary, SkillType, jlptLevelOf, natTitle } from '@/lib/types';
 
 /** The four skills the API scores, in the order the radar draws them. */
 const SKILL_LABELS: { skill: SkillType; name: string }[] = [
@@ -13,6 +13,12 @@ const SKILL_LABELS: { skill: SkillType; name: string }[] = [
 
 /** Stands in for a number the learner has not generated yet. */
 const NONE = '—';
+
+/** JLPT's overall figure: the mean of every section, a section not practised yet counting as 0. */
+export function jlptOverall(rows: { acc: number; att: number }[]): string {
+  if (!rows.some(row => row.att > 0)) return NONE;
+  return `${Math.round(rows.reduce((n, row) => n + (row.att > 0 ? row.acc : 0), 0) / rows.length)}%`;
+}
 
 /** Skill profile for the learner's target exam, from the /progress summary. */
 export default function SkillProfileCard({ progress }: { progress: ProgressSummary | null }) {
@@ -62,16 +68,18 @@ export default function SkillProfileCard({ progress }: { progress: ProgressSumma
       ? `Needs all four skills (${skillsCovered ?? 0} of ${skillsRequired} so far)`
       : null;
 
+  const practised = skillList.filter(row => row.att > 0).length;
+
   const norm = (score: number) => Math.min(1, Math.max(0.05, (score - minScale) / (maxScale - minScale)));
 
   return (
     <SkillProfile
-      title={`Skill profile · ${isIELTS ? 'IELTS Academic' : isJLPT ? `JLPT ${jlptLevelOf(user)}` : isEPS ? 'EPS-TOPIK' : 'PTE Academic'}`}
+      title={`Skill profile · ${isIELTS ? 'IELTS Academic' : isJLPT ? `${natTitle(`JLPT ${jlptLevelOf(user)}`, user?.natTest)}` : isEPS ? 'EPS-TOPIK' : 'PTE Academic'}`}
       scaleLabel={isIELTS ? 'Band per skill, 0–9' : isJLPT ? 'Accuracy per section, 0–100%' : isEPS ? 'Score per skill, 0–100' : 'Score per skill, 10–90'}
-      overallLabel={isIELTS ? 'Overall band' : isJLPT ? 'Overall score / 180' : 'Overall score'}
+      overallLabel={isIELTS ? 'Overall band' : isJLPT ? 'Overall' : 'Overall score'}
       unit={isJLPT ? '%' : ` / ${maxScale}`}
-      overall={overallScore}
-      overallNote={overallNote}
+      overall={isJLPT ? jlptOverall(skillList) : overallScore}
+      overallNote={isJLPT && practised > 0 && practised < skillList.length ? `${practised} of ${skillList.length} sections practised` : overallNote}
       skills={skillList}
       target={targetNum}
       norm={norm}
@@ -99,16 +107,20 @@ function SkillProfile({ title, scaleLabel, overallLabel, overall, overallNote, s
   const at = (s: SkillRow) => (s.score != null ? norm(s.score) : 0);
 
   return (
-    <section className="rounded-2xl border border-border/80 bg-card p-5 sm:p-6 shadow-sm">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2 className="font-display text-lg font-bold text-foreground">{title}</h2>
-          <p className="text-xs text-muted-foreground">{scaleLabel}</p>
+    <section className="overflow-hidden rounded-2xl border border-border/80 bg-card p-5 sm:p-6 shadow-sm">
+      <div className="-mx-5 -mt-5 flex items-center justify-between gap-3 bg-gradient-to-r from-primary to-primary/75 px-5 py-3 text-white sm:-mx-6 sm:-mt-6 sm:px-6 sm:py-4">
+        <div className="min-w-0">
+          <h2 className="font-display text-lg font-bold leading-tight">
+            <span className="block text-xs font-semibold text-white/80 sm:inline sm:text-lg sm:font-bold sm:text-white">Skill profile</span>
+            <span className="hidden sm:inline"> · </span>
+            <span className="whitespace-nowrap">{title.replace('Skill profile · ', '')}</span>
+          </h2>
+          <p className="mt-0.5 hidden text-xs text-white/80 sm:block">{scaleLabel}</p>
         </div>
-        <div className="rounded-2xl border border-border bg-muted/40 px-4 py-2.5 text-right">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{overallLabel}</p>
-          <p className="font-display text-3xl font-black leading-none text-foreground tabular-nums">{overall}</p>
-          {overallNote && <p className="mt-1 text-[11px] text-muted-foreground">{overallNote}</p>}
+        <div className="shrink-0 rounded-xl bg-white/15 px-3.5 py-2 text-right">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-white/80">{overallLabel}</p>
+          <p className="font-display text-3xl font-black leading-none tabular-nums">{overall}</p>
+          {overallNote && <p className="mt-1 max-w-[10rem] text-[11px] text-white/80">{overallNote}</p>}
         </div>
       </div>
 
@@ -126,7 +138,7 @@ function SkillProfile({ title, scaleLabel, overallLabel, overall, overallNote, s
             {target != null && <polygon points={poly(() => norm(target))} fill="none" stroke="currentColor" className="text-muted-foreground" strokeWidth="1.5" strokeDasharray="5 4" />}
             {hasData && <polygon points={poly(i => at(skills[i]))} fill={`url(#${gradId})`} stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" className="transition-all duration-500" />}
             {skills.map((s, i) => {
-              const p = pt(i, at(s)), lbl = pt(i, rad), anc = anchors[i];
+              const p = pt(i, at(s) * rad), lbl = pt(i, rad), anc = anchors[i];
               return (
                 <g key={s.name}>
                   {s.score != null && <circle cx={p.x} cy={p.y} r="5.5" className="fill-card" stroke="currentColor" strokeWidth="2.5" />}
