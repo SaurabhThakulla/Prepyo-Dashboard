@@ -5,6 +5,9 @@ import { api, errorMessage } from '@/lib/api';
 import { useApp } from '@/context/AppContext';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import SetPaperRunner, { StudentPaper } from '@/components/mocks/SetPaperRunner';
+import SetResultCard from '@/components/mocks/SetResultCard';
+import { japaneseTestName, type SetResult } from '@/institution/api';
 import PteTestRunner from '@/components/pteMock/PteTestRunner';
 import { ListeningMockRunner, ListeningSession } from '@/components/practice/ListeningMockPanel';
 import { SpeakingMockRunner, SpeakingSession } from '@/components/practice/SpeakingMockPanel';
@@ -35,8 +38,8 @@ interface StudentSection {
 interface StudentMock {
   id: string;
   name: string;
-  exam: 'PTE' | 'IELTS';
-  module?: 'academic' | 'general_training';
+  exam: 'PTE' | 'IELTS' | 'JLPT' | 'EPS_TOPIK';
+  module?: 'academic' | 'general_training' | 'n5' | 'n4';
   kind: 'full' | 'speaking' | 'writing' | 'reading' | 'listening';
   title: string;
   institution: string;
@@ -55,6 +58,7 @@ interface StudentMock {
 interface StudentResult extends StudentMock {
   result: { overall: number | null; skills: Record<string, number> } | null;
   ielts?: { overall: number | null; skills: Record<string, number> } | null;
+  set?: SetResult | null;
   comment: string;
   reviewerName: string;
   comments: { position: number; taskName: string; level: number | null; band?: number | null; comment: string }[];
@@ -62,9 +66,11 @@ interface StudentResult extends StudentMock {
   mockAttemptId?: string;
 }
 
-/** A released score on its exam's scale: PTE out of 90, an IELTS band. */
+const isSetPaper = (m: StudentMock) => m.exam === 'JLPT' || m.exam === 'EPS_TOPIK';
+
+/** A released score on its exam's scale: PTE out of 90, an IELTS band, JLPT out of 180, EPS-TOPIK out of 200. */
 const scoreText = (m: StudentMock) =>
-  m.finalScore == null ? '' : m.exam === 'IELTS' ? `Band ${m.finalScore.toFixed(1)}` : `${Math.round(m.finalScore)} / 90`;
+  m.finalScore == null ? '' : m.exam === 'IELTS' ? `Band ${m.finalScore.toFixed(1)}` : `${Math.round(m.finalScore)} / ${m.exam === 'JLPT' ? 180 : m.exam === 'EPS_TOPIK' ? 200 : 90}`;
 
 const SKILL_NAMES: Record<string, string> = { speaking: 'Speaking', writing: 'Writing', reading: 'Reading', listening: 'Listening' };
 
@@ -209,7 +215,9 @@ function MockList({ institution }: { institution: string }) {
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <p className="truncate font-display text-lg font-bold text-foreground">{m.name}</p>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted-foreground">
-                      <span>{m.title}</span>
+                      <span>
+                        {m.exam === 'JLPT' ? `${japaneseTestName(m.module)} Full Mock Test` : m.title}
+                      </span>
                       <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${badgeTone(m)}`}>
                         {line.text}
                       </span>
@@ -269,6 +277,7 @@ function MockScreen({ id }: { id: string }) {
   const mock = mocks?.find(m => m.id === id);
   const [section, setSection] = useState<{ skill: Skill; session: unknown } | null>(null);
   const [checked, setChecked] = useState(false);
+  const [paper, setPaper] = useState<StudentPaper | null>(null);
   // A test already begun is resumed once, as a normal mock's Resume does.
   const resumed = useRef(false);
   const oneSection = mock?.exam === 'IELTS' && (mock.sections?.length ?? 0) === 1;
@@ -288,18 +297,24 @@ function MockScreen({ id }: { id: string }) {
     navigate('/institute-mock');
   }, [mic, navigate]);
   const toList = useCallback(() => navigate('/institute-mock'), [navigate]);
+  const paperDone = useCallback(() => {
+    setPaper(null);
+    void load();
+  }, [load]);
 
   const start = async (checked: TestMicrophone | null) => {
     setStarting(true);
     setStartError(null);
     try {
-      const data = await api.post<{ session: PteSession | null; mock: StudentMock | null }>(`/institute-mocks/${id}/start`);
+      const data = await api.post<{ session: PteSession | null; mock: StudentMock | null; paper: StudentPaper | null }>(`/institute-mocks/${id}/start`);
       setMic(checked);
-      if (data.session?.status === 'in_progress') setSession(data.session);
+      if (data.paper) setPaper(data.paper);
+      else if (data.session?.status === 'in_progress') setSession(data.session);
       else void load();
     } catch (err) {
       checked?.close();
       setStartError(errorMessage(err));
+      void load();
     } finally {
       setStarting(false);
     }
@@ -350,10 +365,13 @@ function MockScreen({ id }: { id: string }) {
   // Coming back to a test already begun goes straight back into it: the PTE
   // test, or the one section of a one-section IELTS mock.
   useEffect(() => {
-    if (!mock || resumed.current || section || session || starting || mock.status !== 'in_progress') return;
+    if (!mock || resumed.current || section || session || paper || starting || mock.status !== 'in_progress') return;
     if (mock.exam === 'PTE') {
       resumed.current = true;
       void beginPte();
+    } else if (isSetPaper(mock)) {
+      resumed.current = true;
+      void start(null);
     } else if (oneSection && mock.sections) {
       resumed.current = true;
       void openSection(mock.sections[0].skill);
@@ -389,12 +407,16 @@ function MockScreen({ id }: { id: string }) {
     );
   }
 
+  if (paper) {
+    return <SetPaperRunner id={id} paper={paper} onDone={paperDone} onLeave={toList} />;
+  }
+
   if (session) {
     return <PteTestRunner initial={session} mic={mic} onFinished={finished} onLeave={leave} />;
   }
 
   // A test not begun yet goes through the equipment checks first, as a normal mock does.
-  if (mock && mock.status === 'not_started' && mock.state === 'open' && !checked) {
+  if (mock && !isSetPaper(mock) && mock.status === 'not_started' && mock.state === 'open' && !checked) {
     const skills: Skill[] =
       mock.exam === 'IELTS'
         ? (mock.sections?.map(s => s.skill) ?? ['listening', 'reading', 'writing', 'speaking'])
@@ -410,7 +432,7 @@ function MockScreen({ id }: { id: string }) {
         : PTE_PARTS[mock.kind].map(part => ({ label: PART_LABELS[part] }));
     return (
       <PreTestChecks
-        exam={mock.exam}
+        exam={mock.exam as 'PTE' | 'IELTS'}
         title={mock.name}
         skills={skills}
         sections={sections}
@@ -460,6 +482,7 @@ function MockScreen({ id }: { id: string }) {
 
   // Released: the normal score report, with the teacher's comments.
   if (mock && mock.status === 'released') {
+    if (isSetPaper(mock)) return <SetPaperReleased mock={mock} />;
     return mock.exam === 'IELTS' ? <IeltsReleased id={id} mock={mock} /> : <PteReleased mock={mock} />;
   }
 
@@ -499,18 +522,21 @@ function MockScreen({ id }: { id: string }) {
                     ? 'Your test is waiting where you left it.'
                     : mock.state === 'scheduled'
                       ? `It opens ${when(mock.opensAt)}.`
-                      : 'It is closed.')}
+                      : mock.state === 'open'
+                        ? 'Each section has its own time and cannot be opened again. Each recording plays as in the real test: have your headphones ready.'
+                        : 'It is closed.')}
               </p>
-              {mock.status === 'in_progress' && (
+              {(mock.status === 'in_progress' || (isSetPaper(mock) && mock.status === 'not_started' && mock.state === 'open')) && (
                 <Button
                   disabled={starting}
                   onClick={() => {
                     if (mock.exam === 'PTE') void beginPte();
+                    else if (isSetPaper(mock)) void start(null);
                     else if (mock.sections) void openSection(mock.sections[0].skill);
                   }}
                 >
                   {starting && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
-                  Continue the test
+                  {mock.status === 'in_progress' ? 'Continue the test' : 'Start the test'}
                 </Button>
               )}
             </Card>
@@ -584,6 +610,21 @@ function IeltsReleased({ id, mock }: { id: string; mock: StudentMock }) {
         onBack={() => navigate('/institute-mock')}
         notice={<TeacherComments result={result} mock={mock} />}
       />
+    </div>
+  );
+}
+
+function SetPaperReleased({ mock }: { mock: StudentMock }) {
+  const { result, error } = useStudentResult(mock.id);
+  if (error) return <p className="px-4 py-6 text-sm text-rose-600 dark:text-rose-400">{error}</p>;
+  if (!result) return <Loader2 className="m-6 h-5 w-5 animate-spin text-muted-foreground" />;
+  return (
+    <div className="mx-auto w-full max-w-3xl space-y-5 px-4 py-6 sm:px-6">
+      <Link to="/institute-mock" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="h-4 w-4" /> Institute Mock
+      </Link>
+      <SetResultCard title={mock.exam === 'JLPT' ? `${mock.name} · ${japaneseTestName(mock.module)}` : mock.name} result={result.set ?? null} />
+      <TeacherComments result={result} mock={mock} />
     </div>
   );
 }

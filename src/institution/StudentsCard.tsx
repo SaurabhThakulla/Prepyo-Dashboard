@@ -57,7 +57,7 @@ import {
   fetchStudents,
   fetchTargets,
   InstitutionAccount,
-  nextGradingReset,
+  gradingPeriodEnd,
   PAYMENT_METHODS,
   PaymentMethod,
   Readiness,
@@ -1040,7 +1040,7 @@ function StudentSheet({
                     <MiniStat label={`AI evaluations · ${period}`} value={student.usage.aiEvaluations} />
                     <MiniStat label={`Tutor messages · ${period}`} value={student.usage.tutorMessages} />
                     <MiniStat
-                      label={`AI gradings this month · reset ${formatExamDate(nextGradingReset())}`}
+                      label={student.accessUntil ? `AI gradings · to ${formatExamDate(gradingPeriodEnd(student.accessUntil))}` : 'AI gradings'}
                       value={`${Math.round(student.usage.aiGradingsThisMonth * 10) / 10} / ${AI_GRADINGS_PER_MONTH}`}
                     />
                   </div>

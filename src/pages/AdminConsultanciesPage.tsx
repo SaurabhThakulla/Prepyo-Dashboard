@@ -53,7 +53,7 @@ export interface Consultancy {
   students: number;
   activeStudents: number;
   usage: Usage;
-  // AI gradings each calendar month: per student, and for all students together (null: no cap).
+  // AI gradings: per student every 30 days of access, and for all students together each calendar month (null: no cap).
   aiGradingsPerStudent: number;
   aiGradingsTotal: number | null;
   // Used by all its students this calendar month.
@@ -74,7 +74,7 @@ export interface ConsultancyStudent {
   addedAt: string;
   disabled: boolean;
   usage: Usage;
-  // Used this calendar month.
+  // Used of the current credit's 30 days.
   aiGradingsUsed: number;
   // What the student's AI calls cost this calendar month, in rupees.
   aiCostNpr: number;
@@ -523,7 +523,7 @@ function ConsultancyDialog({
                 <MonthlyStudentsForm consultancy={c} onSaved={onSaved} />
               </Section>
 
-              <Section icon={Sparkles} title="AI gradings" hint="Speaking and writing answers the AI marks; they renew on the 1st of each month">
+              <Section icon={Sparkles} title="AI gradings" hint="Speaking and writing answers the AI marks; each student's are for the 30 days of a credit; the overall cap renews on the 1st of each month">
                 <GradingsForm consultancy={c} onSaved={onSaved} />
               </Section>
 
@@ -709,7 +709,7 @@ const gradingsBody = (perStudent: string, total: string) => ({
   total: total.trim() === '' ? null : Number(total),
 });
 
-/** Per-student and overall monthly AI gradings, shared by the create form and the gradings form. */
+/** Per-student (30 days) and overall (monthly) AI gradings, shared by the create form and the gradings form. */
 function GradingsFields({
   perStudent,
   total,
@@ -722,7 +722,7 @@ function GradingsFields({
   return (
     <>
       <label className="space-y-1 text-[11px] font-bold text-muted-foreground">
-        <span>AI gradings per student / month</span>
+        <span>AI gradings per student / 30 days</span>
         <Input type="number" min={0} required value={perStudent} onChange={e => onChange(e.target.value, total)} />
       </label>
       <label className="space-y-1 text-[11px] font-bold text-muted-foreground">
@@ -919,7 +919,7 @@ function MonthlyStudentsForm({ consultancy, onSaved }: { consultancy: Consultanc
   );
 }
 
-/** Sets the AI gradings a consultancy's students get each calendar month. */
+/** Sets the AI gradings a consultancy's students get. */
 function GradingsForm({ consultancy, onSaved }: { consultancy: Consultancy; onSaved: () => void }) {
   const [perStudent, setPerStudent] = useState(String(consultancy.aiGradingsPerStudent));
   const [total, setTotal] = useState(consultancy.aiGradingsTotal === null ? '' : String(consultancy.aiGradingsTotal));

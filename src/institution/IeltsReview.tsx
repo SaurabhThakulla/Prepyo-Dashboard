@@ -178,7 +178,7 @@ export default function IeltsReviewScreen({
       {/* The score card as the student will see it, with the marks given so far. */}
       <IeltsReportForm
         candidateName={review.studentName}
-        module={review.module ?? 'academic'}
+        module={review.module === 'general_training' ? 'general_training' : 'academic'}
         testDate={review.submittedAt ?? ''}
         reportId={attemptId}
         bands={bands}

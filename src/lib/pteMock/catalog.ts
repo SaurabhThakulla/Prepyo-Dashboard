@@ -107,7 +107,7 @@ export function costLabel(cost: PteCatalogEntry['cost']): string {
   if (cost.kind === 'full_mock') return 'Uses one full mock test from your plan.';
   if (cost.kind === 'ai_gradings') {
     return cost.gradings
-      ? `Uses ${cost.gradings} AI credits from your monthly pool.`
+      ? `Uses ${cost.gradings} of your AI credits.`
       : 'Uses no AI credits: it is marked against the answer key.';
   }
   return `Uses ${cost.credits} of your daily practice sub-tests${cost.gradings ? ` and ${cost.gradings} AI gradings` : ''}.`;
