@@ -569,6 +569,9 @@ export interface PracticeAttempt {
   userResponse?: string;
   timeSpentSeconds: number;
   createdAt: string;
+  /** The reading passage or listening part it belongs to (the history list only). */
+  setId?: string;
+  setTitle?: string;
 }
 
 export interface MockAttempt {

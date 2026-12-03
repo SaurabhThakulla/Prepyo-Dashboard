@@ -45,6 +45,9 @@ import { PteHistoryEntry } from '@/lib/pteMock/types';
 import { DEFAULT_PLANS, formatPlanName, formatPlanPrice, premiumPlanIdFor } from '@/lib/subscriptions';
 import AskInstitution from '@/components/common/AskInstitution';
 import PracticeResultDialog from '@/components/practice/PracticeResultDialog';
+import { PastSetResult, PastSittingResult } from '@/components/practice/flow/MyScore';
+import { sittings } from '@/components/practice/flow/history';
+import { onExamScale } from '@/components/practice/ResultParts';
 import { cdsSetLink, useCdsMocks, useCdsSets } from '@/cds/cdsShared';
 
 const PAGE = 10;
@@ -306,7 +309,7 @@ export default function MistakesPage({ embedded = false }: { embedded?: boolean 
     if (isSuru) return rawMistakes.map(m => ({ ...m, isCorrect: m.resolved }));
     if (rawAttempts.length > 0) {
       const seen = new Set<string>();
-      const items: HistoryItem[] = rawAttempts.map(att => {
+      const toItem = (att: PracticeAttempt): HistoryItem => {
         seen.add(att.questionId);
         const matchingMistake = mistakesByQuestion.get(att.questionId);
         return {
@@ -329,7 +332,45 @@ export default function MistakesPage({ embedded = false }: { embedded?: boolean 
           attempt: att,
           lastAttemptedAt: att.createdAt,
         };
-      });
+      };
+      // A passage or listening part is one entry a sitting, as its result is one card.
+      // An EPS-TOPIK or JLPT set is saved by one submit, so its answers share one instant.
+      const setSubmit = (att: PracticeAttempt) => !att.setId && (att.exam === 'EPS_TOPIK' || att.exam === 'JLPT');
+      const bySet = new Map<string, PracticeAttempt[]>();
+      for (const att of rawAttempts) if (att.setId) bySet.set(att.setId, [...(bySet.get(att.setId) ?? []), att]);
+      const bySubmit = new Map<string, PracticeAttempt[]>();
+      for (const att of rawAttempts) if (setSubmit(att)) bySubmit.set(att.createdAt, [...(bySubmit.get(att.createdAt) ?? []), att]);
+      const items: HistoryItem[] = rawAttempts.filter(att => !att.setId && !setSubmit(att)).map(toItem);
+      const merge = (attempts: PracticeAttempt[], at: string, title: string, isSet: boolean): HistoryItem => {
+        const parts = attempts.map(toItem);
+        const right = attempts.filter(a => a.isCorrect).length;
+        return {
+          ...parts[0],
+          id: attempts[0].id,
+          questionTitle: title,
+          typeName: [...new Set(parts.map(p => p.typeName))].join(', '),
+          failedCount: Math.max(...parts.map(p => p.failedCount ?? 0)),
+          resolved: parts.every(p => p.resolved),
+          isCorrect: parts.every(p => p.isCorrect),
+          // A set counts questions right, as its card does; a part counts the marks.
+          score: isSet ? right : attempts.reduce((n, a) => n + a.score, 0),
+          maxScore: isSet ? attempts.length : attempts.reduce((n, a) => n + a.maxScore, 0),
+          attempt: undefined,
+          sitting: attempts,
+          isSet,
+          lastAttemptedAt: at,
+        };
+      };
+      for (const group of bySet.values()) {
+        for (const s of sittings(group)) {
+          if (s.kind === 'sitting') items.push(merge(s.attempts, s.at, s.attempts[0].setTitle || s.attempts[0].questionTitle || 'Passage', false));
+        }
+      }
+      for (const [at, group] of bySubmit) {
+        // One answer on its own (an admin's single question) stays its own entry.
+        if (group.length === 1) items.push(toItem(group[0]));
+        else items.push(merge(group, at, `${group[0].typeName || 'Practice'} · set of ${group.length}`, true));
+      }
 
       for (const m of rawMistakes) {
         if (!seen.has(m.questionId)) {
@@ -519,13 +560,17 @@ export default function MistakesPage({ embedded = false }: { embedded?: boolean 
         )}
       </div>
 
-      {opened && (
+      {opened?.sitting && opened.isSet && <PastSetResult attempts={opened.sitting} title={opened.questionTitle} onClose={() => setOpened(null)} />}
+      {opened?.sitting && !opened.isSet && <PastSittingResult attempts={opened.sitting} title={opened.questionTitle} onClose={() => setOpened(null)} />}
+      {opened && !opened.sitting && (
         <PracticeResultDialog
           title={opened.questionTitle}
           result={opened.evaluation
             ? { evaluation: opened.evaluation, xpAwarded: 0 }
             : { attempt: opened.attempt ?? attemptFromMistake(opened), xpAwarded: 0 }}
           recording={null}
+          // A PTE task's skill scores, as its live result shows them (the config matches it by name).
+          taskType={opened.exam === 'PTE' ? opened.typeName : undefined}
           open
           onOpenChange={o => !o && setOpened(null)}
           onRedo={() => navigate(redoHref(opened))}
@@ -628,6 +673,10 @@ type HistoryItem = Omit<Mistake, 'exam' | 'skill'> & {
   score?: number;
   maxScore?: number;
   attempt?: PracticeAttempt;
+  /** A passage or listening part sat in one go: its answers, oldest first. */
+  sitting?: PracticeAttempt[];
+  /** The sitting is an EPS-TOPIK or JLPT question set, not a passage or part. */
+  isSet?: boolean;
   evaluation?: Evaluation;
 };
 
@@ -800,6 +849,8 @@ function HistoryCard({ item, onOpen }: { item: HistoryItem; onOpen?: () => void 
   const SkillIcon = SKILL_ICONS[item.skill] || Layers;
   const hasScore = typeof item.score === 'number' && typeof item.maxScore === 'number' && item.maxScore > 0;
   const ratio = hasScore ? item.score! / item.maxScore! : item.isCorrect || item.resolved ? 1 : 0;
+  // A marked answer shows PTE /90 and IELTS /9, as its result card does.
+  const scaled = hasScore && (item.attempt || item.sitting) ? onExamScale(item.exam, ratio) : null;
   // Outcome colour: green from 70%, amber for partial credit, rose for wrong.
   const TONE = {
     good: { bar: 'bg-emerald-500', pill: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-emerald-500/20' },
@@ -827,7 +878,8 @@ function HistoryCard({ item, onOpen }: { item: HistoryItem; onOpen?: () => void 
         </span>
       </span>
       <span className={`shrink-0 rounded-xl px-2.5 py-1 font-display text-base font-bold tabular-nums ring-1 ring-inset ${TONE.pill}`}>
-        {hasScore ? <>{item.score}<span className="text-xs font-semibold opacity-70">/{item.maxScore}</span></> : item.evaluation ? '—' : ratio >= 1 ? 'Correct' : 'Wrong'}
+        {scaled ? <>{scaled.score}<span className="text-xs font-semibold opacity-70">/{scaled.max}</span></>
+          : hasScore ? <>{item.score}<span className="text-xs font-semibold opacity-70">/{item.maxScore}</span></> : item.evaluation ? '—' : ratio >= 1 ? 'Correct' : 'Wrong'}
       </span>
     </>
   );
