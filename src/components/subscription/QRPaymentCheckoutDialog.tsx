@@ -125,7 +125,7 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
     if (!file) return;
 
     if (file.size > MAX_PROOF_BYTES) {
-      toast.error('That image is too large', 'Please attach a screenshot under 4 MB.');
+      toast.error('Screenshot must be under 4 MB');
       event.target.value = '';
       return;
     }
@@ -135,7 +135,7 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
       setProofImage(typeof reader.result === 'string' ? reader.result : '');
       setProofName(file.name);
     };
-    reader.onerror = () => toast.error('Could not read that file', 'Try another screenshot.');
+    reader.onerror = () => toast.error('Could not read that file, try another screenshot');
     reader.readAsDataURL(file);
   };
 
@@ -150,7 +150,7 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error('Could not copy', `The ${method.label} ID is ${payToId}.`);
+      toast.error(`Could not copy. ${method.label} ID: ${payToId}`);
     }
   };
 
@@ -159,7 +159,7 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
 
     // Clicked with details missing: say everything that is still needed at once
     if (missing.length > 0) {
-      toast.error('Some details are missing', `Still needed: ${missingText}.`);
+      toast.error(`Still needed: ${missingText}`);
       return;
     }
 

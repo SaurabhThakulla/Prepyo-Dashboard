@@ -248,7 +248,7 @@ export default function StudentsPage({ account, exams }: Props) {
       await change();
       await load();
     } catch (err) {
-      toast.error("That didn't work", errorMessage(err));
+      toast.error(errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -333,7 +333,7 @@ export default function StudentsPage({ account, exams }: Props) {
     setMoving(null);
     setSelected(new Set());
     if (failed > 0) {
-      toast.error('Some students were not moved', `${who(failed)} could not be moved. Please try again.`);
+      toast.error(`${who(failed)} could not be moved, try again`);
     } else if (toMove.length === 0) {
       toast.success('Nothing to move', 'These students are already in that batch.');
     } else {

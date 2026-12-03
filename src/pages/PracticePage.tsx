@@ -673,7 +673,7 @@ function PracticePageContent() {
           encoded = await encodeForUpload(recording);
         } catch {
           toast.error(
-            'That recording could not be read',
+            'No sound recorded, please record again',
             'Nothing was captured from your microphone. Please record your answer again.',
           );
           return;
@@ -734,20 +734,20 @@ function PracticePageContent() {
       }
       if (err instanceof ApiError && err.isAIUnavailable) {
         toast.error(
-          'Internet connection issue',
-          'Your internet connection seems slow or disconnected. Your question is saved in your Mistake Bank so you can retry once your internet connection is restored.',
+          'Scoring unavailable, try again shortly',
+          'Our scoring service is having a problem, not your internet. Your question is saved in your Mistake Bank so you can retry in a few minutes.',
         );
       } else if (err instanceof ApiError && (err.code === 'network_error' || err.status === 0)) {
         toast.error(
-          'Network connection error',
+          'Check your internet connection',
           'Your internet connection is not stable right now. You can check your Mistake Bank to retry once your connection is resolved.',
         );
       } else if (err instanceof ApiError && err.isLimitReached) {
         toast.warning('Daily sub-test limit reached', errorMessage(err));
       } else {
         toast.error(
-          'Internet connection issue',
-          'Could not complete scoring due to an internet or connection interruption. You can check your Mistake Bank to retry once your connection is resolved.',
+          'Could not score your answer',
+          'Something went wrong while scoring. Your question is saved in your Mistake Bank so you can retry.',
         );
       }
     } finally {

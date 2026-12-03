@@ -583,11 +583,11 @@ function CreateConsultancyDialog({
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (exams.length === 0) {
-      toast.error('Consultancy not created', 'Choose at least one exam the consultancy teaches.');
+      toast.error('Choose at least one exam');
       return;
     }
     if (form.password.length < 10) {
-      toast.error('Consultancy not created', 'The admin password needs at least 10 characters.');
+      toast.error('Admin password needs at least 10 characters');
       return;
     }
     setSaving(true);
@@ -754,7 +754,7 @@ function PlanForm({ consultancy, onSaved }: { consultancy: Consultancy; onSaved:
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (planExams.length === 0) {
-      toast.error('Plan not saved', 'Choose at least one exam the plan includes.');
+      toast.error('Choose at least one exam');
       return;
     }
     setSaving(true);
@@ -803,7 +803,7 @@ function CreditsForm({ consultancy, onSaved }: { consultancy: Consultancy; onSav
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!tier) {
-      toast.error('Credits not added', `Add at least ${MIN_CREDITS} credits.`);
+      toast.error(`Add at least ${MIN_CREDITS} credits`);
       return;
     }
     if (!window.confirm(`Add ${size} ${label} credits for NPR ${creditsPrice(group, size).toLocaleString('en-US')}? Do this only once it is paid.`)) return;
@@ -882,7 +882,7 @@ function MonthlyStudentsForm({ consultancy, onSaved }: { consultancy: Consultanc
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!value) {
-      toast.error('Students a month not saved', 'Choose a range.');
+      toast.error('Choose a range');
       return;
     }
     setSaving(true);

@@ -81,11 +81,11 @@ export default function AdminQuestionForm({
   const handleImageFile = async (file: File) => {
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) {
-      toast.error('File too large', 'Please choose an image under 5 MB.');
+      toast.error('Image must be under 5 MB');
       return;
     }
     if (!file.type.startsWith('image/')) {
-      toast.error('Invalid file', 'Please select an image file (PNG, JPG, WebP, SVG, GIF).');
+      toast.error('Choose an image file (PNG, JPG, WebP, SVG, GIF)');
       return;
     }
 
@@ -134,7 +134,7 @@ export default function AdminQuestionForm({
       if (res.ok && data?.url) return data.url as string;
       toast.error('Upload failed', data?.error?.message ?? 'Please try again.');
     } catch {
-      toast.error('Upload failed', 'Check your connection and try again.');
+      toast.error('Upload failed, check your internet');
     }
     return null;
   };
@@ -148,7 +148,7 @@ export default function AdminQuestionForm({
 
   const handleAudioFile = async (file: File) => {
     if (file.size > 10 * 1024 * 1024) {
-      toast.error('File too large', 'Please choose a recording under 10 MB.');
+      toast.error('Recording must be under 10 MB');
       return;
     }
     setUploadingAudio(true);
