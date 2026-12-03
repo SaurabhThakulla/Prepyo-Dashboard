@@ -334,6 +334,18 @@ export default function ReadingPracticePanel({ initialTypeKey, mistakeId, exam, 
   const clearAnswers = () =>
     shownQuestionIds.forEach(id => practice.answer(id, { textResponse: '', selectedOptions: [], blankResponses: {} }));
 
+  // The passage's result, live and when reopened from My Score: one card for the whole passage.
+  const resultTitle = activeExam === 'PTE'
+    ? `${displayedGroups[0]?.typeName ?? 'Reading'} · your result`
+    : `Passage ${readingPartOf(initialTypeKey) ?? 1} · Questions 1–${displayedQuestionCount || practice.totalQuestions}`;
+  const resultGroups = displayedGroups.map((group: ReadingGroup, index: number) => ({
+    id: group.id,
+    heading: group.boxTitle || group.typeName,
+    typeId: group.typeId,
+    firstNumber: displayedGroups.slice(0, index).reduce((sum: number, earlier: ReadingGroup) => sum + earlier.questions.length, 1),
+    questions: group.questions,
+  }));
+
   return (
     <div data-practice-workspace className="relative w-full min-h-[calc(100dvh-4rem)] lg:h-[calc(100dvh-4rem)] p-0 m-0 flex flex-col bg-background lg:overflow-hidden">
       <div className="w-full flex flex-col flex-1 min-h-0 overflow-hidden">
@@ -366,16 +378,8 @@ export default function ReadingPracticePanel({ initialTypeKey, mistakeId, exam, 
                 <ListeningPartResult
                   open={showResult}
                   onOpenChange={setShowResult}
-                  title={activeExam === 'PTE'
-                    ? `${displayedGroups[0]?.typeName ?? 'Reading'} · your result`
-                    : `Passage ${readingPartOf(initialTypeKey) ?? 1} · Questions 1–${displayedQuestionCount || practice.totalQuestions}`}
-                  groups={displayedGroups.map((group: ReadingGroup, index: number) => ({
-                    id: group.id,
-                    heading: group.boxTitle || group.typeName,
-                    typeId: group.typeId,
-                    firstNumber: displayedGroups.slice(0, index).reduce((sum: number, earlier: ReadingGroup) => sum + earlier.questions.length, 1),
-                    questions: group.questions,
-                  }))}
+                  title={resultTitle}
+                  groups={resultGroups}
                   answers={practice.answers}
                   marked={practice.results}
                 />
@@ -456,7 +460,7 @@ export default function ReadingPracticePanel({ initialTypeKey, mistakeId, exam, 
 
               {!loadingNext && (
                 <div className="space-y-3 px-1 py-3">
-                  <MyScore questionIds={shownQuestionIds} bySitting />
+                  <MyScore questionIds={shownQuestionIds} bySitting groups={resultGroups} resultTitle={resultTitle} />
                 </div>
               )}
             </div>

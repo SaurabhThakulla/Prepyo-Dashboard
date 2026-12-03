@@ -9,6 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import type { PracticeResult } from '@/lib/hooks/usePracticeSession';
 import type { Question } from '@/lib/types';
+import { blanksFromDisplay } from './flow/history';
 
 interface Props {
   result: PracticeResult;
@@ -78,18 +79,4 @@ export default function PracticeResultDialog({ result, answerText, blankAnswers,
       </DialogContent>
     </Dialog>
   );
-}
-
-/** Gap-fill answers as stored with an attempt ("1: morning, 2: bakery" or "b1: morning"), keyed by blank id. */
-function blanksFromDisplay(review: Question | undefined, shown: string | undefined): Record<string, string> | undefined {
-  const blanks = review?.blanks ?? [];
-  if (blanks.length === 0 || !shown) return undefined;
-  const given: Record<string, string> = {};
-  for (const part of shown.split(',')) {
-    const m = part.trim().match(/^(\w+):\s*(.*)$/);
-    if (!m) continue;
-    const id = /^\d+$/.test(m[1]) ? blanks[Number(m[1]) - 1]?.id : m[1];
-    if (id) given[id] = m[2];
-  }
-  return Object.keys(given).length > 0 ? given : undefined;
 }

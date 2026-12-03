@@ -29,7 +29,7 @@ import ConversationPassage, { conversationTurns } from '@/components/practice/Co
 import InlineBlankPassage, { passageHasGaps } from '@/components/practice/InlineBlankPassage';
 import PracticeActionBar from '@/components/practice/flow/PracticeActionBar';
 import MyScore from '@/components/practice/flow/MyScore';
-import { ResultSummary, toneFor } from '@/components/practice/ResultParts';
+import { SetResultSummary } from '@/components/practice/ResultParts';
 import { useExclusivePanel } from '@/components/layout/sidePanels';
 import { useApp } from '@/context/AppContext';
 import { useToast } from '@/components/ui/toast';
@@ -490,8 +490,6 @@ export default function LanguageSetPractice({
 
   const rightCount = set.filter(q => results[q.id]?.attempt.isCorrect).length;
   const wrongCount = set.filter(q => results[q.id] && !results[q.id].attempt.isCorrect).length;
-  const skippedCount = set.length - rightCount - wrongCount;
-  const fraction = set.length ? rightCount / set.length : 0;
 
   return (
     <div data-practice-workspace className="w-full min-h-[calc(100vh-4rem)] p-0 m-0 max-sm:pb-20 flex flex-col bg-card">
@@ -532,17 +530,7 @@ export default function LanguageSetPractice({
 
           {setDone && (
             <Card className="p-5 sm:p-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-              <ResultSummary
-                label="Your score"
-                score={rightCount}
-                outOf={set.length}
-                fraction={fraction}
-                tone={toneFor(fraction)}
-                verdict={rightCount === set.length ? 'All correct' : rightCount > 0 ? 'Partly right' : 'Not quite'}
-                meta={[`${wrongCount} wrong`, `${skippedCount} skipped`]}
-                summary="Each answer is marked below with the correct option and explanation."
-                notes={wrongCount > 0 ? ['Wrong answers are saved to your Mistake Bank.'] : []}
-              />
+              <SetResultSummary right={rightCount} wrong={wrongCount} total={set.length} />
             </Card>
           )}
 

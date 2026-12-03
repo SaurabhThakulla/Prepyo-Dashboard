@@ -6,6 +6,7 @@ import { GAP } from '@/lib/listeningTypes';
 import { marksOf, partsOf } from '@/lib/hooks/useReading';
 import { READING_TYPES } from '@/lib/readingTypes';
 import { AnswerSubmission, PracticeAttempt, Question } from '@/lib/types';
+import { onExamScale } from '@/components/practice/ResultParts';
 
 export interface MarkedAnswer {
   attempt: PracticeAttempt;
@@ -25,6 +26,20 @@ const given = (answer?: AnswerSubmission) =>
  */
 const isChoiceList = (question: Question, typeId: string) =>
   /mcq/.test(typeId) && (question.options ?? []).some(option => option.text.trim() && option.text.trim() !== option.id);
+
+/**
+ * A part's marks, as the server scores them: a mark a gap, a box pair or a letter
+ * asked for; a question with no answer counts as wrong. Live and history both use it.
+ */
+export function partMarks(questions: Question[], marked: Record<string, { attempt: PracticeAttempt; review?: Question }>) {
+  const total = questions.reduce((sum, q) => sum + partsOf(q, marked[q.id]?.review), 0);
+  const correct = questions.reduce((sum, q) => sum + (marked[q.id] ? marksOf(q, marked[q.id].attempt, marked[q.id].review) : 0), 0);
+  // PTE and IELTS show the exam's own scale (/90, /9), as a single item's result does. The attempt
+  // records the exam it was sat under: a shared passage's question may be set by both.
+  const exam = questions.map(q => marked[q.id]?.attempt.exam).find(Boolean) ?? questions[0]?.exam;
+  const scaled = onExamScale(exam, total ? correct / total : 0);
+  return { correct, total, scaled };
+}
 
 /** A set of questions in the result: a listening group, or a reading set (its first number is where it starts). */
 export interface ResultGroup {
@@ -59,8 +74,7 @@ export default function ListeningPartResult({ open, onOpenChange, title, groups,
   const right = (question: Question) => Boolean(marked[question.id]?.attempt.isCorrect);
   const partly = (question: Question) => !right(question) && (marked[question.id]?.attempt.score ?? 0) > 0;
   // Marks, not questions: a gap-fill is a mark per gap, as the server scores it.
-  const total = questions.reduce((sum, q) => sum + partsOf(q, marked[q.id]?.review), 0);
-  const correct = questions.reduce((sum, q) => sum + (marked[q.id] ? marksOf(q, marked[q.id].attempt, marked[q.id].review) : 0), 0);
+  const { correct, total, scaled } = partMarks(questions, marked);
   const group = groups[Math.min(shown, groups.length - 1)];
 
   return (
@@ -74,7 +88,7 @@ export default function ListeningPartResult({ open, onOpenChange, title, groups,
         <div className="grid gap-3 sm:grid-cols-[11rem_minmax(0,1fr)]">
           <section className="rounded-2xl border border-border text-center">
             <h3 className="border-b border-border py-2 text-xs font-semibold text-muted-foreground">Score</h3>
-            <Gauge correct={correct} total={total} />
+            <Gauge correct={correct} total={total} scaled={scaled} />
           </section>
           <section className="rounded-2xl border border-border">
             <h3 className="border-b border-border py-2 text-center text-xs font-semibold text-muted-foreground">Your score</h3>
@@ -131,7 +145,7 @@ export default function ListeningPartResult({ open, onOpenChange, title, groups,
 }
 
 /** A half-circle filled to the share of right answers. */
-function Gauge({ correct, total }: { correct: number; total: number }) {
+function Gauge({ correct, total, scaled }: { correct: number; total: number; scaled: { score: number; max: number } | null }) {
   const share = total ? Math.round((correct / total) * 100) : 0;
   const tone = share >= 70 ? 'stroke-emerald-500' : share >= 40 ? 'stroke-amber-500' : 'stroke-rose-500';
   return (
@@ -142,8 +156,9 @@ function Gauge({ correct, total }: { correct: number; total: number }) {
           <path d="M10 50 A40 40 0 0 1 90 50" fill="none" strokeWidth="10" strokeLinecap="round" pathLength={100} strokeDasharray={`${share} 100`} className={tone} />
         )}
       </svg>
-      <p className="-mt-5 text-2xl font-bold tabular-nums text-foreground">{correct}</p>
-      <p className="text-sm text-muted-foreground">out of {total}</p>
+      <p className="-mt-5 text-2xl font-bold tabular-nums text-foreground">{scaled ? scaled.score : correct}</p>
+      <p className="text-sm text-muted-foreground">out of {scaled ? scaled.max : total}</p>
+      {scaled && <p className="mt-1 text-xs text-muted-foreground">{correct} of {total} marks</p>}
     </div>
   );
 }

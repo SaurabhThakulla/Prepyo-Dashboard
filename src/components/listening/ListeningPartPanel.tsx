@@ -398,7 +398,12 @@ export default function ListeningPartPanel({ partNo, partId, listOpen, onBackToL
       />
 
       {/* This recording's earlier tries, as under every practice item: each Submit is one sitting of its questions. */}
-      <MyScore questionIds={questions.map(question => question.id)} bySitting />
+      <MyScore
+        questionIds={questions.map(question => question.id)}
+        bySitting
+        groups={part.groups}
+        resultTitle={`Part ${part.partNo} · Questions ${part.firstNumber}–${part.lastNumber}`}
+      />
     </div>
   );
 }

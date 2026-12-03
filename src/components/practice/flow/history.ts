@@ -1,6 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import type { Evaluation, PracticeAttempt } from '@/lib/types';
+import { READING_TYPES } from '@/lib/readingTypes';
+import type { AnswerSubmission, Evaluation, PracticeAttempt, Question } from '@/lib/types';
 
 /** One past try shown in My Score: a marked answer, an AI evaluation, or a whole passage sitting. */
 export type PastTry =
@@ -59,7 +60,7 @@ function submittedSets(attempts: PracticeAttempt[], ids: string[]): PastTry[] {
 // A passage is checked in one go, so its answers land within moments of each other.
 const SITTING_GAP_MS = 10 * 60_000;
 
-function sittings(attempts: PracticeAttempt[]): PastTry[] {
+export function sittings(attempts: PracticeAttempt[]): PastTry[] {
   const oldestFirst = [...attempts].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
   const groups: PracticeAttempt[][] = [];
   for (const a of oldestFirst) {
@@ -72,4 +73,82 @@ function sittings(attempts: PracticeAttempt[]): PastTry[] {
     else groups.push([a]);
   }
   return groups.map(g => ({ kind: 'sitting' as const, id: g[0].id, at: g[g.length - 1].createdAt, attempts: g }));
+}
+
+/** Answered questions' reviews (key, script), cached with the single result pop-up's; only answered ones can be fetched. */
+export function useReviews(questionIds: string[], enabled = true): { reviews: Record<string, Question>; loading: boolean } {
+  const results = useQueries({
+    queries: questionIds.map(id => ({
+      queryKey: ['practice-review', id],
+      queryFn: () => api.get<{ review: Question }>(`/practice/questions/${encodeURIComponent(id)}/review`),
+      enabled,
+      staleTime: Infinity,
+      retry: false,
+    })),
+  });
+  const reviews: Record<string, Question> = {};
+  results.forEach((r, i) => {
+    if (r.data?.review) reviews[questionIds[i]] = r.data.review;
+  });
+  return { reviews, loading: results.some(r => r.isLoading) };
+}
+
+const NO_ANSWER = '(no answer)'; // scoring.orPlaceholder
+
+/** Gap-fill answers as stored with an attempt ("1: morning, 2: bakery" or "b1: morning"), keyed by blank id. */
+export function blanksFromDisplay(review: Question | undefined, shown: string | undefined): Record<string, string> | undefined {
+  const blanks = review?.blanks ?? [];
+  if (blanks.length === 0 || !shown) return undefined;
+  const given: Record<string, string> = {};
+  for (const part of shown.split(',')) {
+    const m = part.trim().match(/^(\w+):\s*(.*)$/);
+    if (!m) continue;
+    const id = /^\d+$/.test(m[1]) ? blanks[Number(m[1]) - 1]?.id : m[1];
+    if (id) given[id] = m[2] === NO_ANSWER ? '' : m[2];
+  }
+  return Object.keys(given).length > 0 ? given : undefined;
+}
+
+/** A stored answer (scoring's UserDisplay: "A, C", "b1: x", "A → C → B", typed text) back as the submission it was. */
+export function submissionFromDisplay(question: Question, shown: string | undefined): AnswerSubmission {
+  const questionId = question.id;
+  const r = (shown ?? '').trim();
+  if (!r || r === NO_ANSWER) return { questionId };
+  if (question.blanks?.length) return { questionId, blankResponses: blanksFromDisplay(question, r) ?? {} };
+  if (question.typeId === READING_TYPES.reorderParagraphs) return { questionId, selectedOptions: r.split('→').map(s => s.trim()).filter(Boolean) };
+  if (question.options?.length) return { questionId, selectedOptions: r.split(',').map(s => s.trim()).filter(Boolean) };
+  return { questionId, textResponse: r };
+}
+
+/** The attempt and evaluation ids behind one row, so deleting a sitting deletes all its answers. */
+export function tryIds(t: PastTry): { attemptIds: string[]; evaluationIds: string[] } {
+  if (t.kind === 'evaluation') return { attemptIds: [], evaluationIds: [t.id] };
+  return { attemptIds: t.kind === 'attempt' ? [t.id] : t.attempts.map(a => a.id), evaluationIds: [] };
+}
+
+type Learner = { learner: number };
+
+/**
+ * Other learners' recent tries at these questions, from GET /practice/community:
+ * scores only, anonymous. Each learner's answers are grouped as their own would be.
+ */
+export function useCommunity(questionIds: string[], bySitting: boolean, setOf: string[] | undefined, enabled: boolean) {
+  const query = useQuery({
+    queryKey: ['practice-community', ...questionIds],
+    queryFn: () =>
+      api.get<{ attempts: (PracticeAttempt & Learner)[]; evaluations: (Evaluation & Learner)[] }>(
+        `/practice/community?${questionIds.map(id => `questionId=${encodeURIComponent(id)}`).join('&')}`,
+      ),
+    enabled: enabled && questionIds.length > 0,
+    staleTime: 60_000,
+  });
+  const byLearner = new Map<number, HistoryResponse & { attempts: PracticeAttempt[]; evaluations: Evaluation[] }>();
+  const of = (n: number) => byLearner.get(n) ?? byLearner.set(n, { attempts: [], evaluations: [] }).get(n)!;
+  for (const a of query.data?.attempts ?? []) of(a.learner).attempts.push(a);
+  for (const e of query.data?.evaluations ?? []) of(e.learner).evaluations.push(e);
+  const tries = [...byLearner.values()]
+    .flatMap(h => pastTries(h, bySitting, setOf))
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+    .slice(0, 30);
+  return { ...query, tries };
 }
