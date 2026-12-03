@@ -56,8 +56,9 @@ export function useLearnVoice(course: Speakable): LearnVoice {
 }
 
 /** Plays a stored recording once; `done` rejects with StoppedError if stopped. */
-function playStored(url: string): Playback {
+function playStored(url: string, speed = 1): Playback {
   const audio = new Audio(url);
+  audio.playbackRate = speed;
   let reject: (reason: unknown) => void = () => {};
   const done = new Promise<void>((resolve, fail) => {
     reject = fail;
@@ -77,11 +78,12 @@ function playStored(url: string): Playback {
 let current: Playback | null = null;
 
 /** Says the text, stopping anything already being said. Resolves when it ends. */
-export async function sayText(text: string, course: Speakable): Promise<void> {
+/** speed below 1 says it slowly, for a learner who did not catch it. */
+export async function sayText(text: string, course: Speakable, speed = 1): Promise<void> {
   current?.stop();
   const url = storedAudioUrl(text, course);
   if (!url && !hasBrowserVoice(course.lang)) return;
-  const playback = url ? playStored(url) : speakScript(text, undefined, 1, course.lang);
+  const playback = url ? playStored(url, speed) : speakScript(text, undefined, speed, course.lang);
   current = playback;
   try {
     await playback.done;

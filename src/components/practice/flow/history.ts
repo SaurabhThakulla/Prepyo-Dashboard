@@ -6,7 +6,7 @@ import type { Evaluation, PracticeAttempt } from '@/lib/types';
 export type PastTry =
   | { kind: 'attempt'; id: string; at: string; attempt: PracticeAttempt }
   | { kind: 'evaluation'; id: string; at: string; evaluation: Evaluation }
-  | { kind: 'sitting'; id: string; at: string; attempts: PracticeAttempt[] };
+  | { kind: 'sitting'; id: string; at: string; attempts: PracticeAttempt[]; /** Questions dealt, when more than were answered. */ total?: number };
 
 interface HistoryResponse {
   attempts?: PracticeAttempt[] | null;
@@ -26,17 +26,34 @@ export function usePracticeHistory(questionIds: string[], enabled = true) {
   });
 }
 
-/** Newest first; a passage's answers, checked together, become one sitting. */
-export function pastTries(data: HistoryResponse | undefined, bySitting: boolean): PastTry[] {
+/**
+ * Newest first; a passage's answers, checked together, become one sitting. setOf
+ * is a submitted set's question ids: its answers are saved at one instant.
+ */
+export function pastTries(data: HistoryResponse | undefined, bySitting: boolean, setOf?: string[]): PastTry[] {
   const attempts = data?.attempts ?? [];
   const evaluations = data?.evaluations ?? [];
   const tries: PastTry[] = [
     ...evaluations.map(e => ({ kind: 'evaluation' as const, id: e.id, at: e.createdAt, evaluation: e })),
-    ...(bySitting
+    ...(setOf
+      ? submittedSets(attempts, setOf)
+      : bySitting
       ? sittings(attempts)
       : attempts.map(a => ({ kind: 'attempt' as const, id: a.id, at: a.createdAt, attempt: a }))),
   ];
   return tries.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+}
+
+function submittedSets(attempts: PracticeAttempt[], ids: string[]): PastTry[] {
+  const byInstant = new Map<string, PracticeAttempt[]>();
+  for (const a of attempts) byInstant.set(a.createdAt, [...(byInstant.get(a.createdAt) ?? []), a]);
+  return [...byInstant].map(([at, group]) => ({
+    kind: 'sitting' as const,
+    id: group[0].id,
+    at,
+    attempts: group.sort((a, b) => ids.indexOf(a.questionId) - ids.indexOf(b.questionId)),
+    total: ids.length,
+  }));
 }
 
 // A passage is checked in one go, so its answers land within moments of each other.

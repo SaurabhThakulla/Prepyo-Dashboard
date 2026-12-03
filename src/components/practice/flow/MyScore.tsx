@@ -10,14 +10,16 @@ import { TONE, toneFor, type Tone } from '../ResultParts';
 import { pastTries, usePracticeHistory, type PastTry } from './history';
 
 /** The "My Score" tab under a practice item: this learner's earlier tries at it, each openable to its full result. */
-export default function MyScore({ questionIds, bySitting = false, taskType }: {
+export default function MyScore({ questionIds, bySitting = false, bySet = false, taskType }: {
   questionIds: string[];
   bySitting?: boolean;
+  /** The questions are one set, submitted together: each submission is one try. */
+  bySet?: boolean;
   /** A PTE question's type id, so a past result shows the same skill scores as a fresh one. */
   taskType?: string;
 }) {
   const history = usePracticeHistory(questionIds);
-  const tries = pastTries(history.data, bySitting);
+  const tries = pastTries(history.data, bySitting, bySet ? questionIds : undefined);
   const [open, setOpen] = useState<PastTry | null>(null);
   const summaries = tries.map(summarise);
   const best = summaries.reduce<Summary | null>((b, s) => (s.fraction !== null && (!b || s.fraction > b.fraction!) ? s : b), null);
@@ -76,7 +78,7 @@ export default function MyScore({ questionIds, bySitting = false, taskType }: {
           onOpenChange={o => !o && setOpen(null)}
         />
       )}
-      {open?.kind === 'sitting' && <SittingDialog entry={open} onClose={() => setOpen(null)} />}
+      {open?.kind === 'sitting' && <SittingDialog entry={open} questionIds={questionIds} onClose={() => setOpen(null)} />}
     </section>
   );
 }
@@ -180,12 +182,18 @@ function summarise(entry: PastTry): Summary {
   }
   const list = entry.kind === 'attempt' ? [entry.attempt] : entry.attempts;
   const score = list.reduce((n, a) => n + a.score, 0);
-  const outOf = list.reduce((n, a) => n + a.maxScore, 0);
+  // A question of the set left unanswered is a mark not earned.
+  const total = Math.max(list.length, entry.kind === 'sitting' ? entry.total ?? 0 : 0);
+  const outOf = list.reduce((n, a) => n + a.maxScore, 0) + (total - list.length);
   const fraction = outOf > 0 ? score / outOf : null;
   const right = list.filter(a => a.isCorrect).length;
   const breakdown = entry.kind === 'attempt'
     ? [verdict(entry.attempt), `${entry.attempt.accuracyPercentage}% accuracy`]
-    : [`${right} of ${list.length} questions right`, `${Math.round((fraction ?? 0) * 100)}% accuracy`];
+    : [
+        // A gap-fill is one question of several marks: "0 of 1 questions right" beside "0 of 4" read as two scores.
+        outOf === total ? `${right} of ${total} questions right` : `${round(score)} of ${round(outOf)} marks`,
+        `${Math.round((fraction ?? 0) * 100)}% accuracy`,
+      ];
   return { score: String(round(score)), value: round(score), outOf: round(outOf), fraction, tone: toneFor(fraction), breakdown };
 }
 
@@ -194,7 +202,7 @@ function summarise(entry: PastTry): Summary {
  * question. The score on a ring, then a row for each question with the learner's
  * answer, right or wrong. No answer key: history never carries one.
  */
-function SittingDialog({ entry, onClose }: { entry: Extract<PastTry, { kind: 'sitting' }>; onClose: () => void }) {
+function SittingDialog({ entry, questionIds, onClose }: { entry: Extract<PastTry, { kind: 'sitting' }>; questionIds: string[]; onClose: () => void }) {
   const s = summarise(entry);
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
@@ -220,7 +228,7 @@ function SittingDialog({ entry, onClose }: { entry: Extract<PastTry, { kind: 'si
               ) : (
                 <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-label="Wrong" />
               )}
-              <span className="w-6 shrink-0 font-bold tabular-nums text-foreground">{i + 1}</span>
+              <span className="w-6 shrink-0 font-bold tabular-nums text-foreground">{entry.total ? questionIds.indexOf(a.questionId) + 1 : i + 1}</span>
               <span className="min-w-0 flex-1 space-y-0.5">
                 {a.prompt && <span className="block text-foreground line-clamp-2">{a.prompt.replace(/_{2,}|\[\[b?\d+\]\]/g, '_____')}</span>}
                 <span className="block text-xs text-muted-foreground">
@@ -230,6 +238,9 @@ function SittingDialog({ entry, onClose }: { entry: Extract<PastTry, { kind: 'si
             </li>
           ))}
         </ol>
+        {(entry.total ?? 0) > entry.attempts.length && (
+          <p className="text-xs text-muted-foreground">{entry.total! - entry.attempts.length} not answered</p>
+        )}
         <div className="flex justify-end ml-2 border-t border-border pt-4">
           <Button variant="ghost" className="h-10 rounded-xl px-5 text-xs font-bold" onClick={onClose}>Close</Button>
         </div>

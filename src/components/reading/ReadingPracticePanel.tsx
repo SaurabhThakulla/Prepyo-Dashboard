@@ -366,7 +366,9 @@ export default function ReadingPracticePanel({ initialTypeKey, mistakeId, exam, 
                 <ListeningPartResult
                   open={showResult}
                   onOpenChange={setShowResult}
-                  title={`Passage ${readingPartOf(initialTypeKey) ?? 1} · Questions 1–${displayedQuestionCount || practice.totalQuestions}`}
+                  title={activeExam === 'PTE'
+                    ? `${displayedGroups[0]?.typeName ?? 'Reading'} · your result`
+                    : `Passage ${readingPartOf(initialTypeKey) ?? 1} · Questions 1–${displayedQuestionCount || practice.totalQuestions}`}
                   groups={displayedGroups.map((group: ReadingGroup, index: number) => ({
                     id: group.id,
                     heading: group.boxTitle || group.typeName,

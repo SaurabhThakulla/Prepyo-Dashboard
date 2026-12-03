@@ -403,6 +403,18 @@ const JLPT_TASK_META: Record<string, TaskMeta> = Object.fromEntries(
       ['L2', 'Key Point Listening', 'listening', 'Listening · about 6 of 24'],
       ['L3', 'What Do You Say', 'listening', 'Listening · about 5 of 24'],
       ['L4', 'Quick Response', 'listening', 'Listening · about 6 of 24'],
+      // JFT-Basic's eleven categories (jpf.go.jp/jft-basic/e/about/index.html), about 12 questions a section.
+      ['V1', 'Word Meaning', 'reading', 'JFT · Script & Vocabulary'],
+      ['V2', 'Word in Use', 'reading', 'JFT · Script & Vocabulary'],
+      ['V3', 'Kanji to Hiragana', 'reading', 'JFT · Script & Vocabulary'],
+      ['V4', 'Kanji in Use', 'reading', 'JFT · Script & Vocabulary'],
+      ['C1', 'Grammar in Dialogue', 'reading', 'JFT · Conversation & Expression'],
+      ['C2', 'Everyday Expressions', 'reading', 'JFT · Conversation & Expression'],
+      ['R1', 'Reading Messages', 'reading', 'JFT · Reading'],
+      ['R2', 'Finding Information', 'reading', 'JFT · Reading'],
+      ['L1', 'Conversations', 'listening', 'JFT · Listening'],
+      ['L2', 'Shops & Public Places', 'listening', 'JFT · Listening'],
+      ['L3', 'Announcements & Instructions', 'listening', 'JFT · Listening'],
     ] as const
   ).map(([code, name, skill, scoreWeight]) => [
     typeKey(name),

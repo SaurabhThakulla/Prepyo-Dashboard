@@ -248,7 +248,7 @@ export default function CdsTaskPractice() {
           ))}
 
           {/* The shared bar, pinned edge to edge at the bottom of the screen (above the phone tab bar). */}
-          <div className="sticky bottom-[var(--mobile-nav-h,0px)] z-20 -mx-4 sm:-mx-6 lg:-mx-8 [&>div]:rounded-none [&>div]:border-x-0 [&>div]:border-b-0 [&>div]:px-4 sm:[&>div]:px-6 lg:[&>div]:px-8">
+          <div className="sticky bottom-[calc(var(--mobile-nav-h,0px)+0.5rem)] z-20 sm:bottom-[var(--mobile-nav-h,0px)] sm:-mx-6 lg:-mx-8 sm:[&>div]:rounded-none sm:[&>div]:border-x-0 sm:[&>div]:border-b-0 sm:[&>div]:px-6 lg:[&>div]:px-8">
           <PracticeActionBar
             middle={
               // The set's questions: answered ones filled; tap one to scroll to it.
@@ -266,7 +266,7 @@ export default function CdsTaskPractice() {
                       type="button"
                       aria-label={`Go to question ${i + 1}`}
                       onClick={() => document.getElementById(`cds-q-${q.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
-                      className={`flex h-8 w-8 items-center justify-center rounded-full border-2 text-xs font-bold transition-all ${fill}`}
+                      className={`flex h-11 w-11 items-center justify-center rounded-full border-2 text-sm sm:h-8 sm:w-8 sm:text-xs font-bold transition-all ${fill}`}
                     >
                       {i + 1}
                     </button>
@@ -275,8 +275,8 @@ export default function CdsTaskPractice() {
               </div>
             }
             actions={
-              <Button variant="ghost" disabled={page === 0} onClick={() => goTo(page - 1)} className={`${PILL} text-white hover:bg-white/15 hover:text-white dark:text-foreground dark:hover:bg-accent dark:hover:text-foreground disabled:opacity-40`}>
-                <ArrowLeft className="h-3.5 w-3.5" /> Previous set
+              <Button variant="ghost" disabled={page === 0} onClick={() => goTo(page - 1)} aria-label="Previous set" className={`${PILL} text-white hover:bg-white/15 hover:text-white dark:text-foreground dark:hover:bg-accent dark:hover:text-foreground disabled:opacity-40`}>
+                <ArrowLeft className="h-3.5 w-3.5" /> <span>Prev<span className="hidden sm:inline">ious set</span></span>
               </Button>
             }
             // Where Next sits on the other exams' bar: this set's one action.
@@ -286,8 +286,8 @@ export default function CdsTaskPractice() {
                   {checking ? 'Checking…' : `Submit set (${answeredCount}/${set.length})`}
                 </Button>
               ) : page < pages - 1 ? (
-                <Button onClick={() => goTo(page + 1)} className={`${PILL} bg-white text-[#13307f] hover:bg-white/90 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90`}>
-                  Next {SET_SIZE} questions <ArrowRight className="h-3.5 w-3.5" />
+                <Button onClick={() => goTo(page + 1)} aria-label={`Next ${SET_SIZE} questions`} className={`${PILL} bg-white text-[#13307f] hover:bg-white/90 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90`}>
+                  <span>Next <span className="sm:hidden">set</span><span className="hidden sm:inline">{SET_SIZE} questions</span></span> <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               ) : (
                 <Button asChild className={`${PILL} bg-white text-[#13307f] hover:bg-white/90 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90`}>

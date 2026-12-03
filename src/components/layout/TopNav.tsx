@@ -196,17 +196,15 @@ export default function TopNav() {
 
         <div className="flex shrink-0 justify-self-end items-center gap-2 xl:gap-3">
           {activeTestSession?.isActive && (
-            <div
+            <span
               role="status"
+              aria-label={activeTestSession.title || 'Test in progress'}
               title={activeTestSession.title ? `Testing: ${activeTestSession.title}` : 'Test in Progress'}
-              className="flex shrink items-center gap-1.5 px-2.5 py-1 xl:px-3 xl:py-1.5 rounded-full bg-rose-500/20 ring-1 ring-inset ring-rose-300/40 text-rose-100 text-xs font-bold max-w-[130px] sm:max-w-[180px] xl:max-w-xs min-w-0"
+              className="relative mr-1 flex h-2.5 w-2.5 shrink-0"
             >
-              <span className="relative flex h-2 w-2 shrink-0">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
-              </span>
-              <span className="truncate min-w-0">{activeTestSession.title || 'In progress'}</span>
-            </div>
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500"></span>
+            </span>
           )}
 
           {showUpgrade && (

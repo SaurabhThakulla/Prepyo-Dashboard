@@ -616,7 +616,12 @@ export default function LanguageSetPractice({
                       )}
 
                       {question.imageUrl && (
-                        <QuestionFigure src={question.imageUrl} alt={question.title} className="w-full rounded-xl" />
+                        question.typeId === 'jft-v-meaning' ? (
+                          // A word picture: small, with no zoom. Its alt text must not name the word.
+                          <img src={question.imageUrl} alt={`Picture for ${question.title}`} className="mx-auto w-full max-w-[14rem] rounded-xl border border-border bg-white" />
+                        ) : (
+                          <QuestionFigure src={question.imageUrl} alt={question.title} className="w-full rounded-xl" />
+                        )
                       )}
 
                       {!isReadAloudTask(question) && (question.audioUrl || question.audioTranscript?.trim()) && (
@@ -757,7 +762,7 @@ export default function LanguageSetPractice({
             })}
           </div>
 
-          <div className="sticky bottom-[var(--mobile-nav-h,0px)] z-20 -mx-4 sm:-mx-6 lg:-mx-8 [&>div]:rounded-none [&>div]:border-x-0 [&>div]:border-b-0 [&>div]:px-4 sm:[&>div]:px-6 lg:[&>div]:px-8">
+          <div className="sticky bottom-[calc(var(--mobile-nav-h,0px)+0.5rem)] z-20 sm:bottom-[var(--mobile-nav-h,0px)] sm:-mx-6 lg:-mx-8 sm:[&>div]:rounded-none sm:[&>div]:border-x-0 sm:[&>div]:border-b-0 sm:[&>div]:px-6 lg:[&>div]:px-8">
             <PracticeActionBar
               middle={
                 <div className="flex items-center gap-1.5">
@@ -776,7 +781,7 @@ export default function LanguageSetPractice({
                         type="button"
                         aria-label={`Go to question ${i + 1}`}
                         onClick={() => document.getElementById(`set-q-${q.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
-                        className={`flex h-8 w-8 items-center justify-center rounded-full border-2 text-xs font-bold transition-all ${fill}`}
+                        className={`flex h-11 w-11 items-center justify-center rounded-full border-2 text-sm sm:h-8 sm:w-8 sm:text-xs font-bold transition-all ${fill}`}
                       >
                         {i + 1}
                       </button>
@@ -789,10 +794,10 @@ export default function LanguageSetPractice({
                   <Button
                     variant="ghost"
                     disabled={page === 0}
-                    onClick={() => goToSet(page - 1)}
+                    onClick={() => goToSet(page - 1)} aria-label="Previous set"
                     className={`${PILL} text-white hover:bg-white/15 hover:text-white dark:text-foreground dark:hover:bg-accent dark:hover:text-foreground disabled:opacity-40`}
                   >
-                    <ArrowLeft className="h-3.5 w-3.5" /> Previous set
+                    <ArrowLeft className="h-3.5 w-3.5" /> <span>Prev<span className="hidden sm:inline">ious set</span></span>
                   </Button>
                   <Button
                     variant="outline"
@@ -817,10 +822,10 @@ export default function LanguageSetPractice({
                   </Button>
                 ) : page < totalPages - 1 ? (
                   <Button
-                    onClick={() => goToSet(page + 1)}
+                    onClick={() => goToSet(page + 1)} aria-label={`Next ${SET_SIZE} questions`}
                     className={`${PILL} bg-white text-[#13307f] hover:bg-white/90 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90`}
                   >
-                    Next {SET_SIZE} questions <ArrowRight className="h-3.5 w-3.5" />
+                    <span>Next <span className="sm:hidden">set</span><span className="hidden sm:inline">{SET_SIZE} questions</span></span> <ArrowRight className="h-3.5 w-3.5" />
                   </Button>
                 ) : (
                   <span className="flex items-center gap-1.5 text-xs font-bold text-emerald-300">
@@ -832,7 +837,7 @@ export default function LanguageSetPractice({
             />
           </div>
 
-          <MyScore questionIds={set.map(q => q.id)} />
+          <MyScore questionIds={set.map(q => q.id)} bySet />
         </div>
       </div>
     </div>

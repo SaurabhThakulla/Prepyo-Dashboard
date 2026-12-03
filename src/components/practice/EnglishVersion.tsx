@@ -5,6 +5,7 @@ import { splitTurns } from '@/lib/listeningScript';
 import { Playback, speakScript, StoppedError } from '@/lib/scriptPlayer';
 import { cn } from '@/lib/utils';
 import { MarkedText } from './OptionContent';
+import { SPEED_OPTIONS } from './PromptAudio';
 
 interface EnglishVersionProps {
   /** The script in English, with the same speaker labels ("Man:", "Woman:"). */
@@ -129,11 +130,11 @@ export default function EnglishVersion({ text, audioUrl, passage, answer }: Engl
             </button>
             <button
               type="button"
-              onClick={() => setSpeed(s => (s === 1 ? 1.25 : s === 1.25 ? 1.5 : s === 1.5 ? 2 : 1))}
-              title="Change audio speed (tap to cycle: 1.0x, 1.25x, 1.5x, 2.0x)"
+              onClick={() => setSpeed(s => SPEED_OPTIONS[(SPEED_OPTIONS.indexOf(s) + 1) % SPEED_OPTIONS.length])}
+              title={`Change audio speed (tap to cycle: ${SPEED_OPTIONS.map(s => `${s}x`).join(', ')})`}
               className="px-2 py-0.5 rounded-full border border-primary/20 bg-background text-primary font-mono text-[11px] font-bold shadow-2xs hover:bg-muted/80 active:scale-95 transition-all"
             >
-              {speed === 1 ? '1.0x' : `${speed}x`}
+              {speed}x
             </button>
           </div>
         )}

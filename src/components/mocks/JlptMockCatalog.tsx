@@ -29,6 +29,8 @@ export default function JlptMockCatalog({
   const { user } = useApp();
   const level = jlptLevelOf(user);
   const passScore = level === 'N4' ? 90 : 80;
+  // shortcut: JFT-Basic has practice but no mocks yet (JFT_PLAN.md step 5); its catalogue says so.
+  const jft = level === 'JFT';
 
   const papers: MockPaperItem[] = mocks.map((mock, index) => {
     const numMatch = /(\d+)$/.exec(mock.id);
@@ -67,10 +69,10 @@ export default function JlptMockCatalog({
             </span>
             <div className="space-y-1">
               <h1 className="font-display text-xl font-extrabold leading-tight sm:text-2xl">
-                {natTitle(`JLPT ${level} Mock Tests`, user?.natTest)}
+                {jft ? 'JFT-Basic Mock Tests' : natTitle(`JLPT ${level} Mock Tests`, user?.natTest)}
               </h1>
               <p className="hidden text-sm text-white/85 sm:block">
-                Full-length timed {levelLabel(level, user?.natTest)} papers: Vocabulary, Grammar &amp; Reading (0–120) and Listening (0–60). Pass mark: {passScore} / 180.
+                {jft ? '60 minutes, four sections, scored 10–250 with 200 for A2.' : <>Full-length timed {levelLabel(level, user?.natTest)} papers: Vocabulary, Grammar &amp; Reading (0–120) and Listening (0–60). Pass mark: {passScore} / 180.</>}
               </p>
             </div>
           </div>
@@ -83,29 +85,35 @@ export default function JlptMockCatalog({
       <div className="px-4 sm:px-6 lg:px-8 py-6 space-y-5">
         <div className="flex justify-end">{tabs}</div>
 
-        <MockPaperList
-          variant="page"
-          papers={papers}
-          isLoading={isLoading}
-          exam="JLPT"
-          section={level}
-          onStart={paper => {
-            const target = mocks.find(m => m.id === paper.id);
-            if (target) onStart(target);
-          }}
-          onResume={paper => {
-            const target = mocks.find(m => m.id === paper.id);
-            if (target) onStart(target);
-          }}
-          onRetake={paper => {
-            const target = mocks.find(m => m.id === paper.id);
-            if (target) onStart(target);
-          }}
-          onReview={paper => {
-            const target = attempts.find(a => a.id === paper.attemptId);
-            if (target) onReview(target);
-          }}
-        />
+        {jft ? (
+          <p className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+            JFT-Basic mock tests are on their way. Practise every section in Practice in the meantime.
+          </p>
+        ) : (
+          <MockPaperList
+            variant="page"
+            papers={papers}
+            isLoading={isLoading}
+            exam="JLPT"
+            section={level}
+            onStart={paper => {
+              const target = mocks.find(m => m.id === paper.id);
+              if (target) onStart(target);
+            }}
+            onResume={paper => {
+              const target = mocks.find(m => m.id === paper.id);
+              if (target) onStart(target);
+            }}
+            onRetake={paper => {
+              const target = mocks.find(m => m.id === paper.id);
+              if (target) onStart(target);
+            }}
+            onReview={paper => {
+              const target = attempts.find(a => a.id === paper.attemptId);
+              if (target) onReview(target);
+            }}
+          />
+        )}
       </div>
     </div>
   );

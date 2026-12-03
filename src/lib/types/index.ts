@@ -228,8 +228,11 @@ export const EPS_FIELDS: { id: EPSField; label: string }[] = [
 export type SSWField = 'caregiving' | 'food' | 'agriculture';
 /** The SSW (特定技能) fields Prepyo has a Learn unit and My Field practice for. */
 /** The exam as the learner names it: NAT-TEST for a JLPT learner who picked 5Q or 4Q. */
-export const examLabel = (exam: ExamType, user?: Pick<UserProfile, 'natTest'> | null) =>
-  exam === 'JLPT' && user?.natTest ? 'NAT-TEST' : EXAM_LABELS[exam];
+export const examLabel = (exam: ExamType, user?: Pick<UserProfile, 'natTest' | 'jlptLevel'> | null) =>
+  exam !== 'JLPT' ? EXAM_LABELS[exam] : user?.jlptLevel === 'JFT' ? 'JFT-Basic' : user?.natTest ? 'NAT-TEST' : EXAM_LABELS[exam];
+/** The Japanese test a JLPT learner is preparing for: "JLPT N5", "NAT-TEST 4Q" or "JFT-Basic". */
+export const japaneseTest = (user?: Pick<UserProfile, 'natTest' | 'jlptLevel'> | null) =>
+  user?.jlptLevel === 'JFT' ? 'JFT-Basic' : natTitle(`JLPT ${jlptLevelOf(user)}`, user?.natTest);
 /** What the learner calls a JLPT level: "N5", or "5Q" for NAT-TEST. */
 export const levelLabel = (level: string, nat?: boolean) => (nat ? `${level.slice(1)}Q` : level);
 /** "JLPT N5 Mock Test 1" as a NAT-TEST learner names it: "NAT-TEST 5Q Mock Test 1". */
@@ -242,12 +245,13 @@ export const SSW_FIELDS: { id: SSWField; label: string }[] = [
 /** The practice task of a learner's own field, shown once they have chosen one. */
 export const FIELD_TASK = 'My Field';
 
-export type JLPTLevel = 'N5' | 'N4';
-export const JLPT_LEVELS: JLPTLevel[] = ['N5', 'N4'];
+/** JFT is JFT-Basic: a JLPT learner's other test, on the same plan, with its own questions. */
+export type JLPTLevel = 'N5' | 'N4' | 'JFT';
+export const JLPT_LEVELS: JLPTLevel[] = ['N5', 'N4']; // the JLPT levels; JFT is offered beside them
 
 /** The learner's JLPT level: N5 unless they chose N4. */
 export function jlptLevelOf(user?: Pick<UserProfile, 'jlptLevel'> | null): JLPTLevel {
-  return user?.jlptLevel === 'N4' ? 'N4' : 'N5';
+  return user?.jlptLevel === 'N4' || user?.jlptLevel === 'JFT' ? user.jlptLevel : 'N5';
 }
 
 /**

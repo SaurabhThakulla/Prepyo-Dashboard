@@ -212,11 +212,11 @@ export function useReadingPractice(exam: ExamType) {
   // the server grades it that way. Counting whole questions reported a learner
   // who filled four of five gaps as nothing correct at all.
   const graded = questions.filter(question => results[question.id]);
-  const partsTotal = graded.reduce((sum, question) => sum + partsOf(question), 0);
-  const partsCorrect = graded.reduce((sum, question) => {
-    const accuracy = results[question.id].attempt.accuracyPercentage;
-    return sum + Math.round((accuracy / 100) * partsOf(question));
-  }, 0);
+  const partsTotal = graded.reduce((sum, question) => sum + partsOf(question, results[question.id].review), 0);
+  const partsCorrect = graded.reduce(
+    (sum, question) => sum + marksOf(question, results[question.id].attempt, results[question.id].review),
+    0,
+  );
 
   const reset = useCallback(() => {
     setSet(null);
@@ -407,16 +407,22 @@ export function useReadingMock(exam: ExamType, onGraded?: (attempt: MockAttempt)
 
 /**
  * How many marks a question is worth to a learner counting their own score:
- * one per gap, one per adjacent pair of boxes, and otherwise one for the
- * question. Mirrors what scoring.proportional divides by on the server.
+ * one per gap, one per adjacent pair of boxes, one per letter of a
+ * multiple-answer item (its marked key says how many), and otherwise one for
+ * the question. Mirrors what scoring.proportional divides by on the server.
  */
-function partsOf(question: Question): number {
+export function partsOf(question: Question, review?: Question): number {
   if (question.blanks?.length) return question.blanks.length;
   if (question.typeId === READING_TYPES.reorderParagraphs) {
     return Math.max((question.options?.length ?? 2) - 1, 1);
   }
+  if (question.typeId === READING_TYPES.mcqMultiple) return Math.max(review?.correctAnswers?.length ?? 1, 1);
   return 1;
 }
+
+/** The marks a graded question earned, from the share the server awarded. */
+export const marksOf = (question: Question, attempt: { accuracyPercentage: number }, review?: Question) =>
+  Math.round((attempt.accuracyPercentage / 100) * partsOf(question, review));
 
 /** Whether a submission carries anything the server could grade. */
 function hasAnswer(submission?: AnswerSubmission): boolean {
