@@ -89,7 +89,7 @@ export default function MyScore({ questionIds, bySitting = false, bySet = false,
             <div className="flex flex-col items-center gap-1.5 py-5 text-center">
               <Users className="h-5 w-5 text-muted-foreground" aria-hidden />
               <p className="text-sm font-semibold text-foreground">No one else has tried this yet</p>
-              <p className="text-xs text-muted-foreground">Other learners' scores will show up here, without their names.</p>
+              <p className="text-xs text-muted-foreground">Other learners' scores and answers will show up here, without their names.</p>
             </div>
           ) : (
             <ul className="space-y-2">
@@ -137,7 +137,7 @@ export default function MyScore({ questionIds, bySitting = false, bySet = false,
       {open && open.kind !== 'sitting' && (
         <PracticeResultDialog
           title={`${whose} · ${when(open.at)}`}
-          description={othersOpen ? "How another learner's answer was marked. Their name and recording are never shown." : undefined}
+          description={othersOpen ? "How another learner's answer was marked, with their recording if they spoke. Their name is never shown." : undefined}
           result={open.kind === 'attempt' ? { attempt: open.attempt, xpAwarded: 0 } : { evaluation: open.evaluation, xpAwarded: 0 }}
           recording={null}
           taskType={taskType}
