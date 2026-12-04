@@ -156,8 +156,8 @@ const PANEL = 'mt-3 max-h-44 overflow-y-auto rounded-xl border border-border px-
 
 /** The learner's sentence with only the changed words marked: the wrong ones struck through, the correction after them.
  *  A suggestion marks the words in neutral colours: the original was not wrong. */
-export function CorrectedSentence({ original, correction, suggestion = false }: { original: string; correction: string; suggestion?: boolean }) {
-  const parts = wordDiff(original, correction);
+export function CorrectedSentence({ original, correction, suggestion = false, loose = false }: { original: string; correction: string; suggestion?: boolean; loose?: boolean }) {
+  const parts = wordDiff(original, correction, loose);
   return (
     <p className="leading-relaxed text-foreground">
       {parts.map((part, i) => (

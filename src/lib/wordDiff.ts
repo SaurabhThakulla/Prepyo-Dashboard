@@ -7,15 +7,19 @@ export type DiffPart = { kind: 'same' | 'removed' | 'added'; text: string };
  * Words are compared exactly, punctuation included. Within a changed stretch
  * the removed words come before the added ones, which reads as "this, not that".
  */
-export function wordDiff(before: string, after: string): DiffPart[] {
+export function wordDiff(before: string, after: string, loose = false): DiffPart[] {
   const a = before.trim().split(/\s+/).filter(Boolean);
   const b = after.trim().split(/\s+/).filter(Boolean);
+  // Loose: case and punctuation do not count, as a dictation is marked. A matched word shows as the learner wrote it.
+  const same = loose
+    ? (x: string, y: string) => x.toLowerCase().replace(/[^\p{L}\p{N}']/gu, '') === y.toLowerCase().replace(/[^\p{L}\p{N}']/gu, '')
+    : (x: string, y: string) => x === y;
 
   // Longest common subsequence table, filled from the end.
   const lcs: number[][] = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
   for (let i = a.length - 1; i >= 0; i--) {
     for (let j = b.length - 1; j >= 0; j--) {
-      lcs[i][j] = a[i] === b[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+      lcs[i][j] = same(a[i], b[j]) ?lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
     }
   }
 
@@ -38,7 +42,7 @@ export function wordDiff(before: string, after: string): DiffPart[] {
   };
 
   while (i < a.length || j < b.length) {
-    if (i < a.length && j < b.length && a[i] === b[j]) {
+    if (i < a.length && j < b.length && same(a[i], b[j])) {
       flush();
       push('same', a[i]);
       i++;

@@ -30,10 +30,12 @@ interface Props {
   /** A spoken answer's recording kept elsewhere, such as a mock test's. */
   recordingUrl?: string;
   description?: string;
+  /** False hides the AI coach, for someone other than the learner. */
+  coach?: boolean;
 }
 
 /** An answer's result as a pop-up; clicking outside closes it. */
-export default function PracticeResultDialog({ result, answerText, blankAnswers, recording, open, onOpenChange, onRedo, redoLabel = 'Redo', onNext, busy, taskType, recordingUrl, description = 'How this answer was marked, and what to work on next.', title = 'Your result' }: Props & { title?: string }) {
+export default function PracticeResultDialog({ result, answerText, blankAnswers, recording, open, onOpenChange, onRedo, redoLabel = 'Redo', onNext, busy, taskType, recordingUrl, coach, description = 'How this answer was marked, and what to work on next.', title = 'Your result' }: Props & { title?: string }) {
   // A past answer opened from history has no review: load it, so it shows the same card as a fresh result.
   const questionId = result.attempt && !result.review ? result.attempt.questionId : '';
   const past = useQuery({
@@ -60,7 +62,7 @@ export default function PracticeResultDialog({ result, answerText, blankAnswers,
         {spoken ? (
           <SpeakingResult evaluation={spoken} xpAwarded={result.xpAwarded} recording={recording} taskType={taskType} recordingUrl={recordingUrl} />
         ) : (
-          <PracticeResultCard result={result} bare answerText={answerText} blankAnswers={blankAnswers} taskType={taskType} recordingUrl={recordingUrl} />
+          <PracticeResultCard result={result} bare answerText={answerText} blankAnswers={blankAnswers} taskType={taskType} recordingUrl={recordingUrl} coach={coach} />
         )}
 
         <div className="flex flex-wrap items-center justify-end gap-2">
