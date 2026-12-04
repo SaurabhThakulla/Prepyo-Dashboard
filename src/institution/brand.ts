@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
-// The institution's brand colour, applied to the whole admin dashboard through the theme's
-// --primary variable (buttons, highlights, rings), and to the sidebar's gradient.
+// The institution's brand colour, applied to the whole admin dashboard and to its students'
+// app through the theme's --primary variable (buttons, highlights, rings) and the gradients.
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -42,17 +42,29 @@ export function brandGradient(hex: string): string | undefined {
   return `linear-gradient(to bottom, hsl(${h} ${s}% ${clamp(l + 10, 0, 70)}%), hsl(${h} ${s}% ${l}%), hsl(${h} ${s}% ${clamp(l - 18, 6, 100)}%))`;
 }
 
-const VARS = ['--primary', '--primary-foreground', '--ring', '--sidebar-primary', '--sidebar-ring'] as const;
+// --brand-from and --brand-to are the light and dark ends of the learner app's blue gradients
+// (top bar, dashboard banner), which fall back to the default blue when unset.
+const VARS = ['--primary', '--primary-foreground', '--ring', '--sidebar-primary', '--sidebar-ring', '--brand-from', '--brand-to'] as const;
 
 /** Sets the theme's primary colour to the brand colour while mounted, and restores it after. */
 export function useBrandColor(hex: string) {
   useEffect(() => {
     const hsl = hexToHsl(hex);
     if (!hsl) return;
-    const value = `${hsl[0]} ${hsl[1]}% ${hsl[2]}%`;
+    const [h, s, l] = hsl;
+    const value = `${h} ${s}% ${l}%`;
+    const values: Record<(typeof VARS)[number], string> = {
+      '--primary': value,
+      '--primary-foreground': foregroundFor(hex),
+      '--ring': value,
+      '--sidebar-primary': value,
+      '--sidebar-ring': value,
+      '--brand-from': `hsl(${h} ${s}% ${clamp(l + 10, 0, 70)}%)`,
+      '--brand-to': `hsl(${h} ${s}% ${clamp(l - 18, 6, 100)}%)`,
+    };
     const root = document.documentElement;
     const before = VARS.map(name => [name, root.style.getPropertyValue(name)] as const);
-    for (const name of VARS) root.style.setProperty(name, name === '--primary-foreground' ? foregroundFor(hex) : value);
+    for (const name of VARS) root.style.setProperty(name, values[name]);
     return () => {
       for (const [name, previous] of before) {
         if (previous) root.style.setProperty(name, previous);

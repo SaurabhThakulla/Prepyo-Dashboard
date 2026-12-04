@@ -73,7 +73,7 @@ export default function DashboardPage() {
         className={`relative overflow-hidden rounded-3xl p-5 sm:p-7 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
           isCds
             ? 'bg-gradient-to-b from-[#FF9933] via-white to-[#138808] dark:from-[#8a4300] dark:via-slate-900 dark:to-[#0b5205] text-[#000080] dark:text-white shadow-[#138808]/20'
-            : 'bg-gradient-to-br from-[#2a56cf] via-primary to-[#132e7d] dark:from-blue-900 dark:via-blue-950 dark:to-slate-950 text-white shadow-primary/20'
+            : 'bg-gradient-to-br from-[color:var(--brand-from,#2a56cf)] via-primary to-[color:var(--brand-to,#132e7d)] dark:from-blue-900 dark:via-blue-950 dark:to-slate-950 text-white shadow-primary/20'
         }`}
       >
         {isCds ? (

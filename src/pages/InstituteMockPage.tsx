@@ -157,7 +157,7 @@ function MockList({ institution }: { institution: string }) {
   return (
     <div className="w-full">
       {/* Header in the sidebar's blue, edge to edge: no gap above or at the sides. */}
-      <div className="relative flex min-h-48 items-center overflow-hidden bg-gradient-to-br from-[#2a56cf] via-primary to-[#132e7d] px-4 py-8 text-white dark:from-blue-900 dark:via-blue-950 dark:to-slate-950 sm:px-6 sm:py-10 lg:px-8">
+      <div className="relative flex min-h-48 items-center overflow-hidden bg-gradient-to-br from-[color:var(--brand-from,#2a56cf)] via-primary to-[color:var(--brand-to,#132e7d)] px-4 py-8 text-white dark:from-blue-900 dark:via-blue-950 dark:to-slate-950 sm:px-6 sm:py-10 lg:px-8">
         <span aria-hidden className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full border-[28px] border-white/10" />
         <span aria-hidden className="pointer-events-none absolute -bottom-24 right-1/3 h-48 w-48 rounded-full bg-sky-300/25 blur-3xl" />
         <div className="relative flex w-full flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">

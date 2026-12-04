@@ -13,6 +13,7 @@ import OnboardingFlow from '@/components/onboarding/OnboardingFlow';
 import { useClipboardGuard } from '@/lib/hooks/useClipboardGuard';
 import { isAdmin, isCdsSchemaExam } from '@/lib/types';
 import { isInstitutionPath } from '@/institution/paths';
+import { useBrandColor } from '@/institution/brand';
 import DictionaryPopup from '@/components/dictionary/DictionaryPopup';
 
 // Paste blocking, turned off temporarily for staging testers.
@@ -42,6 +43,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const navigationType = useNavigationType();
   const { user, loading, activeTestSession, setActiveTestSession, activeExam } = useApp();
   const toast = useToast();
+  // A consultancy's students see its brand colour, as its admins do.
+  useBrandColor(user?.institution?.brandColor ?? '');
 
   // A new screen opens at its top, as it does in an app. Going back (POP)
   // leaves the browser to put you where you were. The learning path opens at its

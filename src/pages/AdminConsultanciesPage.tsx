@@ -21,6 +21,7 @@ import {
   type InstitutionProfile,
 } from '@/institution/api';
 import { branchesLabel, EXAM_CHOICES, examName, STUDENT_RANGES, studentRangeLabel } from '@/institution/profile';
+import BrandMark from '@/institution/BrandMark';
 
 interface Usage {
   practiceAttempts: number;
@@ -50,6 +51,8 @@ export interface Consultancy {
   // Its exams, set when Prepyo creates it, and the details its admin can add in Settings.
   profile: InstitutionProfile;
   onboarded: boolean;
+  // Unset when it has no logo.
+  logoUrl?: string;
   students: number;
   activeStudents: number;
   usage: Usage;
@@ -268,9 +271,13 @@ function ConsultancyCard({ consultancy: c, onOpen }: { consultancy: Consultancy;
     >
       {/* Who */}
       <div className="flex min-w-0 items-center gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 font-display text-sm font-bold text-primary transition-colors group-hover:bg-primary/15">
-          {c.name.charAt(0).toUpperCase()}
-        </span>
+        {c.logoUrl ? (
+          <BrandMark name={c.name} logoUrl={c.logoUrl} color={c.profile.brandColor} className="h-9 w-9 rounded-lg text-sm" />
+        ) : (
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 font-display text-sm font-bold text-primary transition-colors group-hover:bg-primary/15">
+            {c.name.charAt(0).toUpperCase()}
+          </span>
+        )}
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
             <h3 className="truncate font-display text-sm font-bold leading-tight text-foreground group-hover:text-primary">
@@ -455,9 +462,13 @@ function ConsultancyDialog({
           <>
             <DialogHeader className="border-b border-border bg-card px-5 pb-5 pt-6 text-left sm:px-7">
               <div className="flex flex-wrap items-center gap-4 pr-10">
-                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary font-display text-2xl font-bold text-primary-foreground shadow-md">
-                  {c.name.charAt(0).toUpperCase()}
-                </span>
+                {c.logoUrl ? (
+                  <BrandMark name={c.name} logoUrl={c.logoUrl} color={c.profile.brandColor} className="h-14 w-14 rounded-2xl text-2xl shadow-md" />
+                ) : (
+                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary font-display text-2xl font-bold text-primary-foreground shadow-md">
+                    {c.name.charAt(0).toUpperCase()}
+                  </span>
+                )}
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <DialogTitle className="text-xl sm:text-2xl">{c.name}</DialogTitle>

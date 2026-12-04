@@ -292,7 +292,7 @@ export default function QuestionDrawer<T extends DrawerItem>({
     >
       <div className="flex flex-col bg-slate-50 dark:bg-[#0c111b] sm:border border-slate-200 dark:border-white/10 sm:rounded-2xl overflow-hidden shadow-sm">
         {/* 1. Header: the sidebar's blue, with the search box on it */}
-        <div className="relative overflow-hidden p-4 sm:p-5 space-y-4 bg-gradient-to-br from-[#2a56cf] via-primary to-[#132e7d] dark:from-blue-900 dark:via-blue-950 dark:to-slate-950 text-white shrink-0">
+        <div className="relative overflow-hidden p-4 sm:p-5 space-y-4 bg-gradient-to-br from-[color:var(--brand-from,#2a56cf)] via-primary to-[color:var(--brand-to,#132e7d)] dark:from-blue-900 dark:via-blue-950 dark:to-slate-950 text-white shrink-0">
           <span aria-hidden className="pointer-events-none absolute -right-14 -top-20 h-52 w-52 rounded-full border-[24px] border-white/10" />
           <div className="relative flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0 flex-1">

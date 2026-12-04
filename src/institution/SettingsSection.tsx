@@ -713,7 +713,6 @@ function BrandingPanel({ account, onSaved, onClose }: { account: InstitutionAcco
           </label>
           {problems.brandColor && <FieldError message={problems.brandColor} />}
         </div>
-        <SignInPreview name={account.institution.name} logoUrl={account.institution.logoUrl} color={draft.brandColor} exams={draft.exams} />
       </PanelBody>
       <PanelFooter
         dirty={dirty}
@@ -946,32 +945,6 @@ function LogoField({
           onSaved={logoUrl => onSaved({ ...account, institution: { ...institution, logoUrl } })}
         />
       )}
-    </div>
-  );
-}
-
-/** How the students' sign-in page looks with these choices. */
-function SignInPreview({ name, logoUrl, color, exams }: { name: string; logoUrl?: string; color: string; exams: ExamCode[] }) {
-  const tint = validColor(color) ? color : BRAND_COLORS[0];
-  return (
-    <div className="space-y-2">
-      <p className="font-medium text-foreground">Preview</p>
-      <div className="overflow-hidden rounded-xl border border-border bg-background">
-        <div className="flex items-center gap-3 p-4" style={{ background: `linear-gradient(135deg, ${tint}22, transparent 70%)` }}>
-          <BrandMark name={name} logoUrl={logoUrl} color={tint} className="h-10 w-10 rounded-lg text-sm" />
-          <div className="min-w-0">
-            <p className="truncate font-medium text-foreground">{name}</p>
-            <p className="truncate text-xs text-muted-foreground">{exams.length ? exams.map(examName).join(' · ') : 'Student sign-in'}</p>
-          </div>
-        </div>
-        <div className="space-y-2 p-4 pt-1">
-          <div className="h-9 rounded-lg border border-border bg-muted/40" />
-          <div className="h-9 rounded-lg border border-border bg-muted/40" />
-          <div className="flex h-9 items-center justify-center rounded-lg text-xs font-medium text-white" style={{ backgroundColor: tint }}>
-            Sign in
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

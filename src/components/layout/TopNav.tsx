@@ -132,7 +132,7 @@ export default function TopNav() {
         <div data-stay aria-hidden className="fixed inset-0 z-30 hidden lg:block bg-slate-950/40 backdrop-blur-[2px] animate-in fade-in-0 duration-150" onClick={() => setOpenId(null)} />
       )}
 
-      <header className="sticky top-0 z-40 hidden lg:grid lg:grid-cols-[1fr_auto_1fr] h-16 w-full min-w-0 items-center gap-3 xl:gap-6 px-4 sm:px-6 xl:px-8 text-white bg-gradient-to-r from-[#2a56cf] via-primary to-[#1a3a9c] dark:from-slate-950 dark:via-blue-950 dark:to-slate-950 shadow-[0_1px_0_rgba(255,255,255,0.08),0_10px_30px_-15px_rgba(15,23,42,0.6)] select-none">
+      <header className="sticky top-0 z-40 hidden lg:grid lg:grid-cols-[1fr_auto_1fr] h-16 w-full min-w-0 items-center gap-3 xl:gap-6 px-4 sm:px-6 xl:px-8 text-white bg-gradient-to-r from-[color:var(--brand-from,#2a56cf)] via-primary to-[color:var(--brand-to,#1a3a9c)] dark:from-slate-950 dark:via-blue-950 dark:to-slate-950 shadow-[0_1px_0_rgba(255,255,255,0.08),0_10px_30px_-15px_rgba(15,23,42,0.6)] select-none">
         {/* Brand, and the exam being studied */}
         <Link
           to={isAdmin(user) ? '/admin' : '/dashboard'}
@@ -258,7 +258,7 @@ export default function TopNav() {
               className="w-72 overflow-hidden rounded-2xl border border-border bg-popover p-0 text-popover-foreground shadow-xl animate-in fade-in-50 zoom-in-95 duration-150"
             >
               <DropdownMenuLabel className="p-0 font-normal">
-                <div className="relative overflow-hidden bg-gradient-to-br from-[#2a56cf] via-primary to-[#132e7d] px-4 pb-4 pt-4 text-white dark:from-blue-900 dark:via-blue-950 dark:to-slate-950">
+                <div className="relative overflow-hidden bg-gradient-to-br from-[color:var(--brand-from,#2a56cf)] via-primary to-[color:var(--brand-to,#132e7d)] px-4 pb-4 pt-4 text-white dark:from-blue-900 dark:via-blue-950 dark:to-slate-950">
                   <span className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full bg-white/10" aria-hidden />
                   <span className="pointer-events-none absolute -bottom-12 right-10 h-20 w-20 rounded-full bg-white/5" aria-hidden />
                   <div className="relative flex items-center gap-3">
@@ -363,7 +363,7 @@ export default function TopNav() {
             <div
               id="top-nav-panel"
               data-stay
-              className="pointer-events-auto flex max-h-[calc(100dvh-6rem)] w-fit max-w-7xl flex-col overflow-hidden rounded-2xl text-white bg-gradient-to-b from-[#2a56cf] via-primary to-[#132e7d] dark:from-slate-900 dark:via-blue-950 dark:to-slate-950 ring-1 ring-white/15 shadow-2xl shadow-slate-950/40 animate-in fade-in-0 slide-in-from-top-2 duration-200"
+              className="pointer-events-auto flex max-h-[calc(100dvh-6rem)] w-fit max-w-7xl flex-col overflow-hidden rounded-2xl text-white bg-gradient-to-b from-[color:var(--brand-from,#2a56cf)] via-primary to-[color:var(--brand-to,#132e7d)] dark:from-slate-900 dark:via-blue-950 dark:to-slate-950 ring-1 ring-white/15 shadow-2xl shadow-slate-950/40 animate-in fade-in-0 slide-in-from-top-2 duration-200"
             >
               <div className="shrink-0 space-y-3.5 border-b border-white/10 px-5 py-4">
                 <div className="flex items-center gap-3">

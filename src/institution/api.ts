@@ -221,6 +221,11 @@ export interface StudentActivity {
     maxScore: number | null;
     accuracy: number | null;
     at: string;
+    questionId?: string;
+    isCorrect: boolean | null;
+    // The reading passage or listening part the question belongs to.
+    setId?: string;
+    setTitle?: string;
   }[];
 }
 
