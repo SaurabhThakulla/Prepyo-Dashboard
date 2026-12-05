@@ -44,5 +44,8 @@ export function isRepeatSentenceTask(question: Question): boolean {
  */
 export const choicesAreSpoken = (question: Pick<Question, 'exam' | 'typeId' | 'audioUrl' | 'audioTranscript'>): boolean =>
   question.exam === 'JLPT' &&
-  (question.typeId === 'jlpt-l-expression' || question.typeId === 'jlpt-l-response') &&
+  (question.typeId === 'jlpt-l-expression' ||
+    question.typeId === 'jlpt-l-response' ||
+    question.typeId === 'jtest-l-photo' ||
+    question.typeId === 'jtest-l-response') &&
   (Boolean(question.audioUrl) || /: 3、/.test(question.audioTranscript ?? ''));

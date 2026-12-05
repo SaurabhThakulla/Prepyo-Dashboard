@@ -415,6 +415,15 @@ const JLPT_TASK_META: Record<string, TaskMeta> = Object.fromEntries(
       ['L1', 'Conversations', 'listening', 'JFT · Listening'],
       ['L2', 'Shops & Public Places', 'listening', 'JFT · Listening'],
       ['L3', 'Announcements & Instructions', 'listening', 'JFT · Listening'],
+      // J.TEST Practical Japanese (A-C, D-E, F-G levels).
+      ['JV', 'Grammar & Vocabulary', 'reading', 'J.TEST · Grammar & Vocabulary'],
+      ['JR', 'J.TEST Reading Comprehension', 'reading', 'J.TEST · Reading'],
+      ['JK', 'J.TEST Kanji', 'reading', 'J.TEST · Kanji'],
+      ['JW', 'Sentence Composition', 'reading', 'J.TEST · Sentence Composition'],
+      ['JL1', 'Photo Description', 'listening', 'J.TEST · Photo'],
+      ['JL2', 'Listening & Reading', 'listening', 'J.TEST · Listening & Reading'],
+      ['JL3', 'Listening Response', 'listening', 'J.TEST · Response'],
+      ['JL4', 'Conversations & Talks', 'listening', 'J.TEST · Conversations & Talks'],
     ] as const
   ).map(([code, name, skill, scoreWeight]) => [
     typeKey(name),
