@@ -1,7 +1,8 @@
 // The building blocks the institution pages share, in the admin dashboard's style.
 import React, { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, Info, LucideIcon } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Check, ChevronDown, Info, LucideIcon } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -278,4 +279,46 @@ export function useConfirm(): [(options: ConfirmOptions) => Promise<boolean>, Re
   );
 
   return [confirm, element];
+}
+
+/** A themed pick-one menu, in place of the browser's own select list. */
+export function ChoiceSelect<T extends string>({
+  id,
+  label,
+  value,
+  choices,
+  onChange,
+  className = 'h-10 w-full',
+}: {
+  id?: string;
+  label?: string;
+  value: T;
+  choices: { id: T; name: string }[];
+  onChange: (value: T) => void;
+  className?: string;
+}) {
+  const current = choices.find(c => c.id === value) ?? choices[0];
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <button
+          id={id}
+          type="button"
+          aria-label={label}
+          className={`inline-flex items-center justify-between gap-2 rounded-xl border border-input bg-background px-3 text-sm font-medium text-foreground shadow-2xs transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 data-[state=open]:border-primary ${className}`}
+        >
+          <span className="truncate">{current?.name}</span>
+          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="max-h-80 min-w-[var(--radix-dropdown-menu-trigger-width)] overflow-y-auto">
+        {choices.map(choice => (
+          <DropdownMenuItem key={choice.id} onSelect={() => choice.id !== value && onChange(choice.id)}>
+            <span className="flex-1 text-sm">{choice.name}</span>
+            {choice.id === value && <Check className="h-4 w-4 shrink-0 text-primary" />}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 }

@@ -4,7 +4,7 @@ import { ArrowLeft, BookOpen, Check, ChevronRight, ClipboardCheck, Headphones, L
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, dialogBand } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { errorMessage } from '@/lib/api';
@@ -52,7 +52,7 @@ import {
 import { FormError } from './FormField';
 import IeltsReviewScreen, { bandText } from './IeltsReview';
 import PteReportForm from '@/components/pteMock/PteReportForm';
-import { EXAM_TONE, HERO, PageHero, TONES, useConfirm } from './ui';
+import { ChoiceSelect, EXAM_TONE, HERO, PageHero, TONES, useConfirm } from './ui';
 import SetResultCard from '@/components/mocks/SetResultCard';
 
 // ---------------------------------------------------------------- shared bits
@@ -316,8 +316,8 @@ function CreateDialog({ exams, onCreated }: { exams: MockChoice[]; onCreated: (i
   };
 
   return (
-    <DialogContent className="gap-5 sm:max-w-md">
-      <DialogHeader className="space-y-1 text-left">
+    <DialogContent band className="gap-5 sm:max-w-md">
+      <DialogHeader className={`${dialogBand} space-y-1 text-left`}>
         <DialogTitle className="font-sans text-base font-semibold">New Institute Mock</DialogTitle>
         <DialogDescription>You choose its paper next.</DialogDescription>
       </DialogHeader>
@@ -363,18 +363,7 @@ function CreateDialog({ exams, onCreated }: { exams: MockChoice[]; onCreated: (i
           <label htmlFor="mock-kind" className="text-sm font-medium text-foreground">
             Test
           </label>
-          <select
-            id="mock-kind"
-            value={kind}
-            onChange={e => setKind(e.target.value as InstituteMockKind)}
-            className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground"
-          >
-            {instituteMockKinds(exam).map(k => (
-              <option key={k.id} value={k.id}>
-                {k.name}
-              </option>
-            ))}
-          </select>
+          <ChoiceSelect id="mock-kind" value={kind} onChange={setKind} choices={instituteMockKinds(exam)} />
         </div>
         <FormError message={error} />
         <div className="flex justify-end gap-2">

@@ -145,7 +145,7 @@ function InstitutionSidebar({ account, signingOut, onSignOut }: { account: Insti
         <SidebarFooter className="gap-2 p-3 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-2">
           <div className="rounded-2xl border border-white/15 bg-white/10 p-3 text-xs group-data-[collapsible=icon]:hidden">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-white/60">Credits left</p>
-            <p className="mt-0.5 font-display text-sm font-bold">{creditSummary(institution.credits)}</p>
+            <p className="mt-0.5 font-display text-sm font-bold">{creditSummary(institution.credits, institution.epsJlptUntil)}</p>
             <p className="mt-0.5 text-white/70">{institution.studentsWithAccess ?? 0} students with access</p>
           </div>
           <SidebarMenu>
@@ -225,12 +225,12 @@ function TopBar({ account, title, signingOut, onSignOut }: { account: Institutio
             </span>
             <span className={`whitespace-nowrap text-xs font-bold ${expired ? 'text-rose-600 dark:text-rose-400' : 'text-foreground'}`}>
               Credits
-              <span className="font-medium text-muted-foreground"> · {creditSummary(institution.credits)}</span>
+              <span className="font-medium text-muted-foreground"> · {creditSummary(institution.credits, institution.epsJlptUntil)}</span>
             </span>
           </div>
         )}
 
-        <DropdownMenu>
+        <DropdownMenu modal={false}>
           <DropdownMenuTrigger aria-label="Account menu" className="mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full outline-none active:bg-muted md:mr-0 md:h-9 md:w-9">
             <Avatar className="h-8 w-8 ring-2 ring-primary/15 md:h-9 md:w-9">
               <AvatarFallback className="bg-primary/10 text-xs font-bold text-primary">{initialsOf(admin.name)}</AvatarFallback>

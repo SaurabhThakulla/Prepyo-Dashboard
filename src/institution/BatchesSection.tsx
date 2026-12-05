@@ -4,7 +4,7 @@ import { CalendarDays, ChevronRight, Layers, Loader2, Pencil, Plus, Trash2, User
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, dialogBand } from '@/components/ui/dialog';
 import { errorMessage } from '@/lib/api';
 import { Batch, BatchForm, createBatch, deleteBatch, ExamCode, fetchBatches, fetchStudents, Student, updateBatch } from './api';
 import { scoreOutOf } from './StudentProgress';
@@ -207,8 +207,8 @@ function BatchStudentsDialog({ batch, code }: { batch: Batch; code: string }) {
     value ? new Date(value).toLocaleDateString('en-US', { day: 'numeric', month: 'short' }) : 'Never';
 
   return (
-    <DialogContent className="gap-5 sm:max-w-2xl">
-      <DialogHeader className="space-y-1 text-left">
+    <DialogContent band className="gap-5 sm:max-w-2xl">
+      <DialogHeader className={`${dialogBand} space-y-1 text-left`}>
         <DialogTitle className="font-sans text-lg font-semibold">{batch.name}</DialogTitle>
         <DialogDescription className="text-sm">
           {examName(batch.exam)} · {batchDates(batch)}
@@ -325,8 +325,8 @@ function BatchDialog({ batch, exams, onSaved }: { batch: Batch | null; exams: Ex
   };
 
   return (
-    <DialogContent className="sm:max-w-md">
-      <DialogHeader className="text-left">
+    <DialogContent band className="sm:max-w-md">
+      <DialogHeader className={`${dialogBand} text-left`}>
         <DialogTitle>{batch ? 'Edit batch' : 'New batch'}</DialogTitle>
         <DialogDescription>The dates are for your own planning; students can practise any time.</DialogDescription>
       </DialogHeader>

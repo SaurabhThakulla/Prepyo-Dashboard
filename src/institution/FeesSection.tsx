@@ -1,9 +1,9 @@
 import React, { FormEvent, useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, CircleCheck, Coins, Download, Loader2, ReceiptText, Trash2, Wallet } from 'lucide-react';
+import { AlertTriangle, CircleCheck, Coins, Download, Loader2, Mail, ReceiptText, Trash2, Wallet } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, dialogBand } from '@/components/ui/dialog';
 import { errorMessage } from '@/lib/api';
 import {
   addPayment,
@@ -26,7 +26,7 @@ import {
 import FormField, { FormError } from './FormField';
 import { examName } from './profile';
 import { downloadFeeReceipt, feeReceiptPdf, ReceiptData } from './feeReceipt';
-import { FilterTabs, Kpi, TONES, useConfirm } from './ui';
+import { ChoiceSelect, FilterTabs, Kpi, TONES, useConfirm } from './ui';
 
 /** Rupees with Nepali grouping: Rs 1,25,000. */
 export const rupees = (amount: number) => `Rs ${amount.toLocaleString('en-IN')}`;
@@ -59,6 +59,7 @@ export async function emailPaymentReceipt(
     if (sent.emailed) return `Receipt emailed to ${sent.to}.`;
     if (sent.reason === 'no_email') return "Add the student's email to send receipts automatically.";
     if (sent.reason === 'daily_limit') return "Today's email limit is reached, so download the receipt and share it instead.";
+    if (sent.reason === 'too_soon') return `This receipt was emailed recently. ${resendIn(sent.retryAt ?? null) ?? 'Try again later.'}`;
     return '';
   } catch (err) {
     return `The receipt could not be emailed: ${errorMessage(err)}`;
@@ -94,6 +95,18 @@ async function receiptData(account: InstitutionAccount, f: StudentFee, batch: st
     payments: payments.map(p => ({ receiptNo: p.receiptNo, paidOn: p.paidOn, method: methodName(p.method), amountNpr: p.amountNpr })),
     rupees,
   };
+}
+
+/** The 12-hour wait between emails of one receipt. */
+export const RESEND_AFTER_MS = 12 * 60 * 60 * 1000;
+
+/** "Send again in 3h 20m" while a receipt's wait runs, null once it can be sent. */
+export function resendIn(retryAt: string | null, now = Date.now()): string | null {
+  const left = retryAt ? new Date(retryAt).getTime() - now : 0;
+  if (left <= 0) return null;
+  const minutes = Math.ceil(left / 60000);
+  const h = Math.floor(minutes / 60);
+  return `Send again in ${h > 0 ? `${h}h ` : ''}${minutes % 60}m.`;
 }
 
 const day = (value: string) => new Date(value + 'T00:00:00').toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -196,35 +209,22 @@ export default function FeesSection({ account }: { account: InstitutionAccount }
           />
         </div>
         {courses.length > 1 && (
-          <select
-            aria-label="Show course"
+          <ChoiceSelect
+            label="Show course"
             value={course}
-            onChange={event => setCourse(event.target.value)}
-            className="h-9 max-w-[14rem] rounded-lg border border-input bg-card px-2.5 text-sm text-foreground"
-          >
-            <option value="">All courses</option>
-            {courses.map(exam => (
-              <option key={exam} value={exam}>
-                {examName(exam)}
-              </option>
-            ))}
-          </select>
+            onChange={setCourse}
+            className="h-9 max-w-[14rem]"
+            choices={[{ id: '', name: 'All courses' }, ...courses.map(exam => ({ id: exam as string, name: examName(exam) }))]}
+          />
         )}
         {batches.length > 0 && (
-          <select
-            aria-label="Show batch"
+          <ChoiceSelect
+            label="Show batch"
             value={batch}
-            onChange={event => setBatch(event.target.value)}
-            className="h-9 max-w-[14rem] rounded-lg border border-input bg-card px-2.5 text-sm text-foreground"
-          >
-            <option value="">All batches</option>
-            <option value="none">No batch</option>
-            {batches.map(b => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
+            onChange={setBatch}
+            className="h-9 max-w-[14rem]"
+            choices={[{ id: '', name: 'All batches' }, { id: 'none', name: 'No batch' }, ...batches.map(b => ({ id: b.id, name: b.name }))]}
+          />
         )}
       </div>
 
@@ -346,6 +346,12 @@ function StudentFeeDialog({ fee, account, batch, onChanged }: { fee: StudentFee;
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [confirm, confirmDialog] = useConfirm();
+  // Ticks each minute so the resend wait counts down.
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const loadPayments = useCallback(
     () =>
@@ -383,6 +389,7 @@ function StudentFeeDialog({ fee, account, batch, onChanged }: { fee: StudentFee;
     const discountNpr = discount.trim() ? wholeRupees(discount) : 0;
     if (Number.isNaN(totalNpr)) return setError('Enter the fee in whole rupees.');
     if (Number.isNaN(discountNpr) || discountNpr > totalNpr) return setError('The discount must be between 0 and the fee.');
+    if (totalNpr - discountNpr < fee.paidNpr) return setError(`${fee.name} has already paid ${rupees(fee.paidNpr)}, so the fee after discount cannot be less.`);
     void run(async () => {
       await setStudentFee(fee.studentId, { totalNpr, discountNpr, dueOn });
       return 'Fee saved.';
@@ -393,6 +400,7 @@ function StudentFeeDialog({ fee, account, batch, onChanged }: { fee: StudentFee;
     event.preventDefault();
     const amountNpr = wholeRupees(amount);
     if (Number.isNaN(amountNpr) || amountNpr < 1) return setError('Enter the amount paid in whole rupees.');
+    if (fee.set && amountNpr > fee.balanceNpr) return setError(`${fee.name} owes only ${rupees(Math.max(0, fee.balanceNpr))}.`);
     const ok = await confirm({
       title: `Record ${rupees(amountNpr)} from ${fee.name}?`,
       description: `Paid by ${methodName(method)} on ${day(paidOn)}. This issues a new receipt number.`,
@@ -423,8 +431,8 @@ function StudentFeeDialog({ fee, account, batch, onChanged }: { fee: StudentFee;
   };
 
   return (
-    <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
-      <DialogHeader className="text-left">
+    <DialogContent band className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+      <DialogHeader className={`${dialogBand} text-left`}>
         <DialogTitle className="pr-8">{fee.name}</DialogTitle>
         <DialogDescription>
           Paid {rupees(fee.paidNpr)}
@@ -453,18 +461,7 @@ function StudentFeeDialog({ fee, account, batch, onChanged }: { fee: StudentFee;
             <label htmlFor="payment-method" className="text-xs font-semibold text-foreground">
               Method
             </label>
-            <select
-              id="payment-method"
-              value={method}
-              onChange={event => setMethod(event.target.value as PaymentMethod)}
-              className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm text-foreground"
-            >
-              {PAYMENT_METHODS.map(m => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                </option>
-              ))}
-            </select>
+            <ChoiceSelect id="payment-method" value={method} onChange={setMethod} choices={PAYMENT_METHODS} />
           </div>
         </div>
         <FormField label="Note (optional)" value={note} onChange={setNote} maxLength={200} placeholder="Second instalment" />
@@ -499,7 +496,24 @@ function StudentFeeDialog({ fee, account, batch, onChanged }: { fee: StudentFee;
                     {p.note && ` · ${p.note}`}
                   </p>
                 </div>
-                <div className="flex gap-0.5">
+                <div className="flex items-center gap-0.5">
+                  {(() => {
+                    const wait = resendIn(p.receiptEmailedAt && new Date(new Date(p.receiptEmailedAt).getTime() + RESEND_AFTER_MS).toISOString(), now);
+                    return (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        title={wait ?? 'Email this receipt to the student'}
+                        disabled={busy || !!wait}
+                        onClick={() => void run(() => emailPaymentReceipt(account, fee.studentId, p.id, batch, fee))}
+                        className="h-8 rounded-lg text-xs"
+                      >
+                        <Mail className="mr-1.5 h-3.5 w-3.5" />
+                        {wait ? wait.replace('Send again in', 'Resend in').replace('.', '') : 'Send receipt'}
+                      </Button>
+                    );
+                  })()}
                   <Button
                     type="button"
                     variant="ghost"

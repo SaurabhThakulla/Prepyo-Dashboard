@@ -14,6 +14,9 @@ import {
   creditTier,
   creditsPrice,
   MIN_CREDITS,
+  SUBSCRIPTION_PLANS,
+  subscriptionRunning,
+  subscriptionSummary,
   type CreditEntry,
   type CreditGroup,
   type Credits,
@@ -39,6 +42,8 @@ export interface Consultancy {
   status: 'none' | 'active' | 'expired';
   // Credits left to give its students, per exam group.
   credits: Credits;
+  // When its EPS-TOPIK and JLPT subscription ends (or ended); null if never bought.
+  epsJlptUntil?: string | null;
   // Students whose credit-paid access is running now.
   studentsWithAccess: number;
   // What the packs added this calendar month cost, in rupees.
@@ -331,7 +336,7 @@ function ConsultancyCard({ consultancy: c, onOpen }: { consultancy: Consultancy;
       <div className="flex items-center justify-between gap-2 text-xs lg:block lg:text-right">
         <div>
           <div className="text-xs font-bold text-foreground">Credits left</div>
-          <div className="text-[11px] text-muted-foreground">{creditSummary(c.credits)}</div>
+          <div className="text-[11px] text-muted-foreground">{creditSummary(c.credits, c.epsJlptUntil)}</div>
         </div>
         <div className="text-[10px] text-muted-foreground lg:mt-0.5">Active {date(c.usage.lastActiveAt)}</div>
       </div>
@@ -501,7 +506,7 @@ function ConsultancyDialog({
                   tone="emerald"
                   label="Credits left"
                   value={String((c.credits?.ieltsPte ?? 0) + (c.credits?.epsJlpt ?? 0))}
-                  hint={creditSummary(c.credits)}
+                  hint={creditSummary(c.credits, c.epsJlptUntil)}
                 />
                 <Stat
                   icon={Wallet}
@@ -794,7 +799,8 @@ function PlanForm({ consultancy, onSaved }: { consultancy: Consultancy; onSaved:
 
 /** Adds paid credits, priced by how many at once, and lists the credits added and used. */
 function CreditsForm({ consultancy, onSaved }: { consultancy: Consultancy; onSaved: () => void }) {
-  const [group, setGroup] = useState<CreditGroup>('ieltsPte');
+  // Credits are only sold for IELTS and PTE; EPS-TOPIK and JLPT are a subscription.
+  const group: CreditGroup = 'ieltsPte';
   const [count, setCount] = useState(String(MIN_CREDITS));
   const [log, setLog] = useState<CreditEntry[] | null>(null);
   const [saving, setSaving] = useState(false);
@@ -831,32 +837,43 @@ function CreditsForm({ consultancy, onSaved }: { consultancy: Consultancy; onSav
     }
   };
 
-  const SELECT = 'flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground';
+  const addSubscription = async (months: number, priceNpr: number) => {
+    const length = months === 1 ? '1 month' : `${months} months`;
+    if (!window.confirm(`Add ${length} of EPS-TOPIK and JLPT for NPR ${priceNpr.toLocaleString('en-US')}? It starts when the current period ends. Do this only once it is paid.`)) return;
+    setSaving(true);
+    try {
+      const { endsAt } = await api.post<{ endsAt: string }>(`/admin/consultancies/${consultancy.id}/subscription`, { months });
+      toast.success('Subscription added', `EPS-TOPIK and JLPT now run until ${date(endsAt)}.`);
+      onSaved();
+    } catch (err) {
+      toast.error('Subscription not added', errorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="grid gap-2 sm:grid-cols-2">
-        {CREDIT_GROUPS.map(g => (
-          <Detail key={g.key} icon={Wallet} label={`${g.label} credits left`} value={String(consultancy.credits?.[g.key] ?? 0)} />
-        ))}
+        <Detail icon={Wallet} label="IELTS, PTE credits left" value={String(consultancy.credits?.ieltsPte ?? 0)} />
+        <Detail icon={Wallet} label="EPS-TOPIK, JLPT subscription" value={subscriptionSummary(consultancy.epsJlptUntil)} />
       </div>
-      <form onSubmit={add} className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
-        <label className="space-y-1 text-[11px] font-bold text-muted-foreground">
-          <span>Exams</span>
-          <select value={group} onChange={e => setGroup(e.target.value as CreditGroup)} className={SELECT}>
-            {CREDIT_GROUPS.map(g => (
-              <option key={g.key} value={g.key}>
-                {g.label}
-              </option>
-            ))}
-          </select>
-        </label>
+      <div className="flex flex-wrap items-center gap-2">
+        {SUBSCRIPTION_PLANS.map(({ months, priceNpr }) => (
+          <Button key={months} type="button" size="sm" variant="outline" disabled={saving} onClick={() => void addSubscription(months, priceNpr)} className="h-9 text-xs font-bold">
+            <Plus className="w-4 h-4" /> {months === 1 ? '1 month' : `${months} months`} EPS/JLPT · NPR {priceNpr.toLocaleString('en-US')}
+          </Button>
+        ))}
+        {!subscriptionRunning(consultancy.epsJlptUntil) && <span className="text-[11px] text-muted-foreground">Starts today</span>}
+      </div>
+      <form onSubmit={add} className="grid items-end gap-3 sm:grid-cols-[1fr_auto]">
         <label className="space-y-1 text-[11px] font-bold text-muted-foreground">
           <span>Credits</span>
           <Input type="number" min={MIN_CREDITS} max={10000} required value={count} onChange={e => setCount(e.target.value)} />
         </label>
         <Button type="submit" size="sm" disabled={saving} className="h-10 font-bold text-xs">
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-          Add credits
+          Add IELTS/PTE credits
         </Button>
       </form>
       <p className="text-[11px] text-muted-foreground">

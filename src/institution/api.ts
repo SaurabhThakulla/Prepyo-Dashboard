@@ -38,9 +38,25 @@ export const CREDIT_TIERS: { from: number; to: number | null; perCredit: Credits
 /** The price tier `count` credits bought at once fall in; undefined under MIN_CREDITS. */
 export const creditTier = (count: number) => [...CREDIT_TIERS].reverse().find(t => count >= t.from);
 
-/** The credits left in both groups, in a few words. */
-export const creditSummary = (credits?: Credits) =>
-  `${credits?.ieltsPte ?? 0} IELTS/PTE · ${credits?.epsJlpt ?? 0} EPS/JLPT`;
+// EPS-TOPIK and JLPT are a monthly subscription per consultancy, for all its students on
+// them (no credits). Keep in step with SubscriptionPriceNPR in institution.go.
+export const SUBSCRIPTION_PLANS = [
+  { months: 1, priceNpr: 2200 },
+  { months: 6, priceNpr: 12000 },
+];
+
+/** True while an EPS-TOPIK and JLPT subscription that ends at `until` runs. */
+export const subscriptionRunning = (until?: string | null) => !!until && new Date(until).getTime() > Date.now();
+
+const dayMonth = (iso: string) => new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** The EPS-TOPIK and JLPT subscription in a few words. */
+export const subscriptionSummary = (until?: string | null) =>
+  subscriptionRunning(until) ? `EPS/JLPT until ${dayMonth(until!)}` : until ? `EPS/JLPT ended ${dayMonth(until)}` : 'EPS/JLPT not subscribed';
+
+/** IELTS/PTE credits left and the EPS-TOPIK and JLPT subscription, in a few words. */
+export const creditSummary = (credits?: Credits, epsJlptUntil?: string | null) =>
+  `${credits?.ieltsPte ?? 0} IELTS/PTE · ${subscriptionSummary(epsJlptUntil)}`;
 
 /** What `count` credits for the group cost bought at once, in rupees; 0 under MIN_CREDITS. */
 export const creditsPrice = (group: CreditGroup, count: number) => {
@@ -77,8 +93,10 @@ export interface InstitutionAccount {
     name: string;
     code: string;
     status: InstitutionStatus;
-    // Credits left to give students, per exam group.
+    // Credits left to give students, per exam group (EPS/JLPT is always 0: it is a subscription).
     credits: Credits;
+    // When the EPS-TOPIK and JLPT subscription ends (or ended); null if never bought.
+    epsJlptUntil?: string | null;
     // Students whose credit-paid access is running now.
     studentsWithAccess: number;
     // The exams Prepyo's plan includes: students can be given only these.
@@ -185,6 +203,8 @@ export interface StudentFee {
   totalNpr: number;
   discountNpr: number;
   paidNpr: number;
+  // What was paid on a day of the current calendar month.
+  paidThisMonthNpr?: number;
   balanceNpr: number; // negative when the student paid more than the fee
   dueOn: string | null;
   overdue: boolean;
@@ -205,6 +225,8 @@ export interface Payment {
   paidOn: string;
   method: PaymentMethod;
   note: string;
+  // When the student was last emailed this receipt; it can be sent again 12 hours later.
+  receiptEmailedAt: string | null;
 }
 
 export interface StudentActivity {
@@ -279,7 +301,15 @@ export interface CreditEntry {
   at: string;
 }
 
-export const fetchCreditLog = () => api.get<{ credits: CreditEntry[] }>('/institution/credits');
+export interface SubscriptionEntry {
+  months: number;
+  priceNpr: number;
+  startsAt: string;
+  endsAt: string;
+  at: string;
+}
+
+export const fetchCreditLog = () => api.get<{ credits: CreditEntry[]; subscriptions?: SubscriptionEntry[] }>('/institution/credits');
 
 export const fetchStudents = (days: number) => api.get<{ students: Student[] }>(`/institution/students?days=${days}`);
 
@@ -332,7 +362,7 @@ export const deletePayment = (id: string) => api.delete(`/institution/payments/$
 
 /** Emails the student the receipt PDF for one payment. emailed is false when they have no email on file or email is off. */
 export const emailReceipt = (paymentId: string, pdf: Blob) =>
-  api.upload<{ emailed: boolean; to?: string; reason?: 'no_email' | 'email_off' | 'daily_limit' }>(`/institution/payments/${paymentId}/receipt-email`, pdf);
+  api.upload<{ emailed: boolean; to?: string; reason?: 'no_email' | 'email_off' | 'daily_limit' | 'too_soon'; retryAt?: string }>(`/institution/payments/${paymentId}/receipt-email`, pdf);
 
 // Exams the institution can set one booking target for, applied to all their students.
 export type TargetExam = 'PTE' | 'IELTS';
