@@ -584,7 +584,8 @@ export default function MistakesPage({ embedded = false }: { embedded?: boolean 
         <div className={embedded
           ? 'absolute inset-0 z-20 flex justify-center items-start py-4 sm:pt-10 px-4 pointer-events-none'
           : 'fixed inset-x-0 top-14 lg:top-16 bottom-[var(--mobile-nav-h,0px)] z-20 flex justify-center items-start py-4 sm:pt-10 px-4 pointer-events-none'}>
-          <div className="pointer-events-auto relative w-full max-w-lg max-h-full overflow-y-auto overscroll-contain bg-card/95 backdrop-blur-md border border-border/90 shadow-2xl rounded-3xl p-5 sm:p-7 text-center space-y-4">
+          {/* On the home page the card nearly fills a phone screen: overscroll-contain would trap the swipe there, so the page could not scroll. */}
+          <div className={`pointer-events-auto relative w-full max-w-lg max-h-full overflow-y-auto ${embedded ? '' : 'overscroll-contain'} bg-card/95 backdrop-blur-md border border-border/90 shadow-2xl rounded-3xl p-5 sm:p-7 text-center space-y-4`}>
             {/* Ambient radiant glow */}
             <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-72 h-72 bg-gradient-to-br from-amber-500/25 via-blue-500/15 to-transparent rounded-full blur-3xl pointer-events-none" />
 
