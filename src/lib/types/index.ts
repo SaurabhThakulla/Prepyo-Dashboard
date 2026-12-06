@@ -242,6 +242,24 @@ export const SSW_FIELDS: { id: SSWField; label: string }[] = [
   { id: 'food', label: 'Food service' },
   { id: 'agriculture', label: 'Agriculture' },
 ];
+/**
+ * The SSW skill tests with mock tests, by exam version (ssw-<field>-…): a JLPT
+ * learner sees those of their SSW field. Pass marks are the test's own (60%,
+ * 130 of 200); the agriculture test publishes none, so 65% is a practice mark.
+ */
+export const SSW_TESTS: Record<string, { name: string; max: number; pass: number }> = {
+  'ssw-caregiving-skill-2026-01': { name: 'Caregiving Skills · 介護技能評価試験', max: 100, pass: 60 },
+  'ssw-caregiving-japanese-2026-01': { name: 'Caregiving Japanese · 介護特定技能評価試験（日本語）', max: 100, pass: 60 },
+  'ssw-food-skill-2026-01': { name: 'Food Service · 外食業特定技能1号評価試験', max: 200, pass: 130 },
+  'ssw-agriculture-crop-2026-01': { name: 'Agriculture: Crops · 農業技能測定試験 耕種農業全般', max: 100, pass: 65 },
+  'ssw-agriculture-livestock-2026-01': { name: 'Agriculture: Livestock · 農業技能測定試験 畜産農業全般', max: 100, pass: 65 },
+};
+/** Mock tests scored on their own scale with one pass mark: the SSW tests, and JFT-Basic
+ *  (10-250, A2 from 200; the 10 is the scale's floor). */
+export const MOCK_SCALES: Record<string, { name: string; max: number; pass: number }> = {
+  ...SSW_TESTS,
+  'jft-basic-2026-01': { name: 'JFT-Basic', max: 250, pass: 200 },
+};
 /** The practice task of a learner's own field, shown once they have chosen one. */
 export const FIELD_TASK = 'My Field';
 

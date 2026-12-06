@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { useApp } from '@/context/AppContext';
 import { Card } from '@/components/ui/card';
 import { ScoreRing, TONE, toneFor } from '@/components/practice/ResultParts';
-import { EXAM_LABELS, EXAM_MAX_SCORE, MockAttempt, MockSubmitOutcome, isCdsSchemaExam } from '@/lib/types';
+import { EXAM_LABELS, EXAM_MAX_SCORE, MOCK_SCALES, MockAttempt, MockSubmitOutcome, isCdsSchemaExam } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import MockAnswerReview from '@/components/mocks/MockAnswerReview';
 import IeltsTestReport from '@/components/mocks/ielts/IeltsTestReport';
@@ -36,7 +36,9 @@ export default function ScoreReport({ attempt, outcome, onBack, onRedo }: ScoreR
     return <CdsTestReport attemptId={attempt.id} onBack={onBack} onRedo={onRedo} />;
   }
   const skillScores = Object.entries(attempt.skillScores ?? {});
-  const isJLPT = attempt.exam === 'JLPT';
+  // An SSW skill test or JFT-Basic is a JLPT learner's paper on its own scale, with one pass mark.
+  const ssw = MOCK_SCALES[attempt.examVersionId];
+  const isJLPT = attempt.exam === 'JLPT' && !ssw;
   const jlptPassOverall = attempt.examVersionId === 'jlpt-n4-2026-01' ? 90 : 80;
   const jlptReading = attempt.skillScores?.reading ?? 0;
   const jlptListening = attempt.skillScores?.listening ?? 0;
@@ -48,18 +50,20 @@ export default function ScoreReport({ attempt, outcome, onBack, onRedo }: ScoreR
     Math.round(jlptReading) >= 38 &&
     Math.round(jlptListening) >= 19;
 
-  const name = isJLPT ? testName : EXAM_LABELS[attempt.exam];
+  const name = ssw ? ssw.name : isJLPT ? testName : EXAM_LABELS[attempt.exam];
   const score = Math.round(attempt.userScore);
-  const max = EXAM_MAX_SCORE[attempt.exam];
+  const max = ssw ? ssw.max : EXAM_MAX_SCORE[attempt.exam];
   const fraction = score / max;
-  // Pass or fail colours a JLPT score; the others by how much of the scale it is.
-  const tone = isJLPT ? (jlptPassed ? 'good' : 'poor') : toneFor(fraction);
+  const hasPassMark = isJLPT || Boolean(ssw);
+  const passed = ssw ? score >= ssw.pass : jlptPassed;
+  // Pass or fail colours a JLPT or SSW score; the others by how much of the scale it is.
+  const tone = hasPassMark ? (passed ? 'good' : 'poor') : toneFor(fraction);
   const accuracy = attempt.totalQuestions > 0 ? Math.round((attempt.totalCorrect / attempt.totalQuestions) * 100) : null;
   const minutes = Math.round(attempt.durationSeconds / 60);
   // A fixed paper, whose answers are kept with the attempt.
-  const canReview = isJLPT || attempt.exam === 'EPS_TOPIK';
+  const canReview = attempt.exam === 'JLPT' || attempt.exam === 'EPS_TOPIK';
 
-  const sections = [...skillScores].sort(([a], [b]) => b.localeCompare(a)).map(([skill, value]) => ({
+  const sections = ssw ? [] : [...skillScores].sort(([a], [b]) => b.localeCompare(a)).map(([skill, value]) => ({
     skill,
     label: isJLPT && skill === 'reading' ? 'Knowledge & Reading' : skill.charAt(0).toUpperCase() + skill.slice(1),
     score: Math.round(value),
@@ -111,10 +115,10 @@ export default function ScoreReport({ attempt, outcome, onBack, onRedo }: ScoreR
               <span className="mt-1 text-xs font-semibold text-muted-foreground">of {max}</span>
             </ScoreRing>
             <div className="min-w-0 space-y-1.5">
-              {isJLPT && (
-                <span className={cn('inline-block rounded-full px-3 py-1 text-sm font-bold', TONE[tone].badge)}>{jlptPassed ? 'Pass' : 'Below pass'}</span>
+              {hasPassMark && (
+                <span className={cn('inline-block rounded-full px-3 py-1 text-sm font-bold', TONE[tone].badge)}>{passed ? 'Pass' : 'Below pass'}</span>
               )}
-              {isJLPT && <p className="text-sm text-foreground">Pass mark {jlptPassOverall} of {max}</p>}
+              {hasPassMark && <p className="text-sm text-foreground">Pass mark {ssw ? ssw.pass : jlptPassOverall} of {max}</p>}
               <p className="text-xs text-muted-foreground">Practice estimate</p>
               {outcome && <p className="text-xs font-semibold text-primary">+{outcome.xpAwarded} XP awarded</p>}
             </div>

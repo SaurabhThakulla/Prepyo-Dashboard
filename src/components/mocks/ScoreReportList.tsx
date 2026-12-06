@@ -5,7 +5,7 @@ import { Play, FileText, Calendar, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
-import { Mock, MockAttempt, isCdsSchemaExam } from '@/lib/types';
+import { Mock, MockAttempt, MOCK_SCALES, isCdsSchemaExam } from '@/lib/types';
 
 /**
  * Titles for mock attempts whose mock is not in the catalogue: the IELTS
@@ -104,7 +104,7 @@ export default function ScoreReportList({
                   : isCdsSchemaExam(attempt.exam)
                     ? attempt.userScore.toFixed(2)
                     : attempt.exam === 'JLPT'
-                      ? `${Math.round(attempt.userScore)} / 180`
+                      ? `${Math.round(attempt.userScore)} / ${MOCK_SCALES[attempt.examVersionId]?.max ?? 180}`
                       : Math.round(attempt.userScore)}
               </div>
             </div>

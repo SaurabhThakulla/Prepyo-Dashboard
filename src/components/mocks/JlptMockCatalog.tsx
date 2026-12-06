@@ -3,7 +3,7 @@ import { Award } from 'lucide-react';
 import MockPaperList from '@/components/mocks/MockPaperList';
 import JLPTLevelSwitch from '@/components/dashboard/JLPTLevelSwitch';
 import { useApp } from '@/context/AppContext';
-import { jlptLevelOf, levelLabel, natTitle, Mock, MockAttempt, MockPaperItem } from '@/lib/types';
+import { jlptLevelOf, levelLabel, natTitle, Mock, MockAttempt, MockPaperItem, SSW_TESTS } from '@/lib/types';
 
 interface JlptMockCatalogProps {
   tabs: React.ReactNode;
@@ -16,7 +16,8 @@ interface JlptMockCatalogProps {
 
 /**
  * The JLPT mock catalogue: the level switch, shared banner and numbered test
- * list (N5 / NAT-TEST 5Q or N4 / NAT-TEST 4Q).
+ * list (N5 / NAT-TEST 5Q or N4 / NAT-TEST 4Q), then the skill test mocks of the
+ * learner's SSW field, one list a test.
  */
 export default function JlptMockCatalog({
   tabs,
@@ -29,10 +30,10 @@ export default function JlptMockCatalog({
   const { user } = useApp();
   const level = jlptLevelOf(user);
   const passScore = level === 'N4' ? 90 : 80;
-  // shortcut: JFT-Basic has practice but no mocks yet (JFT_PLAN.md step 5); its catalogue says so.
   const jft = level === 'JFT';
 
-  const papers: MockPaperItem[] = mocks.map((mock, index) => {
+  const sswVersions = [...new Set(mocks.map(m => m.examVersionId).filter(v => SSW_TESTS[v]))];
+  const toPaper = (mock: Mock, index: number): MockPaperItem => {
     const numMatch = /(\d+)$/.exec(mock.id);
     const number = numMatch ? Number(numMatch[1]) : index + 1;
     const done = attempts
@@ -56,7 +57,33 @@ export default function JlptMockCatalog({
       attemptCount: done.length,
       isUpdated: false,
     };
-  });
+  };
+  const papers = mocks.filter(m => !SSW_TESTS[m.examVersionId]).map(toPaper);
+  const list = (items: MockPaperItem[], section: string) => (
+    <MockPaperList
+      variant="page"
+      papers={items}
+      isLoading={isLoading}
+      exam="JLPT"
+      section={section}
+      onStart={paper => {
+        const target = mocks.find(m => m.id === paper.id);
+        if (target) onStart(target);
+      }}
+      onResume={paper => {
+        const target = mocks.find(m => m.id === paper.id);
+        if (target) onStart(target);
+      }}
+      onRetake={paper => {
+        const target = mocks.find(m => m.id === paper.id);
+        if (target) onStart(target);
+      }}
+      onReview={paper => {
+        const target = attempts.find(a => a.id === paper.attemptId);
+        if (target) onReview(target);
+      }}
+    />
+  );
 
   return (
     <div className="w-full pb-10">
@@ -85,35 +112,19 @@ export default function JlptMockCatalog({
       <div className="px-4 sm:px-6 lg:px-8 py-6 space-y-5">
         <div className="flex justify-end">{tabs}</div>
 
-        {jft ? (
-          <p className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-            JFT-Basic mock tests are on their way. Practise every section in Practice in the meantime.
-          </p>
-        ) : (
-          <MockPaperList
-            variant="page"
-            papers={papers}
-            isLoading={isLoading}
-            exam="JLPT"
-            section={level}
-            onStart={paper => {
-              const target = mocks.find(m => m.id === paper.id);
-              if (target) onStart(target);
-            }}
-            onResume={paper => {
-              const target = mocks.find(m => m.id === paper.id);
-              if (target) onStart(target);
-            }}
-            onRetake={paper => {
-              const target = mocks.find(m => m.id === paper.id);
-              if (target) onStart(target);
-            }}
-            onReview={paper => {
-              const target = attempts.find(a => a.id === paper.attemptId);
-              if (target) onReview(target);
-            }}
-          />
-        )}
+        {list(papers, level)}
+
+        {sswVersions.map(version => (
+          <section key={version} className="space-y-3 pt-4">
+            <div>
+              <h2 className="font-display text-lg font-bold text-foreground">SSW skill test: {SSW_TESTS[version].name}</h2>
+              <p className="text-sm text-muted-foreground">
+                For your SSW field. In Japanese with furigana; pass mark {SSW_TESTS[version].pass} of {SSW_TESTS[version].max}.
+              </p>
+            </div>
+            {list(mocks.filter(m => m.examVersionId === version).map(toPaper), 'SSW')}
+          </section>
+        ))}
       </div>
     </div>
   );

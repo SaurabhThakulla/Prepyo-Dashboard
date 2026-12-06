@@ -40,7 +40,7 @@ import { pteReportHref } from '@/lib/pteMock/catalog';
 import { PTE_MOCK_ATTEMPT_IDS, SECTION_MOCK_TITLES } from '@/components/mocks/ScoreReportList';
 import { SCALE } from '@/components/practice/PracticeResultCard';
 import { matchesTypeKey, SYLLABUS, typeKey } from '@/lib/syllabus';
-import { examLabel, SkillType, ExamType, Evaluation, Mistake, MistakeAnalytics, MockAttempt, PracticeAttempt, isInstitutionStudent, isPremiumUser, isCdsSchemaExam } from '@/lib/types';
+import { examLabel, SkillType, ExamType, Evaluation, Mistake, MistakeAnalytics, MockAttempt, PracticeAttempt, isInstitutionStudent, isPremiumUser, isCdsSchemaExam, SSW_TESTS } from '@/lib/types';
 import { PteHistoryEntry } from '@/lib/pteMock/types';
 import { DEFAULT_PLANS, formatPlanName, formatPlanPrice, premiumPlanIdFor } from '@/lib/subscriptions';
 import AskInstitution from '@/components/common/AskInstitution';
@@ -720,7 +720,7 @@ function mockItem(id: string, title: string, href: string, skill: HistoryItem['s
 // IELTS (and other exams') mocks: a sectional mock has one skill score, the full mock all four.
 function mockAttemptItem(a: MockAttempt, title: string): HistoryItem {
   const skills = Object.keys(a.skillScores ?? {}) as SkillType[];
-  const max = SCALE[a.exam]?.max ?? 100;
+  const max = SSW_TESTS[a.examVersionId]?.max ?? SCALE[a.exam]?.max ?? 100;
   return mockItem(a.id, title, `/mocks?review=${a.id}`, skills.length === 1 ? skills[0] : 'full',
     a.exam === 'IELTS' ? a.userScore : Math.round(a.userScore), max, a.completedAt);
 }
