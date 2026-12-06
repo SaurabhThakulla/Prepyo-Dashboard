@@ -22,7 +22,6 @@ export default function JLPTLevelSwitch({ panel = false }: { panel?: boolean } =
     ...JLPT_LEVELS.map(level => ({ level, nat: false })),
     ...JLPT_LEVELS.map(level => ({ level, nat: true })),
     { level: 'JFT', nat: false },
-    { level: 'JTEST', nat: false },
   ];
 
   const choose = async (level: JLPTLevel, asNat: boolean) => {
@@ -46,14 +45,14 @@ export default function JLPTLevelSwitch({ panel = false }: { panel?: boolean } =
       className={
         panel
           ? 'inline-flex gap-1 rounded-xl bg-slate-950/25 p-1 ring-1 ring-white/10'
-          : 'grid grid-cols-6 gap-1 rounded-xl bg-white/15 p-1 backdrop-blur-sm sm:inline-flex'
+          : 'grid grid-cols-5 gap-1 rounded-xl bg-white/15 p-1 backdrop-blur-sm sm:inline-flex'
       }
     >
       {choices.map(({ level, nat: asNat }) => (
         <button
           key={levelLabel(level, asNat)}
           type="button"
-          aria-label={level === 'JTEST' ? 'J.TEST Practical Japanese' : level === 'JFT' ? 'JFT-Basic' : `${asNat ? 'NAT-TEST' : 'JLPT'} ${levelLabel(level, asNat)}`}
+          aria-label={level === 'JFT' ? 'JFT-Basic' : `${asNat ? 'NAT-TEST' : 'JLPT'} ${levelLabel(level, asNat)}`}
           aria-pressed={level === current && asNat === nat}
           disabled={saving}
           onClick={() => void choose(level, asNat)}

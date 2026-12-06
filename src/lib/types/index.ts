@@ -229,12 +229,12 @@ export type SSWField = 'caregiving' | 'food' | 'agriculture';
 /** The SSW (特定技能) fields Prepyo has a Learn unit and My Field practice for. */
 /** The exam as the learner names it: NAT-TEST for a JLPT learner who picked 5Q or 4Q. */
 export const examLabel = (exam: ExamType, user?: Pick<UserProfile, 'natTest' | 'jlptLevel'> | null) =>
-  exam !== 'JLPT' ? EXAM_LABELS[exam] : user?.jlptLevel === 'JTEST' ? 'J.TEST' : user?.jlptLevel === 'JFT' ? 'JFT-Basic' : user?.natTest ? 'NAT-TEST' : EXAM_LABELS[exam];
-/** The Japanese test a JLPT learner is preparing for: "JLPT N5", "NAT-TEST 4Q", "JFT-Basic" or "J.TEST". */
+  exam !== 'JLPT' ? EXAM_LABELS[exam] : user?.jlptLevel === 'JFT' ? 'JFT-Basic' : user?.natTest ? 'NAT-TEST' : EXAM_LABELS[exam];
+/** The Japanese test a JLPT learner is preparing for: "JLPT N5", "NAT-TEST 4Q" or "JFT-Basic". */
 export const japaneseTest = (user?: Pick<UserProfile, 'natTest' | 'jlptLevel'> | null) =>
-  user?.jlptLevel === 'JTEST' ? 'J.TEST' : user?.jlptLevel === 'JFT' ? 'JFT-Basic' : natTitle(`JLPT ${jlptLevelOf(user)}`, user?.natTest);
-/** What the learner calls a JLPT level: "N5", "5Q" for NAT-TEST, or "J.TEST". */
-export const levelLabel = (level: string, nat?: boolean) => (level === 'JTEST' ? 'J.TEST' : nat ? `${level.slice(1)}Q` : level);
+  user?.jlptLevel === 'JFT' ? 'JFT-Basic' : natTitle(`JLPT ${jlptLevelOf(user)}`, user?.natTest);
+/** What the learner calls a JLPT level: "N5", or "5Q" for NAT-TEST. */
+export const levelLabel = (level: string, nat?: boolean) => (nat ? `${level.slice(1)}Q` : level);
 /** "JLPT N5 Mock Test 1" as a NAT-TEST learner names it: "NAT-TEST 5Q Mock Test 1". */
 export const natTitle = (title: string, nat?: boolean) => (nat ? title.replace(/JLPT N([45])/g, 'NAT-TEST $1Q') : title);
 export const SSW_FIELDS: { id: SSWField; label: string }[] = [
@@ -245,13 +245,13 @@ export const SSW_FIELDS: { id: SSWField; label: string }[] = [
 /** The practice task of a learner's own field, shown once they have chosen one. */
 export const FIELD_TASK = 'My Field';
 
-/** JFT is JFT-Basic and JTEST is J.TEST Practical Japanese: a JLPT learner's other tests, on the same plan. */
-export type JLPTLevel = 'N5' | 'N4' | 'JFT' | 'JTEST';
-export const JLPT_LEVELS: JLPTLevel[] = ['N5', 'N4']; // the JLPT levels; JFT & JTEST are offered beside them
+/** JFT is JFT-Basic: a JLPT learner's other test, on the same plan, with its own questions. */
+export type JLPTLevel = 'N5' | 'N4' | 'JFT';
+export const JLPT_LEVELS: JLPTLevel[] = ['N5', 'N4']; // the JLPT levels; JFT is offered beside them
 
-/** The learner's JLPT level: N5 unless they chose N4, JFT or JTEST. */
+/** The learner's JLPT level: N5 unless they chose N4. */
 export function jlptLevelOf(user?: Pick<UserProfile, 'jlptLevel'> | null): JLPTLevel {
-  return user?.jlptLevel === 'N4' || user?.jlptLevel === 'JFT' || user?.jlptLevel === 'JTEST' ? user.jlptLevel : 'N5';
+  return user?.jlptLevel === 'N4' || user?.jlptLevel === 'JFT' ? user.jlptLevel : 'N5';
 }
 
 /**

@@ -527,26 +527,6 @@
               "name": "Finding Information",
               "level": "JFT",
               "simpleDescription": "Reading: find what you need in a notice, timetable or label"
-            },
-            {
-              "name": "Grammar & Vocabulary",
-              "level": "JTEST",
-              "simpleDescription": "J.TEST: choose the word, grammar or sentence order across levels F-G, D-E and A-C"
-            },
-            {
-              "name": "J.TEST Reading Comprehension",
-              "level": "JTEST",
-              "simpleDescription": "J.TEST: read emails, notices and essays and answer comprehension questions"
-            },
-            {
-              "name": "J.TEST Kanji",
-              "level": "JTEST",
-              "simpleDescription": "J.TEST: read kanji words and type hiragana readings"
-            },
-            {
-              "name": "Sentence Composition",
-              "level": "JTEST",
-              "simpleDescription": "J.TEST: complete sentences in blanks using given words and forms"
             }
           ]
         },
@@ -588,26 +568,6 @@
               "name": "Announcements & Instructions",
               "level": "JFT",
               "simpleDescription": "Listening: understand announcements and instructions"
-            },
-            {
-              "name": "Photo Description",
-              "level": "JTEST",
-              "simpleDescription": "J.TEST: look at the photo and choose the right statement"
-            },
-            {
-              "name": "Listening & Reading",
-              "level": "JTEST",
-              "simpleDescription": "J.TEST: inspect a diagram, schedule or chart while listening to the audio"
-            },
-            {
-              "name": "Listening Response",
-              "level": "JTEST",
-              "simpleDescription": "J.TEST: hear a short prompt and choose the natural reply"
-            },
-            {
-              "name": "Conversations & Talks",
-              "level": "JTEST",
-              "simpleDescription": "J.TEST: listen to dialogues and talks and answer detail questions"
             }
           ]
         }

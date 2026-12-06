@@ -31,7 +31,6 @@ export default function JlptMockCatalog({
   const passScore = level === 'N4' ? 90 : 80;
   // shortcut: JFT-Basic has practice but no mocks yet (JFT_PLAN.md step 5); its catalogue says so.
   const jft = level === 'JFT';
-  const jtest = level === 'JTEST';
 
   const papers: MockPaperItem[] = mocks.map((mock, index) => {
     const numMatch = /(\d+)$/.exec(mock.id);
@@ -70,14 +69,10 @@ export default function JlptMockCatalog({
             </span>
             <div className="space-y-1">
               <h1 className="font-display text-xl font-extrabold leading-tight sm:text-2xl">
-                {jtest ? 'J.TEST Mock Tests' : jft ? 'JFT-Basic Mock Tests' : natTitle(`JLPT ${level} Mock Tests`, user?.natTest)}
+                {jft ? 'JFT-Basic Mock Tests' : natTitle(`JLPT ${level} Mock Tests`, user?.natTest)}
               </h1>
               <p className="hidden text-sm text-white/85 sm:block">
-                {jtest
-                  ? 'Full-length J.TEST D-E (JLPT N3/N4) Official Level Sample: Reading & Writing (70m, 74q) and Listening (35m, 38q).'
-                  : jft
-                    ? '60 minutes, four sections, scored 10–250 with 200 for A2.'
-                    : <>Full-length timed {levelLabel(level, user?.natTest)} papers: Vocabulary, Grammar &amp; Reading (0–120) and Listening (0–60). Pass mark: {passScore} / 180.</>}
+                {jft ? '60 minutes, four sections, scored 10–250 with 200 for A2.' : <>Full-length timed {levelLabel(level, user?.natTest)} papers: Vocabulary, Grammar &amp; Reading (0–120) and Listening (0–60). Pass mark: {passScore} / 180.</>}
               </p>
             </div>
           </div>

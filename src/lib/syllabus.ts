@@ -78,8 +78,8 @@ export function syllabusFor(exam: ExamType, skill: SkillType, module: IELTSModul
   const topics = (examData?.skills as Record<string, { topics: Topic[] }> | undefined)?.[skill]?.topics ?? [];
   const parts = partsOf(exam, skill);
   if (parts.length > 0) return parts.map(part => part.name);
-  // A topic with no level is JLPT's, for N5 and N4; JFT-Basic and J.TEST have their own.
-  return topics.filter(topic => (!topic.module || topic.module === module) && (topic.level ? topic.level === level : level !== 'JFT' && level !== 'JTEST')).map(topic => topic.name);
+  // A topic with no level is JLPT's, for N5 and N4; JFT-Basic has only its own.
+  return topics.filter(topic => (!topic.module || topic.module === module) && (topic.level ? topic.level === level : level !== 'JFT')).map(topic => topic.name);
 }
 
 export const typeKey = (name?: string | null) =>
