@@ -13,13 +13,14 @@ export const LEVEL_STYLE: Record<Level, { chip: string; bar: string }> = {
 };
 
 /** Question tags that name a source, as the catalog codes them. */
-export const SOURCE_TAGS: Record<string, string> = { 'Original practice': 'original', 'Exam Memories': 'exam_memories' };
+export const SOURCE_TAGS: Record<string, string> = { 'Original practice': 'original', 'Exam Memories': 'exam_memories', 'Pearson official sample': 'pearson' };
 
 /** Where a paper's questions come from, in words. */
 export function paperSource(sources: string[] | undefined, exam: string): string {
   const names: Record<string, string> = {
     original: `Original Prepyo practice, written to the official ${exam.toUpperCase()} format`,
     exam_memories: 'PTE Tutorials exam memories (Nov 2022)',
+    pearson: "Pearson's official sample questions",
   };
   return (sources ?? []).map(s => names[s]).filter(Boolean).join(' · ');
 }

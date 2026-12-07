@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, Minus, Plus, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, dialogBand } from '@/components/ui/dialog';
 import { errorMessage } from '@/lib/api';
 import { uploadLogo } from './api';
 
@@ -92,8 +92,8 @@ export default function LogoAdjuster({
 
   return (
     <Dialog open={open} onOpenChange={next => !next && !saving && onClose()}>
-      <DialogContent className="max-w-sm">
-        <DialogHeader>
+      <DialogContent band className="max-w-sm">
+        <DialogHeader className={dialogBand}>
           <DialogTitle>Adjust logo</DialogTitle>
           <DialogDescription>Drag to move it, and zoom in or out until it fits the square.</DialogDescription>
         </DialogHeader>

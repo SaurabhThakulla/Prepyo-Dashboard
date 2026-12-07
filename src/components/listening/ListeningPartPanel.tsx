@@ -180,9 +180,9 @@ export default function ListeningPartPanel({ partNo, partId, listOpen, onBackToL
   };
 
   const backButton = onBackToList && (
-    <Button variant="outline" onClick={onBackToList} className={`${PILL} gap-2`}>
+    <Button variant="outline" onClick={onBackToList} aria-label="Back to questions" className={`${PILL} gap-2 max-sm:order-first`}>
       <ArrowLeft className="h-4 w-4" />
-      <span>Back to questions</span>
+      <span>Back<span className="hidden sm:inline"> to questions</span></span>
     </Button>
   );
 
@@ -398,7 +398,12 @@ export default function ListeningPartPanel({ partNo, partId, listOpen, onBackToL
       />
 
       {/* This recording's earlier tries, as under every practice item: each Submit is one sitting of its questions. */}
-      <MyScore questionIds={questions.map(question => question.id)} bySitting />
+      <MyScore
+        questionIds={questions.map(question => question.id)}
+        bySitting
+        groups={part.groups}
+        resultTitle={`Part ${part.partNo} · Questions ${part.firstNumber}–${part.lastNumber}`}
+      />
     </div>
   );
 }

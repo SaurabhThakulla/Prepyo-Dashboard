@@ -29,7 +29,7 @@ import { useApp } from '@/context/AppContext';
 import ReportIssueDialog from '@/components/support/ReportIssueDialog';
 import { signedOutPath } from '@/lib/signOutPath';
 import { accountLines } from '@/lib/account';
-import { EXAM_LABELS, isAdmin, isInstitutionStudent, isPremiumUser, UserProfile } from '@/lib/types';
+import { examLabel, isAdmin, isInstitutionStudent, isPremiumUser, UserProfile } from '@/lib/types';
 import AnimatedLogo from './AnimatedLogo';
 import BrandMark from '@/institution/BrandMark';
 import NotificationDrawer from './NotificationDrawer';
@@ -114,7 +114,7 @@ export default function TopNav() {
   const isItemActive = (item: SecondaryNavItem) => isNavItemActive(item, pathname, searchParams);
   const showUpgrade = !isAdmin(user) && !isPremiumUser(user) && !isInstitutionStudent(user);
 
-  const examLabel = activeExam === 'PTE' ? (pteVariant === 'core' ? 'PTE Core' : 'PTE Academic') : EXAM_LABELS[activeExam];
+  const examName = activeExam === 'PTE' ? (pteVariant === 'core' ? 'PTE Core' : 'PTE Academic') : examLabel(activeExam, user);
   const firstName = user?.name?.split(' ')[0] || 'Learner';
 
   const tabClass = (isCurrent: boolean, isOpen: boolean) =>
@@ -132,12 +132,12 @@ export default function TopNav() {
         <div data-stay aria-hidden className="fixed inset-0 z-30 hidden lg:block bg-slate-950/40 backdrop-blur-[2px] animate-in fade-in-0 duration-150" onClick={() => setOpenId(null)} />
       )}
 
-      <header className="sticky top-0 z-40 hidden lg:flex h-16 w-full min-w-0 items-center justify-between gap-3 xl:gap-6 px-4 sm:px-6 xl:px-8 text-white bg-gradient-to-r from-[#2a56cf] via-primary to-[#1a3a9c] dark:from-slate-950 dark:via-blue-950 dark:to-slate-950 shadow-[0_1px_0_rgba(255,255,255,0.08),0_10px_30px_-15px_rgba(15,23,42,0.6)] select-none">
+      <header className="sticky top-0 z-40 hidden lg:grid lg:grid-cols-[1fr_auto_1fr] h-16 w-full min-w-0 items-center gap-3 xl:gap-6 px-4 sm:px-6 xl:px-8 text-white bg-gradient-to-r from-[color:var(--brand-from,#2a56cf)] via-primary to-[color:var(--brand-to,#1a3a9c)] dark:from-slate-950 dark:via-blue-950 dark:to-slate-950 shadow-[0_1px_0_rgba(255,255,255,0.08),0_10px_30px_-15px_rgba(15,23,42,0.6)] select-none">
         {/* Brand, and the exam being studied */}
         <Link
           to={isAdmin(user) ? '/admin' : '/dashboard'}
           title={user?.institution ? `${user.institution.name} Home` : 'Home'}
-          className="group flex shrink-0 items-center gap-2.5 xl:gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-white max-w-[180px] xl:max-w-[260px] min-w-0"
+          className="group flex shrink-0 justify-self-start items-center gap-2.5 xl:gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-white max-w-[180px] xl:max-w-[260px] min-w-0"
         >
           {user?.institution ? (
             <BrandMark
@@ -155,11 +155,11 @@ export default function TopNav() {
             <span className="font-display text-base xl:text-lg font-bold tracking-tight truncate" title={user?.institution?.name || 'Prepyo'}>
               {user?.institution ? user.institution.name : 'Prepyo'}
             </span>
-            <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">{examLabel}</span>
+            <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">{examName}</span>
           </span>
         </Link>
 
-        <nav aria-label="Sections" className="flex min-w-0 items-center gap-3 xl:gap-5 shrink">
+        <nav aria-label="Sections" className="flex min-w-0 justify-self-center items-center gap-3 xl:gap-5 shrink">
           {sections.map(section => {
             const Icon = section.icon;
             const isOpen = openId === section.id;
@@ -194,26 +194,24 @@ export default function TopNav() {
           })}
         </nav>
 
-        <div className="flex shrink-0 items-center gap-2 xl:gap-3">
+        <div className="flex shrink-0 justify-self-end items-center gap-2 xl:gap-3">
           {activeTestSession?.isActive && (
-            <div
+            <span
               role="status"
+              aria-label={activeTestSession.title || 'Test in progress'}
               title={activeTestSession.title ? `Testing: ${activeTestSession.title}` : 'Test in Progress'}
-              className="flex shrink items-center gap-1.5 px-2.5 py-1 xl:px-3 xl:py-1.5 rounded-full bg-rose-500/20 ring-1 ring-inset ring-rose-300/40 text-rose-100 text-xs font-bold max-w-[130px] sm:max-w-[180px] xl:max-w-xs min-w-0"
+              className="relative mr-1 flex h-2.5 w-2.5 shrink-0"
             >
-              <span className="relative flex h-2 w-2 shrink-0">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
-              </span>
-              <span className="truncate min-w-0">{activeTestSession.title || 'In progress'}</span>
-            </div>
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500"></span>
+            </span>
           )}
 
           {showUpgrade && (
             <Link
               to="/subscription"
               title="Go Premium"
-              className="flex h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-300 to-amber-400 px-3 xl:px-3.5 text-xs font-bold text-amber-950 shadow-md shadow-black/20 transition hover:brightness-105"
+              className="flex h-9 items-center gap-1.5 rounded-full bg-amber-400 bg-gradient-to-r from-amber-300 to-amber-400 px-3 xl:px-3.5 text-xs font-bold text-amber-950 shadow-md shadow-black/20 transition hover:brightness-105"
             >
               <Crown className="h-4 w-4" />
               <span className="hidden xl:inline">Go Premium</span>
@@ -260,7 +258,7 @@ export default function TopNav() {
               className="w-72 overflow-hidden rounded-2xl border border-border bg-popover p-0 text-popover-foreground shadow-xl animate-in fade-in-50 zoom-in-95 duration-150"
             >
               <DropdownMenuLabel className="p-0 font-normal">
-                <div className="relative overflow-hidden bg-gradient-to-br from-[#2a56cf] via-primary to-[#132e7d] px-4 pb-4 pt-4 text-white dark:from-blue-900 dark:via-blue-950 dark:to-slate-950">
+                <div className="relative overflow-hidden bg-gradient-to-br from-[color:var(--brand-from,#2a56cf)] via-primary to-[color:var(--brand-to,#132e7d)] px-4 pb-4 pt-4 text-white dark:from-blue-900 dark:via-blue-950 dark:to-slate-950">
                   <span className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full bg-white/10" aria-hidden />
                   <span className="pointer-events-none absolute -bottom-12 right-10 h-20 w-20 rounded-full bg-white/5" aria-hidden />
                   <div className="relative flex items-center gap-3">
@@ -365,7 +363,7 @@ export default function TopNav() {
             <div
               id="top-nav-panel"
               data-stay
-              className="pointer-events-auto flex max-h-[calc(100dvh-6rem)] w-fit max-w-7xl flex-col overflow-hidden rounded-2xl text-white bg-gradient-to-b from-[#2a56cf] via-primary to-[#132e7d] dark:from-slate-900 dark:via-blue-950 dark:to-slate-950 ring-1 ring-white/15 shadow-2xl shadow-slate-950/40 animate-in fade-in-0 slide-in-from-top-2 duration-200"
+              className="pointer-events-auto flex max-h-[calc(100dvh-6rem)] w-fit max-w-7xl flex-col overflow-hidden rounded-2xl text-white bg-gradient-to-b from-[color:var(--brand-from,#2a56cf)] via-primary to-[color:var(--brand-to,#132e7d)] dark:from-slate-900 dark:via-blue-950 dark:to-slate-950 ring-1 ring-white/15 shadow-2xl shadow-slate-950/40 animate-in fade-in-0 slide-in-from-top-2 duration-200"
             >
               <div className="shrink-0 space-y-3.5 border-b border-white/10 px-5 py-4">
                 <div className="flex items-center gap-3">

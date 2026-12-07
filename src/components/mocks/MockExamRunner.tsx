@@ -1,15 +1,18 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Flag, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import ConfirmSubmit from '@/components/mocks/ConfirmSubmit';
 import MockHeader from '@/components/mocks/MockHeader';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardTitle, CardDescription } from '@/components/ui/card';
 import MockAnswerInput from '@/components/mocks/MockAnswerInput';
 import { MarkedText } from '@/components/practice/OptionContent';
 import PromptAudio from '@/components/practice/PromptAudio';
+import QuestionFigure from '@/components/practice/QuestionFigure';
 import InlineBlankPassage, { passageHasGaps } from '@/components/practice/InlineBlankPassage';
 import { AnswerSubmission, Mock, Question, isCdsSchemaExam } from '@/lib/types';
-import { isReadAloudTask, isRepeatSentenceTask, isWordHighlightTask, passageText } from '@/lib/listening';
+import { choicesAreSpoken, isReadAloudTask, isRepeatSentenceTask, isWordHighlightTask, passageText } from '@/lib/listening';
+import { TimedSection } from '@/lib/mockSections';
 
 interface MockExamRunnerProps {
   mock: Mock;
@@ -17,6 +20,8 @@ interface MockExamRunnerProps {
   currentIndex: number;
   currentQuestion: Question | null;
   secondsLeft: number;
+  /** The section on the clock, when each has its own. Only its questions are shown. */
+  section?: TimedSection | null;
   answers: Record<string, AnswerSubmission>;
   flaggedIds: string[];
   isSubmitting: boolean;
@@ -36,6 +41,7 @@ export default function MockExamRunner({
   currentIndex,
   currentQuestion,
   secondsLeft,
+  section,
   answers,
   flaggedIds,
   isSubmitting,
@@ -47,21 +53,42 @@ export default function MockExamRunner({
   onFinish,
   onExit,
 }: MockExamRunnerProps) {
-  const isLastQuestion = currentIndex >= questions.length - 1;
+  const first = section?.start ?? 0;
+  const shown = section ? questions.slice(section.start, section.end) : questions;
+  const isLastQuestion = currentIndex >= first + shown.length - 1;
+  // Ending a section is asked about first: it cannot be opened again.
+  const [confirming, setConfirming] = useState(false);
+  const endsSection = Boolean(section && !section.isLast);
+  const end = section ? () => setConfirming(true) : onFinish;
+  const endLabel = endsSection ? 'End Section' : 'Finish & Submit';
+  const currentSection = currentQuestion
+    ? mock.sections.find(s => s.questionIds.includes(currentQuestion.id))
+    : undefined;
+  const isJapanese = currentQuestion?.exam === 'JLPT';
 
   return (
     <div data-practice-workspace className="w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6 pb-10">
+      {section && (
+        <ConfirmSubmit
+          open={confirming}
+          onCancel={() => setConfirming(false)}
+          onConfirm={onFinish}
+          title={endsSection ? `End ${section.name}?` : undefined}
+          description={endsSection ? 'You cannot come back to this section. The next one starts right away.' : undefined}
+          confirmLabel={endsSection ? 'Yes, end it' : undefined}
+        />
+      )}
       {/* The test bar, kept in view at the top. */}
       <MockHeader
         className="-mx-4 -mt-6 sm:-mx-6 lg:-mx-8"
-        code={`${currentIndex + 1}`}
+        code={`${currentIndex - first + 1}`}
         title={mock.title}
-        subtitle={`${mock.exam.replace('_', '-')} • question ${currentIndex + 1} of ${questions.length}`}
+        subtitle={`${mock.exam.replace('_', '-')}${currentSection ? ` • ${currentSection.name}` : ''} • question ${currentIndex - first + 1} of ${shown.length}`}
         secondsLeft={secondsLeft}
-        answered={{ done: questions.filter(question => answers[question.id]).length, total: questions.length }}
+        answered={{ done: shown.filter(question => answers[question.id]).length, total: shown.length }}
         actions={
-          <Button onClick={onFinish} disabled={isSubmitting} className="h-9 rounded-full px-4 text-xs font-bold">
-            {isSubmitting ? 'Scoring…' : 'Finish & Submit'}
+          <Button onClick={end} disabled={isSubmitting} className="h-9 rounded-full px-4 text-xs font-bold">
+            {isSubmitting ? 'Scoring…' : endLabel}
           </Button>
         }
       />
@@ -94,9 +121,12 @@ export default function MockExamRunner({
 
             <div className="space-y-4">
               <h4 className="font-display font-bold text-base text-foreground">{currentQuestion.title}</h4>
-              <div className="p-4 rounded-xl bg-background border border-border text-xs sm:text-sm text-foreground leading-relaxed whitespace-pre-line">
-                {/* CDS underlines the word a vocabulary question asks about, as the paper does. */}
-                {isCdsSchemaExam(currentQuestion.exam) ? <MarkedText text={currentQuestion.prompt} /> : currentQuestion.prompt}
+              <div
+                lang={isJapanese ? 'ja' : undefined}
+                className="p-4 rounded-xl bg-background border border-border text-xs sm:text-sm text-foreground leading-relaxed whitespace-pre-line"
+              >
+                {/* CDS and JLPT underline the asked-about word, as the test paper does. */}
+                {isCdsSchemaExam(currentQuestion.exam) || isJapanese ? <MarkedText text={choicesAreSpoken(currentQuestion) ? currentQuestion.prompt.split('\n\n')[0] : currentQuestion.prompt} /> : currentQuestion.prompt}
               </div>
 
               {currentQuestion.contextPassage && !isWordHighlightTask(currentQuestion) && !isRepeatSentenceTask(currentQuestion) && (
@@ -108,12 +138,19 @@ export default function MockExamRunner({
                     onChange={blankResponses => onAnswer(currentQuestion, { blankResponses })}
                   />
                 ) : (
-                  <div className="p-4 rounded-xl bg-background border border-border text-xs text-foreground leading-relaxed max-h-56 overflow-y-auto">
-                    {isCdsSchemaExam(currentQuestion.exam)
+                  <div
+                    lang={isJapanese ? 'ja' : undefined}
+                    className="p-4 rounded-xl bg-background border border-border text-xs sm:text-sm text-foreground leading-relaxed max-h-56 overflow-y-auto"
+                  >
+                    {isCdsSchemaExam(currentQuestion.exam) || isJapanese
                       ? <span className="whitespace-pre-line"><MarkedText text={passageText(currentQuestion)} /></span>
                       : passageText(currentQuestion)}
                   </div>
                 )
+              )}
+
+              {currentQuestion.imageUrl && (
+                <QuestionFigure src={currentQuestion.imageUrl} alt={currentQuestion.title} />
               )}
 
               {!isReadAloudTask(currentQuestion) && <PromptAudio
@@ -122,7 +159,12 @@ export default function MockExamRunner({
                 audioUrl={currentQuestion.audioUrl}
                 audioTranscript={currentQuestion.audioTranscript}
                 scriptOnRequest={currentQuestion.scriptOnRequest}
-                singlePlay={currentQuestion.exam === 'IELTS'}
+                singlePlay={
+                  currentQuestion.exam === 'IELTS' ||
+                  ((currentQuestion.exam === 'EPS_TOPIK' || currentQuestion.exam === 'JLPT') && currentQuestion.skill === 'listening')
+                }
+                // The EPS-TOPIK test plays every item twice.
+                repeat={currentQuestion.exam === 'EPS_TOPIK' && currentQuestion.skill === 'listening' ? 2 : 1}
                 title={currentQuestion.title}
                 allowTranscript={false}
               />}
@@ -138,7 +180,7 @@ export default function MockExamRunner({
               <Button
                 variant="outline"
                 size="sm"
-                disabled={currentIndex === 0}
+                disabled={currentIndex === first}
                 onClick={onPrevious}
                 className="font-bold text-xs"
               >
@@ -146,10 +188,10 @@ export default function MockExamRunner({
               </Button>
               <Button
                 size="sm"
-                onClick={isLastQuestion ? onFinish : onNext}
+                onClick={isLastQuestion ? end : onNext}
                 className="font-bold text-xs"
               >
-                {isLastQuestion ? 'Finish & Submit' : 'Next Question ➔'}
+                {isLastQuestion ? endLabel : 'Next Question ➔'}
               </Button>
             </div>
           </Card>
@@ -157,7 +199,8 @@ export default function MockExamRunner({
           <Card className="lg:col-span-4 p-5 space-y-4">
             <CardTitle className="text-xs uppercase">Question palette</CardTitle>
             <div className="grid grid-cols-4 gap-2">
-              {questions.map((question, index) => {
+              {shown.map((question, position) => {
+                const index = first + position;
                 const isCurrent = currentIndex === index;
                 const isFlagged = flaggedIds.includes(question.id);
                 const isAnswered = Boolean(answers[question.id]);
@@ -178,7 +221,7 @@ export default function MockExamRunner({
                     onClick={() => onGoToIndex(index)}
                     className={`h-9 rounded-xl font-bold text-xs flex items-center justify-center border transition-all ${style}`}
                   >
-                    {index + 1}
+                    {position + 1}
                   </button>
                 );
               })}

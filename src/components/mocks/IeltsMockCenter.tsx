@@ -110,7 +110,7 @@ export default function IeltsMockCenter({ tabs }: IeltsMockCenterProps) {
             </Button>
             <p className="hidden sm:block text-[11px] text-white/75 text-center lg:text-right">
               {user?.subscription?.fullMocksFromPool
-                ? `Uses ${IELTS_FULL_MOCK_CREDITS} AI credits from your monthly pool.`
+                ? `Uses ${IELTS_FULL_MOCK_CREDITS} of your AI credits.`
                 : 'Uses one full mock test from your plan.'}{' '}
               Progress is saved between sections.
             </p>

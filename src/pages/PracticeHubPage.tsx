@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, BookOpenCheck, ChevronRight, History, Lock, LucideIcon, RotateCcw } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { useNavSections } from '@/components/layout/sidebar/useNavSections';
-import { SecondaryNavItem } from '@/components/layout/sidebar/navigation';
+import { SecondaryNavItem, withQuestionList } from '@/components/layout/sidebar/navigation';
 import { isAdmin } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -34,7 +34,7 @@ interface SkillGroup {
  * of `buildSections`, so the two never disagree.
  */
 export default function PracticeHubPage() {
-  const { user } = useApp();
+  const { user, activeExam } = useApp();
   const sections = useNavSections();
   const [searchParams, setSearchParams] = useSearchParams();
   const practice = sections.find(section => section.id === 'practice');
@@ -127,7 +127,7 @@ export default function PracticeHubPage() {
                 {selected.tasks.length} {selected.name.toLowerCase()} {selected.tasks.length === 1 ? 'task' : 'tasks'}
               </h3>
               {selected.href && (
-                <Link to={selected.href} className="flex items-center gap-0.5 text-xs font-semibold text-primary">
+                <Link to={activeExam === 'JLPT' || activeExam === 'EPS_TOPIK' ? `${selected.href}&drawer=open` : selected.href} className="flex items-center gap-0.5 text-xs font-semibold text-primary">
                   Browse all
                   <ChevronRight className="h-3.5 w-3.5" />
                 </Link>
@@ -168,7 +168,7 @@ export default function PracticeHubPage() {
               return (
                 <li key={task.href ?? task.label} className="flex">
                   <Link
-                    to={task.href ?? '#'}
+                    to={withQuestionList(task.href ?? '#')}
                     className="flex w-full items-center gap-3.5 rounded-2xl border border-border bg-card p-3.5 shadow-sm transition-all active:scale-[0.98] hover:border-primary/40 [-webkit-tap-highlight-color:transparent]"
                   >
                     <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl', tint.icon)}>

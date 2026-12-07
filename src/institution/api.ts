@@ -38,9 +38,25 @@ export const CREDIT_TIERS: { from: number; to: number | null; perCredit: Credits
 /** The price tier `count` credits bought at once fall in; undefined under MIN_CREDITS. */
 export const creditTier = (count: number) => [...CREDIT_TIERS].reverse().find(t => count >= t.from);
 
-/** The credits left in both groups, in a few words. */
-export const creditSummary = (credits?: Credits) =>
-  `${credits?.ieltsPte ?? 0} IELTS/PTE · ${credits?.epsJlpt ?? 0} EPS/JLPT`;
+// EPS-TOPIK and JLPT are a monthly subscription per consultancy, for all its students on
+// them (no credits). Keep in step with SubscriptionPriceNPR in institution.go.
+export const SUBSCRIPTION_PLANS = [
+  { months: 1, priceNpr: 2200 },
+  { months: 6, priceNpr: 12000 },
+];
+
+/** True while an EPS-TOPIK and JLPT subscription that ends at `until` runs. */
+export const subscriptionRunning = (until?: string | null) => !!until && new Date(until).getTime() > Date.now();
+
+const dayMonth = (iso: string) => new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** The EPS-TOPIK and JLPT subscription in a few words. */
+export const subscriptionSummary = (until?: string | null) =>
+  subscriptionRunning(until) ? `EPS/JLPT until ${dayMonth(until!)}` : until ? `EPS/JLPT ended ${dayMonth(until)}` : 'EPS/JLPT not subscribed';
+
+/** IELTS/PTE credits left and the EPS-TOPIK and JLPT subscription, in a few words. */
+export const creditSummary = (credits?: Credits, epsJlptUntil?: string | null) =>
+  `${credits?.ieltsPte ?? 0} IELTS/PTE · ${subscriptionSummary(epsJlptUntil)}`;
 
 /** What `count` credits for the group cost bought at once, in rupees; 0 under MIN_CREDITS. */
 export const creditsPrice = (group: CreditGroup, count: number) => {
@@ -49,13 +65,16 @@ export const creditsPrice = (group: CreditGroup, count: number) => {
 };
 
 export const STUDENT_ALLOWANCE =
-  '1,100 AI credits a month for marked answers, sectional mocks and full mocks, with no daily limit; reading and listening practice is free';
+  '1,100 AI credits every 30 days for marked answers, sectional mocks and full mocks, with no daily limit; reading and listening practice is free';
 
 export const AI_GRADINGS_PER_MONTH = 1100;
 
-/** When AI gradings next reset: the 1st of next month (UTC), as the server counts them. YYYY-MM-DD. */
-export const nextGradingReset = (now = new Date()) =>
-  new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toISOString().slice(0, 10);
+/** When a student's current AI gradings end: each credit's 30 days, counted back from accessUntil as the server does. YYYY-MM-DD. */
+export const gradingPeriodEnd = (accessUntil: string, now = Date.now()) => {
+  const period = ACCESS_DAYS * 86_400_000;
+  const until = new Date(accessUntil).getTime();
+  return new Date(until - Math.max(0, Math.ceil((until - now) / period) - 1) * period).toISOString().slice(0, 10);
+};
 
 export type ExamCode = 'IELTS' | 'PTE' | 'EPS_TOPIK' | 'JLPT' | 'CDS';
 
@@ -74,8 +93,10 @@ export interface InstitutionAccount {
     name: string;
     code: string;
     status: InstitutionStatus;
-    // Credits left to give students, per exam group.
+    // Credits left to give students, per exam group (EPS/JLPT is always 0: it is a subscription).
     credits: Credits;
+    // When the EPS-TOPIK and JLPT subscription ends (or ended); null if never bought.
+    epsJlptUntil?: string | null;
     // Students whose credit-paid access is running now.
     studentsWithAccess: number;
     // The exams Prepyo's plan includes: students can be given only these.
@@ -85,7 +106,7 @@ export interface InstitutionAccount {
   };
 }
 
-// What a student did in the chosen period; lastActiveAt is all time, aiGradingsThisMonth this month.
+// What a student did in the chosen period; lastActiveAt is all time, aiGradingsThisMonth the current credit's 30 days.
 export interface StudentUsage {
   practiceAttempts: number;
   mocksCompleted: number;
@@ -182,6 +203,8 @@ export interface StudentFee {
   totalNpr: number;
   discountNpr: number;
   paidNpr: number;
+  // What was paid on a day of the current calendar month.
+  paidThisMonthNpr?: number;
   balanceNpr: number; // negative when the student paid more than the fee
   dueOn: string | null;
   overdue: boolean;
@@ -202,6 +225,8 @@ export interface Payment {
   paidOn: string;
   method: PaymentMethod;
   note: string;
+  // When the student was last emailed this receipt; it can be sent again 12 hours later.
+  receiptEmailedAt: string | null;
 }
 
 export interface StudentActivity {
@@ -218,6 +243,11 @@ export interface StudentActivity {
     maxScore: number | null;
     accuracy: number | null;
     at: string;
+    questionId?: string;
+    isCorrect: boolean | null;
+    // The reading passage or listening part the question belongs to.
+    setId?: string;
+    setTitle?: string;
   }[];
 }
 
@@ -271,7 +301,15 @@ export interface CreditEntry {
   at: string;
 }
 
-export const fetchCreditLog = () => api.get<{ credits: CreditEntry[] }>('/institution/credits');
+export interface SubscriptionEntry {
+  months: number;
+  priceNpr: number;
+  startsAt: string;
+  endsAt: string;
+  at: string;
+}
+
+export const fetchCreditLog = () => api.get<{ credits: CreditEntry[]; subscriptions?: SubscriptionEntry[] }>('/institution/credits');
 
 export const fetchStudents = (days: number) => api.get<{ students: Student[] }>(`/institution/students?days=${days}`);
 
@@ -324,7 +362,7 @@ export const deletePayment = (id: string) => api.delete(`/institution/payments/$
 
 /** Emails the student the receipt PDF for one payment. emailed is false when they have no email on file or email is off. */
 export const emailReceipt = (paymentId: string, pdf: Blob) =>
-  api.upload<{ emailed: boolean; to?: string; reason?: 'no_email' | 'email_off' | 'daily_limit' }>(`/institution/payments/${paymentId}/receipt-email`, pdf);
+  api.upload<{ emailed: boolean; to?: string; reason?: 'no_email' | 'email_off' | 'daily_limit' | 'too_soon'; retryAt?: string }>(`/institution/payments/${paymentId}/receipt-email`, pdf);
 
 // Exams the institution can set one booking target for, applied to all their students.
 export type TargetExam = 'PTE' | 'IELTS';
@@ -357,12 +395,33 @@ export const setStudentEmail = (id: string, email: string) =>
 // ---------------------------------------------------------------- Institute Mocks
 
 export type InstituteMockKind = 'full' | 'speaking' | 'writing' | 'reading' | 'listening';
-export type InstituteMockExam = 'PTE' | 'IELTS';
+export type InstituteMockExam = 'PTE' | 'IELTS' | 'JLPT' | 'EPS_TOPIK';
 export type IELTSModule = 'academic' | 'general_training';
+/** An IELTS module or a JLPT level. */
+export type MockModule = IELTSModule | 'n5' | 'n4' | '5q' | '4q';
+/** "JLPT N5" or, as NAT-TEST names the same paper, "NAT-TEST 5Q". */
+export const japaneseTestName = (module?: string) => `${module?.endsWith('q') ? 'NAT-TEST' : 'JLPT'} ${module?.toUpperCase() ?? ''}`.trim();
+
+/** JLPT and EPS-TOPIK: one of Prepyo's numbered papers, marked by its answer key. */
+export const isSetPaper = (exam: InstituteMockExam) => exam === 'JLPT' || exam === 'EPS_TOPIK';
+export const mockExamName = (exam: InstituteMockExam) => (exam === 'EPS_TOPIK' ? 'EPS-TOPIK' : exam);
+
+export interface SetResult {
+  score: number;
+  max: number;
+  correct: number;
+  total: number;
+  sections: { skill: string; name: string; score: number; max: number; min?: number }[];
+  /** JLPT only: EPS-TOPIK has no fixed pass mark. */
+  passMark?: number;
+  passed?: boolean;
+}
 
 /** The tests an exam's Institute Mock can be: the full test or one section, in the test's order. */
 export const instituteMockKinds = (exam: InstituteMockExam): { id: InstituteMockKind; name: string }[] =>
-  exam === 'IELTS'
+  isSetPaper(exam)
+    ? [{ id: 'full', name: `Full ${mockExamName(exam)} test` }]
+    : exam === 'IELTS'
     ? [
         { id: 'full', name: 'Full IELTS test' },
         { id: 'listening', name: 'Listening section' },
@@ -384,7 +443,7 @@ export interface InstituteMockSummary {
   id: string;
   name: string;
   exam: InstituteMockExam;
-  module?: IELTSModule;
+  module?: MockModule;
   kind: InstituteMockKind;
   title: string;
   state: MockState;
@@ -586,7 +645,7 @@ export interface MockReview {
   mockId: string;
   mockName: string;
   exam: InstituteMockExam;
-  module?: IELTSModule;
+  module?: MockModule;
   kind: InstituteMockKind;
   studentName: string;
   username: string;
@@ -607,6 +666,9 @@ export interface MockReview {
   bands?: number[];
   ieltsAiResult?: IeltsResult | null;
   ieltsResult?: IeltsResult | null;
+  // JLPT and EPS-TOPIK only: the answer key's result, and the released one.
+  setResult?: SetResult | null;
+  setFinal?: SetResult | null;
 }
 
 export interface BandMark {
@@ -616,7 +678,7 @@ export interface BandMark {
 }
 
 export const fetchInstituteMocks = () => api.get<{ mocks: InstituteMockSummary[] }>('/institution/mocks');
-export const createInstituteMock = (form: { name: string; exam: InstituteMockExam; kind: InstituteMockKind; module?: IELTSModule }) =>
+export const createInstituteMock = (form: { name: string; exam: InstituteMockExam; kind: InstituteMockKind; module?: MockModule }) =>
   api.post<{ mock: InstituteMockDetail }>('/institution/mocks', form);
 export const fetchInstituteMock = (id: string) => api.get<{ mock: InstituteMockDetail }>(`/institution/mocks/${id}`);
 export const saveInstituteMock = (id: string, form: MockForm) => api.put<{ mock: InstituteMockDetail }>(`/institution/mocks/${id}`, form);

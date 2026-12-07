@@ -114,6 +114,24 @@ export function ResultSummary({ label, score, outOf, fraction, tone, verdict, me
   );
 }
 
+/** A submitted set's score (questions right of the set), the same live and when reopened from My Score. */
+export function SetResultSummary({ right, wrong, total }: { right: number; wrong: number; total: number }) {
+  const fraction = total ? right / total : 0;
+  return (
+    <ResultSummary
+      label="Your score"
+      score={right}
+      outOf={total}
+      fraction={fraction}
+      tone={toneFor(fraction)}
+      verdict={right === total ? 'All correct' : right > 0 ? 'Partly right' : 'Not quite'}
+      meta={[`${wrong} wrong`, `${total - right - wrong} skipped`]}
+      summary="Each answer is marked below."
+      notes={wrong > 0 ? ['Wrong answers are saved to your Mistake Bank.'] : []}
+    />
+  );
+}
+
 /** A titled block of the result. Every section uses the same heading. */
 /** The learner's own recorded answer, to hear their voice again under the score. */
 export function AnswerRecording({ src, label = 'Listen to your answer' }: { src: string; label?: string }) {

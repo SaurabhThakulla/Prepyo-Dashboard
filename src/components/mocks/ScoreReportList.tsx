@@ -1,9 +1,11 @@
+import { useApp } from '@/context/AppContext';
+import { natTitle } from '@/lib/types';
 import React from 'react';
 import { Play, FileText, Calendar, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
-import { Mock, MockAttempt, isCdsSchemaExam } from '@/lib/types';
+import { Mock, MockAttempt, MOCK_SCALES, isCdsSchemaExam } from '@/lib/types';
 
 /**
  * Titles for mock attempts whose mock is not in the catalogue: the IELTS
@@ -31,6 +33,16 @@ interface ScoreReportListProps {
   onBrowseCatalog: () => void;
 }
 
+/** Fallback title for a mock attempt when the current catalog does not list its ID (e.g. switched JLPT level). */
+function mockTitleFor(attempt: MockAttempt, mocks: Mock[]): string {
+  const fromCatalog = mocks.find(mock => mock.id === attempt.mockId)?.title;
+  if (fromCatalog) return fromCatalog;
+  if (SECTION_MOCK_TITLES[attempt.mockId]) return SECTION_MOCK_TITLES[attempt.mockId];
+  const jlpt = /^mock-jlpt-(n[45])-(?:r2-)?(\d+)$/.exec(attempt.mockId);
+  if (jlpt) return `JLPT ${jlpt[1].toUpperCase()} Mock Test ${Number(jlpt[2])}`;
+  return attempt.mockId;
+}
+
 /** Past attempts, newest first, each opening into a ScoreReport. */
 export default function ScoreReportList({
   attempts,
@@ -38,6 +50,7 @@ export default function ScoreReportList({
   onReview,
   onBrowseCatalog,
 }: ScoreReportListProps) {
+  const { user } = useApp();
   if (attempts.length === 0) {
     return (
       <Card className="text-center py-16 p-6 border-dashed border-border space-y-3">
@@ -67,7 +80,7 @@ export default function ScoreReportList({
             <div className="flex items-center gap-2">
               <Badge variant="indigo">{attempt.exam}</Badge>
               <span className="text-xs font-bold text-foreground">
-                {mocks.find(mock => mock.id === attempt.mockId)?.title ?? SECTION_MOCK_TITLES[attempt.mockId] ?? attempt.mockId}
+                {natTitle(mockTitleFor(attempt, mocks), user?.natTest)}
               </span>
             </div>
             <div className="text-xs text-muted-foreground flex items-center gap-3">
@@ -86,7 +99,13 @@ export default function ScoreReportList({
                 {attempt.exam === 'IELTS' ? 'Band' : isCdsSchemaExam(attempt.exam) ? 'Net marks' : 'Score'}
               </div>
               <div className="font-display text-2xl font-black text-foreground">
-                {attempt.exam === 'IELTS' ? attempt.userScore.toFixed(1) : isCdsSchemaExam(attempt.exam) ? attempt.userScore.toFixed(2) : Math.round(attempt.userScore)}
+                {attempt.exam === 'IELTS'
+                  ? attempt.userScore.toFixed(1)
+                  : isCdsSchemaExam(attempt.exam)
+                    ? attempt.userScore.toFixed(2)
+                    : attempt.exam === 'JLPT'
+                      ? `${Math.round(attempt.userScore)} / ${MOCK_SCALES[attempt.examVersionId]?.max ?? 180}`
+                      : Math.round(attempt.userScore)}
               </div>
             </div>
 

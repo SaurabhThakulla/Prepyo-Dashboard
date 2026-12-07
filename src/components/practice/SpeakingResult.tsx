@@ -26,6 +26,8 @@ export default function SpeakingResult({ evaluation, xpAwarded, recording, taskT
   // Answer Short Question is right or wrong: the answer shows green or red, not word by word.
   const shortAnswer = Boolean(taskType?.includes('answer-short-question')) && transcript !== '' && score !== null;
   const correct = shortAnswer && evaluation.criteria.some(c => c.maxScore > 0 && c.score >= c.maxScore);
+  // The expected word and how clearly it was said; the heard words are already shown above it.
+  const shortAnswerHint = shortAnswer ? (evaluation.criteria[0]?.feedback ?? '').replace(/^Heard: ".*?"\.\s*/, '') : '';
 
   return (
     <EvaluationCard
@@ -68,6 +70,11 @@ export default function SpeakingResult({ evaluation, xpAwarded, recording, taskT
               className={cn('text-[15px] font-semibold leading-8', correct ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400')}
             >
               {transcript} <span className="font-normal text-muted-foreground">· {correct ? 'Correct' : 'Wrong'}</span>
+              {!correct && shortAnswerHint && (
+                <span data-testid="short-answer-hint" className="block text-sm font-normal leading-relaxed text-foreground">
+                  {shortAnswerHint}
+                </span>
+              )}
             </p>
           ) : transcript ? (
             <MarkedAnswer text={transcript} fixes={evaluation.sentenceFeedback ?? []} rated={score !== null} />

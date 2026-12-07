@@ -38,11 +38,11 @@ import type { CdsTrack, NccWing } from '@/cds/cdsApi';
 
 const JLPT_SECTION_ICON: Record<JlptSection, LucideIcon> = { vocabulary: Languages, 'grammar-reading': BookOpen, listening: Headphones };
 import { hasMaterials, providersFor } from '@/data/materials';
-import { courseForExam, hasLearnCourse, LearnCourse, lessonCount } from '@/data/learnCourses';
-import { dueCount, EMPTY_PROGRESS, LearnProgress, learnedWords, lessonState } from '@/lib/learn/progress';
+import { courseForLearner, hasLearnCourse, LearnCourse, lessonCount } from '@/data/learnCourses';
+import { dueCount, EMPTY_PROGRESS, LearnProgress, learnedWords, lessonState, lockedReason, unitDoneCount } from '@/lib/learn/progress';
 import { SYLLABUS, syllabusFor, taskSummary, typeKey } from '@/lib/syllabus';
 import { typeIdsFor } from '@/lib/readingTypes';
-import { EXAM_LABELS, ExamType, ieltsModuleOf, isAdmin, SkillType, skillsFor, UserProfile } from '@/lib/types';
+import { EXAM_LABELS, examLabel, ExamType, FIELD_TASK, ieltsModuleOf, isAdmin, jlptLevelOf, SkillType, skillsFor, UserProfile } from '@/lib/types';
 import { PTE_MOCK_KINDS, pteMockHref } from '@/lib/pteMock/catalog';
 import { getPteTaskWeight, getPteTaskContributions, isPteTaskAvailable, getPteTaskLockedReason, PteExamVariant, PteSkillContribution } from '@/lib/pteExamConfig';
 
@@ -103,6 +103,10 @@ export interface PrimarySectionConfig {
   description: string;
   items: SecondaryNavItem[];
 }
+
+/** A practice task's link, opening on its question list rather than straight on a question. */
+export const withQuestionList = (href: string) =>
+  href.startsWith('/practice') && /type=|mock=/.test(href) && !href.includes('drawer=') ? `${href}&drawer=open` : href;
 
 export const READING_PRACTICE_HREF = '/practice?skill=reading';
 export const READING_MOCK_HREF = `${READING_PRACTICE_HREF}&mock=1`;
@@ -174,7 +178,7 @@ export function buildSections(
   nccWing: NccWing = 'army',
 ): PrimarySectionConfig[] {
   const isPTE = activeExam === 'PTE';
-  // EPS-TOPIK and JLPT have no sectional mocks yet; their full mocks are to come.
+  // EPS-TOPIK papers are only for Institute Mocks; JLPT has full-length mocks for each level.
   const isLanguageExam = activeExam === 'EPS_TOPIK' || activeExam === 'JLPT';
   // CDS is practised as whole papers, timed, through its own backend.
   const isCds = activeExam === 'CDS';
@@ -190,7 +194,7 @@ export function buildSections(
       icon: FilePenLine,
       title: isPTE
         ? (pteVariant === 'core' ? 'PTE Core Practice Studio' : 'PTE Academic Practice Studio')
-        : `${EXAM_LABELS[activeExam]} Practice Studio`,
+        : `${examLabel(activeExam, user)} Practice Studio`,
       description: 'Practise one task type at a time',
       // One heading per skill, one item per task type underneath — the exam's
       // own shape, straight from the syllabus, so PTE and IELTS each list their
@@ -221,7 +225,10 @@ export function buildSections(
         // Admins author both IELTS modules' tasks; a learner sees their own.
         const rawNames = isAdmin(user ?? null)
           ? SYLLABUS[activeExam][skill] ?? []
-          : syllabusFor(activeExam, skill, ieltsModuleOf(user));
+          : [
+              ...syllabusFor(activeExam, skill, ieltsModuleOf(user), jlptLevelOf(user)),
+              ...(skill === 'reading' && ((activeExam === 'EPS_TOPIK' && user?.epsField) || (activeExam === 'JLPT' && user?.sswField)) ? [FIELD_TASK] : []),
+            ];
         const isRepeatedEssay = (n: string) => /repeated\s*essay/i.test(n);
         // Writing and speaking answers are marked by AI; reading and listening are marked in code.
         // Summarize Spoken Text is the listening task written and rated by AI.
@@ -297,7 +304,7 @@ export function buildSections(
     },
     // The beginner courses start from the alphabet: Korean for EPS-TOPIK,
     // Japanese for JLPT. The other exams have none.
-    ...(hasLearnCourse(activeExam) ? [learnSection(learnProgress, courseForExam(activeExam))] : []),
+    ...(hasLearnCourse(activeExam) ? [learnSection(learnProgress, courseForLearner(activeExam, user))] : []),
     {
       id: 'mock',
       label: 'Mock',
@@ -313,6 +320,8 @@ export function buildSections(
           ? [{ href: '/mocks', label: 'NCC mock tests', icon: ClipboardCheck, sublabel: "'B' and 'C' certificate written papers" }]
           : isCds
           ? [{ href: '/mocks', label: 'CDS papers', icon: ClipboardCheck, sublabel: 'English, GK and Maths, timed' }]
+          : activeExam === 'JLPT'
+          ? [{ href: '/mocks', label: `${examLabel(activeExam, user)} mock tests`, icon: ClipboardCheck, sublabel: 'Timed full-length papers' }]
           : isLanguageExam ? [] : isPTE ? pteMockItems(pteVariant) : ieltsMockItems()),
         ...(isCds || isNcc ? [] : [{
           href: '/diagnostic',
@@ -498,7 +507,7 @@ function pteMockItems(variant: PteExamVariant = 'academic'): SecondaryNavItem[] 
  */
 function learnSection(progress: LearnProgress, course: LearnCourse): PrimarySectionConfig {
   const total = lessonCount(course);
-  const done = Object.keys(progress.completed).length;
+  const done = course.units.reduce((sum, unit) => sum + unitDoneCount(progress, unit), 0);
   return {
     id: 'learn',
     label: 'Learn',
@@ -520,12 +529,12 @@ function learnSection(progress: LearnProgress, course: LearnCourse): PrimarySect
       },
       ...course.units.flatMap(unit =>
         unit.lessons.map((lesson, i): SecondaryNavItem => {
-          const state = lessonState(progress, unit, i);
+          const state = lessonState(progress, unit, i, course.units);
           return {
             href: lessonHref(unit.id, lesson.id),
             label: lesson.title,
             icon: state === 'done' ? CheckCircle2 : state === 'locked' ? Lock : PlayCircle,
-            sublabel: state === 'locked' ? `Locked · finish “${unit.lessons[i - 1].title}” first` : lesson.summary,
+            sublabel: state === 'locked' ? `Locked · ${lockedReason(unit, i, course.units)}` : lesson.summary,
             badge: state === 'done' ? 'Done' : undefined,
             group: `Unit ${unit.number} · ${unit.title}`,
             groupHref: `/learn?unit=${unit.id}`,

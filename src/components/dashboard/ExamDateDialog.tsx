@@ -10,7 +10,7 @@ import {
   scoreLabel,
   toIsoDate,
 } from '@/components/onboarding/onboarding';
-import { EXAM_LABELS, ExamType } from '@/lib/types';
+import { examLabel, ExamType } from '@/lib/types';
 import { errorMessage } from '@/lib/api';
 import {
   Dialog,
@@ -174,7 +174,7 @@ export default function ExamDateDialog({ open, onOpenChange }: ExamDateDialogPro
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20">
               <CalendarIcon className="h-[18px] w-[18px]" />
             </span>
-            Your {EXAM_LABELS[activeExam]} exam
+            Your {examLabel(activeExam, user)} exam
           </DialogTitle>
           <DialogDescription className="text-sm text-muted-foreground">
             Your countdown and study plan follow this date.

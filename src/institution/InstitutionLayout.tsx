@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { Building2, ChevronLeft, ChevronRight, ClipboardCheck, CreditCard, Layers, Loader2, LogOut, LucideIcon, Menu, Settings, Users, Wallet } from 'lucide-react';
+import { Building2, ChevronLeft, ChevronRight, ClipboardCheck, CreditCard, Layers, Loader2, LogOut, LucideIcon, Menu, Moon, Settings, Sun, Users, Wallet } from 'lucide-react';
+import { useApp } from '@/context/AppContext';
 import { formatExamDate } from '@/lib/dates';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -144,7 +145,7 @@ function InstitutionSidebar({ account, signingOut, onSignOut }: { account: Insti
         <SidebarFooter className="gap-2 p-3 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-2">
           <div className="rounded-2xl border border-white/15 bg-white/10 p-3 text-xs group-data-[collapsible=icon]:hidden">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-white/60">Credits left</p>
-            <p className="mt-0.5 font-display text-sm font-bold">{creditSummary(institution.credits)}</p>
+            <p className="mt-0.5 font-display text-sm font-bold">{creditSummary(institution.credits, institution.epsJlptUntil)}</p>
             <p className="mt-0.5 text-white/70">{institution.studentsWithAccess ?? 0} students with access</p>
           </div>
           <SidebarMenu>
@@ -183,6 +184,7 @@ function InstitutionSidebar({ account, signingOut, onSignOut }: { account: Insti
 function TopBar({ account, title, signingOut, onSignOut }: { account: InstitutionAccount; title: string; signingOut: boolean; onSignOut: () => void }) {
   const { institution, admin } = account;
   const { toggleSidebar } = useSidebar();
+  const { theme, setTheme } = useApp();
   const expired = institution.status !== 'active';
 
   return (
@@ -223,12 +225,12 @@ function TopBar({ account, title, signingOut, onSignOut }: { account: Institutio
             </span>
             <span className={`whitespace-nowrap text-xs font-bold ${expired ? 'text-rose-600 dark:text-rose-400' : 'text-foreground'}`}>
               Credits
-              <span className="font-medium text-muted-foreground"> · {creditSummary(institution.credits)}</span>
+              <span className="font-medium text-muted-foreground"> · {creditSummary(institution.credits, institution.epsJlptUntil)}</span>
             </span>
           </div>
         )}
 
-        <DropdownMenu>
+        <DropdownMenu modal={false}>
           <DropdownMenuTrigger aria-label="Account menu" className="mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full outline-none active:bg-muted md:mr-0 md:h-9 md:w-9">
             <Avatar className="h-8 w-8 ring-2 ring-primary/15 md:h-9 md:w-9">
               <AvatarFallback className="bg-primary/10 text-xs font-bold text-primary">{initialsOf(admin.name)}</AvatarFallback>
@@ -247,6 +249,24 @@ function TopBar({ account, title, signingOut, onSignOut }: { account: Institutio
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
+            <DropdownMenuItem
+              role="menuitemcheckbox"
+              aria-checked={theme === 'dark'}
+              // The menu stays open so the switch is seen to flip.
+              onSelect={event => {
+                event.preventDefault();
+                setTheme(theme === 'dark' ? 'light' : 'dark');
+              }}
+              className="gap-3 rounded-xl px-2.5 py-2 text-[13px] font-semibold"
+            >
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                {theme === 'dark' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+              </span>
+              <span className="flex-1">Dark mode</span>
+              <span aria-hidden className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${theme === 'dark' ? 'bg-primary' : 'bg-muted-foreground/30'}`}>
+                <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${theme === 'dark' ? 'left-[18px]' : 'left-0.5'}`} />
+              </span>
+            </DropdownMenuItem>
             <DropdownMenuItem onSelect={onSignOut} disabled={signingOut} className="gap-3 rounded-xl px-2.5 py-2 text-[13px] font-semibold">
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400">
                 <LogOut className="h-4 w-4" />

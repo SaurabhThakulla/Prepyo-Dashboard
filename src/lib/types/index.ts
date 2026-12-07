@@ -176,6 +176,12 @@ export interface UserProfile {
   targetModule?: IELTSModule;
   /** The JLPT level practised, N5 or N4. Absent on servers that predate it, which means N5. */
   jlptLevel?: JLPTLevel;
+  /** The field of work an EPS-TOPIK learner is going for; empty until chosen. */
+  epsField?: EPSField | '';
+  /** The SSW field a JLPT learner is going for; empty until chosen. */
+  sswField?: SSWField | '';
+  /** A JLPT learner who calls their level NAT-TEST 5Q or 4Q: a label only, the tests are the same. */
+  natTest?: boolean;
   targetScore: number | null;
   examDate?: string;
   nepalRegion: string;
@@ -209,12 +215,61 @@ export interface UserProfile {
 
 export type IELTSModule = 'academic' | 'general_training';
 
-export type JLPTLevel = 'N5' | 'N4';
-export const JLPT_LEVELS: JLPTLevel[] = ['N5', 'N4'];
+export type EPSField = 'manufacturing' | 'agriculture' | 'fishery' | 'construction' | 'service';
+/** EPS fields of work. The test is the same for all of them; My Field practice is not. */
+export const EPS_FIELDS: { id: EPSField; label: string }[] = [
+  { id: 'manufacturing', label: 'Manufacturing' },
+  { id: 'agriculture', label: 'Farming & livestock' },
+  { id: 'fishery', label: 'Fishing' },
+  { id: 'construction', label: 'Construction' },
+  { id: 'service', label: 'Service' },
+];
+
+export type SSWField = 'caregiving' | 'food' | 'agriculture';
+/** The SSW (特定技能) fields Prepyo has a Learn unit and My Field practice for. */
+/** The exam as the learner names it: NAT-TEST for a JLPT learner who picked 5Q or 4Q. */
+export const examLabel = (exam: ExamType, user?: Pick<UserProfile, 'natTest' | 'jlptLevel'> | null) =>
+  exam !== 'JLPT' ? EXAM_LABELS[exam] : user?.jlptLevel === 'JFT' ? 'JFT-Basic' : user?.natTest ? 'NAT-TEST' : EXAM_LABELS[exam];
+/** The Japanese test a JLPT learner is preparing for: "JLPT N5", "NAT-TEST 4Q" or "JFT-Basic". */
+export const japaneseTest = (user?: Pick<UserProfile, 'natTest' | 'jlptLevel'> | null) =>
+  user?.jlptLevel === 'JFT' ? 'JFT-Basic' : natTitle(`JLPT ${jlptLevelOf(user)}`, user?.natTest);
+/** What the learner calls a JLPT level: "N5", or "5Q" for NAT-TEST. */
+export const levelLabel = (level: string, nat?: boolean) => (nat ? `${level.slice(1)}Q` : level);
+/** "JLPT N5 Mock Test 1" as a NAT-TEST learner names it: "NAT-TEST 5Q Mock Test 1". */
+export const natTitle = (title: string, nat?: boolean) => (nat ? title.replace(/JLPT N([45])/g, 'NAT-TEST $1Q') : title);
+export const SSW_FIELDS: { id: SSWField; label: string }[] = [
+  { id: 'caregiving', label: 'Caregiving' },
+  { id: 'food', label: 'Food service' },
+  { id: 'agriculture', label: 'Agriculture' },
+];
+/**
+ * The SSW skill tests with mock tests, by exam version (ssw-<field>-…): a JLPT
+ * learner sees those of their SSW field. Pass marks are the test's own (60%,
+ * 130 of 200); the agriculture test publishes none, so 65% is a practice mark.
+ */
+export const SSW_TESTS: Record<string, { name: string; max: number; pass: number }> = {
+  'ssw-caregiving-skill-2026-01': { name: 'Caregiving Skills · 介護技能評価試験', max: 100, pass: 60 },
+  'ssw-caregiving-japanese-2026-01': { name: 'Caregiving Japanese · 介護特定技能評価試験（日本語）', max: 100, pass: 60 },
+  'ssw-food-skill-2026-01': { name: 'Food Service · 外食業特定技能1号評価試験', max: 200, pass: 130 },
+  'ssw-agriculture-crop-2026-01': { name: 'Agriculture: Crops · 農業技能測定試験 耕種農業全般', max: 100, pass: 65 },
+  'ssw-agriculture-livestock-2026-01': { name: 'Agriculture: Livestock · 農業技能測定試験 畜産農業全般', max: 100, pass: 65 },
+};
+/** Mock tests scored on their own scale with one pass mark: the SSW tests, and JFT-Basic
+ *  (10-250, A2 from 200; the 10 is the scale's floor). */
+export const MOCK_SCALES: Record<string, { name: string; max: number; pass: number }> = {
+  ...SSW_TESTS,
+  'jft-basic-2026-01': { name: 'JFT-Basic', max: 250, pass: 200 },
+};
+/** The practice task of a learner's own field, shown once they have chosen one. */
+export const FIELD_TASK = 'My Field';
+
+/** JFT is JFT-Basic: a JLPT learner's other test, on the same plan, with its own questions. */
+export type JLPTLevel = 'N5' | 'N4' | 'JFT';
+export const JLPT_LEVELS: JLPTLevel[] = ['N5', 'N4']; // the JLPT levels; JFT is offered beside them
 
 /** The learner's JLPT level: N5 unless they chose N4. */
 export function jlptLevelOf(user?: Pick<UserProfile, 'jlptLevel'> | null): JLPTLevel {
-  return user?.jlptLevel === 'N4' ? 'N4' : 'N5';
+  return user?.jlptLevel === 'N4' || user?.jlptLevel === 'JFT' ? user.jlptLevel : 'N5';
 }
 
 /**
@@ -313,6 +368,10 @@ export interface Question {
   translationAudioUrl?: string;
   /** An English version exists; premium learners can open it with Help. */
   hasTranslation?: boolean;
+  /** Short one-line English preview of a reading item for the question list. */
+  englishPreview?: string;
+  /** Broad 1-2 word topic label (e.g. "Health", "Travel") for set summaries. */
+  contextTopic?: string;
   imageUrl?: string;
   /** What the picture is on a chart task: bar, line, pie, table, process, map, mixed or diagram. */
   imageKind?: string;
@@ -528,6 +587,9 @@ export interface PracticeAttempt {
   userResponse?: string;
   timeSpentSeconds: number;
   createdAt: string;
+  /** The reading passage or listening part it belongs to (the history list only). */
+  setId?: string;
+  setTitle?: string;
 }
 
 export interface MockAttempt {
@@ -637,6 +699,8 @@ export interface Evaluation {
   strengths: string[];
   weaknesses: string[];
   sentenceFeedback: SentenceFeedback[];
+  /** Optional better phrasings, only for an IELTS answer above band 7. Not errors: never underlined. */
+  suggestions?: SentenceFeedback[];
   modelRewrite?: string;
   transcript?: string;
   /** What the learner wrote, on writing tasks rated since answers were kept. */

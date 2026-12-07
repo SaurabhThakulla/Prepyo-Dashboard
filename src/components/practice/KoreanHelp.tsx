@@ -17,8 +17,14 @@ interface KoreanHelpProps {
   institution?: boolean;
   /** The English already in the review after answering; opens the panel. */
   initial?: Translation;
+  /** Preloaded translation used immediately when the learner clicks Help, without auto-opening. */
+  prefetched?: Translation;
   /** The language the question is in: Korean (EPS-TOPIK) or Japanese (JLPT). */
   language?: 'Korean' | 'Japanese';
+  /** Original passage with `__word__` underline markers, so the matching English word can be underlined. */
+  passage?: string;
+  /** Correct option gloss when already reviewed, to disambiguate the underlined English word. */
+  answer?: string;
 }
 
 /**
@@ -27,16 +33,18 @@ interface KoreanHelpProps {
  * how to unlock it. The server decides too: the English is only served to
  * premium accounts.
  */
-export default function KoreanHelp({ questionId, premium, institution = false, initial, language = 'Korean' }: KoreanHelpProps) {
+export default function KoreanHelp({ questionId, premium, institution = false, initial, prefetched, language = 'Korean', passage, answer }: KoreanHelpProps) {
   const [state, setState] = useState<'closed' | 'loading' | 'open' | 'upgrade' | 'error'>(initial ? 'open' : 'closed');
-  const [translation, setTranslation] = useState<Translation | undefined>(initial);
+  const [translation, setTranslation] = useState<Translation | undefined>(initial ?? prefetched);
 
   const open = async () => {
     if (!premium) {
       setState('upgrade');
       return;
     }
-    if (translation) {
+    const ready = translation ?? prefetched;
+    if (ready) {
+      setTranslation(ready);
       setState('open');
       return;
     }
@@ -51,7 +59,14 @@ export default function KoreanHelp({ questionId, premium, institution = false, i
   };
 
   if (state === 'open' && translation) {
-    return <EnglishVersion text={translation.text} audioUrl={translation.audioUrl || undefined} />;
+    return (
+      <EnglishVersion
+        text={translation.text}
+        audioUrl={translation.audioUrl || undefined}
+        passage={passage}
+        answer={answer}
+      />
+    );
   }
 
   return (

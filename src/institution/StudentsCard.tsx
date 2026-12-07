@@ -10,6 +10,8 @@ import {
   Clock,
   LineChart,
   Mail,
+  MessageCircle,
+  Sparkles,
   Trophy,
   UserCog,
   Check,
@@ -23,17 +25,17 @@ import {
   Search,
   Target,
   Trash2,
-  UserCheck,
   UserPlus,
   Users,
   Wallet,
   X,
   Zap,
+  CalendarClock,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, dialogBand } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -53,11 +55,11 @@ import {
   activateStudent,
   CREDIT_GROUPS,
   creditGroupOf,
-  creditSummary,
   fetchStudents,
+  subscriptionRunning,
   fetchTargets,
   InstitutionAccount,
-  nextGradingReset,
+  gradingPeriodEnd,
   PAYMENT_METHODS,
   PaymentMethod,
   Readiness,
@@ -81,7 +83,7 @@ import { FormError } from './FormField';
 import { EXAM_TONE, FilterTabs, Kpi, TONES, useConfirm } from './ui';
 import StudentActivityPanel from './StudentActivity';
 import StudentProgressPanel, { scoreOutOf } from './StudentProgress';
-import { rupees, today } from './FeesSection';
+import { emailPaymentReceipt, rupees, today } from './FeesSection';
 
 interface Props {
   account: InstitutionAccount;
@@ -96,6 +98,8 @@ interface Credentials {
   password: string;
   // Set when the student was added but their fee or payment could not be saved.
   warning?: string;
+  // What happened to the receipt of the payment entered with the student.
+  receipt?: string;
   // The email already had a Prepyo account, which joined instead of a new one.
   movedIn?: boolean;
 }
@@ -114,6 +118,13 @@ const shortDate = (value: string | null) =>
 
 /** A student's credit: until when it runs, or the button that activates them with one. */
 function AccessCell({ student, actions }: { student: Student; actions: StudentActions }) {
+  if (accessEnded(student) && bySubscription(student)) {
+    return (
+      <span className="text-xs font-medium text-rose-600 dark:text-rose-400" title="Renew your EPS-TOPIK and JLPT subscription to give them access again">
+        Subscription ended
+      </span>
+    );
+  }
   if (!accessEnded(student)) {
     return (
       <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400" title="AI marking, full mocks and the tutor">
@@ -146,6 +157,9 @@ function ago(value: string | null, now: number): string {
   if (days < 60) return `${Math.floor(days / 7)}w ago`;
   return shortDate(value);
 }
+
+// EPS-TOPIK and JLPT students are covered by the consultancy's subscription, not activated with credits.
+const bySubscription = (student: Student) => creditGroupOf(student.exam) === 'epsJlpt';
 
 const creditGroupLabel = (exam: string) => CREDIT_GROUPS.find(g => g.key === creditGroupOf(exam))?.label ?? '';
 
@@ -246,7 +260,7 @@ export default function StudentsPage({ account, exams }: Props) {
       await change();
       await load();
     } catch (err) {
-      toast.error("That didn't work", errorMessage(err));
+      toast.error(errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -261,7 +275,9 @@ export default function StudentsPage({ account, exams }: Props) {
       const ok = await confirm({
         title: `Switch ${student.name} to ${examLabel(next)}?`,
         description:
-          creditGroupOf(next) !== creditGroupOf(student.exam) && !accessEnded(student)
+          creditGroupOf(next) === 'epsJlpt'
+            ? 'Their practice moves to the new exam, and the target score they set for themselves is cleared. Your EPS-TOPIK and JLPT subscription covers them while it runs.'
+            : creditGroupOf(next) !== creditGroupOf(student.exam) && !accessEnded(student)
             ? `Their practice moves to the new exam, and the target score they set for themselves is cleared. This uses 1 ${creditGroupLabel(next)} credit and gives ${ACCESS_DAYS} days from today.`
             : 'Their practice moves to the new exam, and the target score they set for themselves is cleared.',
         confirmLabel: 'Switch exam',
@@ -331,7 +347,7 @@ export default function StudentsPage({ account, exams }: Props) {
     setMoving(null);
     setSelected(new Set());
     if (failed > 0) {
-      toast.error('Some students were not moved', `${who(failed)} could not be moved. Please try again.`);
+      toast.error(`${who(failed)} could not be moved, try again`);
     } else if (toMove.length === 0) {
       toast.success('Nothing to move', 'These students are already in that batch.');
     } else {
@@ -375,16 +391,26 @@ export default function StudentsPage({ account, exams }: Props) {
   const openStudent = everyone.find(s => s.id === openId) ?? null;
   const seatsUsed = everyone.length;
   const withAccess = everyone.filter(s => !accessEnded(s)).length;
-  const creditsLeft = (credits.ieltsPte ?? 0) + (credits.epsJlpt ?? 0);
+  const creditsLeft = credits.ieltsPte ?? 0;
   const period = `${PERIOD_DAYS} days`;
   const idleCount = inBatch.filter(s => isIdle(s, now)).length;
   const batchFees = fees ? inBatch.map(s => fees.get(s.id)).filter((f): f is StudentFee => !!f) : [];
   const toCollect = batchFees.reduce((n, f) => n + Math.max(0, f.balanceNpr), 0);
+  const collectedThisMonth = batchFees.reduce((n, f) => n + (f.paidThisMonthNpr ?? 0), 0);
+  // IELTS/PTE are on credits, EPS-TOPIK and JLPT on the monthly subscription; each card only if the plan has its exams.
+  const showCredits = exams.some(e => creditGroupOf(e) === 'ieltsPte') || creditsLeft > 0;
+  const showSubscription = exams.some(e => creditGroupOf(e) === 'epsJlpt') || !!institution.epsJlptUntil;
+  // Name only the exams this consultancy teaches.
+  const groupLabel = (pairs: [string, string][], all: string) => pairs.filter(([e]) => exams.includes(e as ExamCode)).map(([, n]) => n).join(' & ') || all;
+  const creditsLabel = `${groupLabel([['IELTS', 'IELTS'], ['PTE', 'PTE']], 'IELTS / PTE')} credits`;
+  const subscriptionLabel = groupLabel([['JLPT', 'Japanese'], ['EPS_TOPIK', 'Korean']], 'Japanese & Korean');
+  const subscribed = subscriptionRunning(institution.epsJlptUntil);
+  const creditStudents = everyone.filter(s => !bySubscription(s) && !accessEnded(s)).length;
+  const subscriptionStudents = everyone.filter(bySubscription).length;
   const overdue = batchFees.filter(f => f.overdue).length;
   const batchName = (id: string | null) => batches.find(b => b.id === id)?.name ?? '';
 
   const activeCount = inBatch.filter(s => !s.disabled && activeInPeriod(s)).length;
-  const activeShare = inBatch.length ? Math.round((activeCount / inBatch.length) * 100) : 0;
   const statusText = STATUS_TEXT[institution.status] ?? STATUS_TEXT.none;
   const shownBatch = filterKnown && batchFilter && batchFilter !== 'none' ? batches.find(b => b.id === batchFilter) : null;
   const targetExams = TARGET_EXAMS.filter(exam => exams.includes(exam));
@@ -408,7 +434,7 @@ export default function StudentsPage({ account, exams }: Props) {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className={`grid grid-cols-2 gap-3 ${showCredits && showSubscription ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
         <Kpi
           icon={Users}
           tone="blue"
@@ -419,40 +445,39 @@ export default function StudentsPage({ account, exams }: Props) {
           action="Add"
           onClick={() => setAdding(true)}
         />
-        <Kpi
-          icon={Coins}
-          tone={creditsLeft === 0 ? 'rose' : 'violet'}
-          label="Credits"
-          value={`${creditsLeft} left`}
-          note={`${withAccess} in use · ${creditSummary(credits)} left`}
-          progress={withAccess + creditsLeft ? (withAccess / (withAccess + creditsLeft)) * 100 : 0}
-          action="Buy"
-          to={sectionPath(institution.code, 'subscription')}
-        />
-        <Kpi
-          icon={UserCheck}
-          tone="green"
-          label={`Active · ${period}`}
-          value={students ? activeCount : '…'}
-          note={`${activeShare}% of ${shownBatch ? 'this batch' : 'your students'}`}
-          progress={activeShare}
-        />
-        <Kpi
-          icon={AlertTriangle}
-          tone="amber"
-          label="Need attention"
-          value={students ? idleCount : '…'}
-          note={`No practice in ${IDLE_DAYS}+ days`}
-          action={idleCount > 0 ? (status === 'idle' ? 'Show all' : 'Show') : undefined}
-          onClick={idleCount > 0 ? () => setStatus(status === 'idle' ? 'all' : 'idle') : undefined}
-          pressed={status === 'idle'}
-        />
+        {showCredits && (
+          <Kpi
+            icon={Coins}
+            tone={creditsLeft === 0 ? 'rose' : 'violet'}
+            label={creditsLabel}
+            value={`${creditsLeft} left`}
+            note={`${creditStudents} using a credit now`}
+            progress={creditStudents + creditsLeft ? (creditStudents / (creditStudents + creditsLeft)) * 100 : 0}
+            action="Buy"
+            to={sectionPath(institution.code, 'subscription')}
+          />
+        )}
+        {showSubscription && (
+          <Kpi
+            icon={CalendarClock}
+            tone={subscribed ? 'green' : 'rose'}
+            label={subscriptionLabel}
+            value={subscribed ? 'Active' : institution.epsJlptUntil ? 'Ended' : 'Not active'}
+            note={
+              institution.epsJlptUntil
+                ? `${subscribed ? 'Renew by' : 'Ended'} ${shortDate(institution.epsJlptUntil)} · ${subscriptionStudents} students`
+                : `${subscriptionStudents} students · monthly subscription`
+            }
+            action={subscribed ? 'Renew' : 'Subscribe'}
+            to={sectionPath(institution.code, 'subscription')}
+          />
+        )}
         <Kpi
           icon={Wallet}
-          tone={overdue > 0 ? 'rose' : 'violet'}
-          label="Fees to collect"
-          value={fees ? rupees(toCollect) : '—'}
-          note={overdue > 0 ? `${overdue} past the due date` : 'Nothing overdue'}
+          tone="violet"
+          label="Fees this month"
+          value={fees ? rupees(collectedThisMonth) : '—'}
+          note={fees ? `Collected · ${rupees(toCollect)} still to collect` : 'Collected this month'}
           action="Open"
           to={sectionPath(institution.code, 'fees')}
         />
@@ -696,6 +721,7 @@ export default function StudentsPage({ account, exams }: Props) {
       <Dialog open={adding} onOpenChange={open => !open && setAdding(false)}>
         {adding && (
           <AddStudentDialog
+            account={account}
             exams={exams}
             batches={batches}
             initialBatch={batchFilter === 'none' || !filterKnown ? '' : batchFilter}
@@ -790,17 +816,6 @@ const isReady = (student: Student) => readinessOf(student).status === 'ready';
 
 // Exams with a full mock test; readiness is decided from those.
 const HAS_FULL_MOCK: ExamCode[] = ['PTE', 'IELTS'];
-
-/** The readiness in a few words, for the student's details; readinessReason has the whole sentence. */
-function readinessShort(student: Student): string {
-  const { target, fullMocks } = readinessOf(student);
-  if (!HAS_FULL_MOCK.includes(student.exam)) return `No full mock for ${examLabel(student.exam)} yet`;
-  if (target === null) return 'No target set yet';
-  const goal = `Target ${scoreOutOf(student.exam, target)}`;
-  if (isReady(student)) return `${goal} · reached in the last 2 full mocks`;
-  if (fullMocks.length < 2) return `${goal} · ${fullMocks.length} of 2 full mocks done`;
-  return `${goal} · not reached yet`;
-}
 
 /** Why the student is or is not ready to book, in one line. */
 function readinessReason(student: Student): string {
@@ -897,9 +912,11 @@ function RowMenu({ student, actions, onOpen, canMove }: { student: Student; acti
         <DropdownMenuItem onSelect={() => void actions.reset(student)}>
           <KeyRound className="mr-2 h-3.5 w-3.5" /> New password
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => actions.activate(student)}>
-          <Zap className="mr-2 h-3.5 w-3.5" /> {activateLabel(student)}
-        </DropdownMenuItem>
+        {!bySubscription(student) && (
+          <DropdownMenuItem onSelect={() => actions.activate(student)}>
+            <Zap className="mr-2 h-3.5 w-3.5" /> {activateLabel(student)}
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem onSelect={() => actions.toggleDisabled(student)}>
           {student.disabled ? <RotateCcw className="mr-2 h-3.5 w-3.5" /> : <Ban className="mr-2 h-3.5 w-3.5" />}
           {student.disabled ? 'Turn on' : 'Turn off'}
@@ -940,26 +957,26 @@ function StudentSheet({
       <SheetPrimitive.Portal>
         <SheetPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[1px] data-[state=open]:animate-in data-[state=open]:fade-in-0" />
         {student && (
-          <SheetPrimitive.Content className="fixed left-1/2 top-1/2 z-50 flex max-h-[88dvh] min-h-[min(30rem,88dvh)] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xl data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95">
+          <SheetPrimitive.Content className="fixed left-1/2 top-1/2 z-50 flex max-h-[88dvh] min-h-[min(30rem,88dvh)] w-[calc(100%-2rem)] max-w-4xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xl data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95">
             {/* A soft band in the brand colour behind the student's name. */}
-            <div className="relative bg-gradient-to-br from-primary/15 via-primary/5 to-transparent px-5 pb-4 pt-5">
+            <div className="relative bg-primary px-5 pb-4 pt-5 text-primary-foreground">
               <div className="flex items-start gap-4">
                 <span
                   aria-hidden
-                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary font-display text-xl font-semibold text-primary-foreground shadow-md shadow-primary/25"
+                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/15 font-display text-xl font-semibold text-primary-foreground ring-1 ring-white/25"
                 >
                   {initialsOf(student.name) || '?'}
                 </span>
                 <div className="min-w-0 flex-1 pt-0.5">
-                  <SheetPrimitive.Title className="break-words font-display text-xl font-semibold leading-tight text-foreground">{student.name}</SheetPrimitive.Title>
-                  <SheetPrimitive.Description className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+                  <SheetPrimitive.Title className="break-words font-display text-xl font-semibold leading-tight text-primary-foreground">{student.name}</SheetPrimitive.Title>
+                  <SheetPrimitive.Description className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-primary-foreground/80">
                     {student.email && (
-                      <a href={`mailto:${student.email}`} className="truncate hover:text-foreground hover:underline">
+                      <a href={`mailto:${student.email}`} className="truncate hover:text-primary-foreground hover:underline">
                         {student.email}
                       </a>
                     )}
                   </SheetPrimitive.Description>
-                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs">
+                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs [&>*:not(:last-child)]:bg-card">
                     <ExamPill exam={student.exam} />
                     <ReadinessBadge student={student} />
                     {student.batchId && (
@@ -972,12 +989,12 @@ function StudentSheet({
                         Turned off
                       </Badge>
                     )}
-                    <span className={`text-xs ${accessEnded(student) ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground'}`}>
-                      {accessEnded(student) ? 'Not activated: no AI marking' : `Activated until ${shortDate(student.accessUntil ?? null)}`}
+                    <span className={`text-xs ${accessEnded(student) ? 'font-medium text-primary-foreground' : 'text-primary-foreground/80'}`}>
+                      {accessEnded(student) ? (bySubscription(student) ? 'Subscription ended: no AI marking' : 'Not activated: no AI marking') : `Activated until ${shortDate(student.accessUntil ?? null)}`}
                     </span>
                   </div>
                 </div>
-                <SheetPrimitive.Close className="rounded-full bg-card/70 p-1.5 text-muted-foreground shadow-sm hover:bg-card hover:text-foreground">
+                <SheetPrimitive.Close className="rounded-full border border-white/30 bg-white/15 p-1.5 text-primary-foreground hover:bg-white/25">
                   <X className="h-4 w-4" />
                   <span className="sr-only">Close</span>
                 </SheetPrimitive.Close>
@@ -1002,13 +1019,8 @@ function StudentSheet({
               ))}
             </div>
 
-            <p className="flex items-center gap-1.5 px-5 pt-3 text-xs text-muted-foreground" title={readinessReason(student)}>
-              <Target className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">{readinessShort(student)}</span>
-            </p>
-
-            <Tabs defaultValue="progress" className="mt-3 flex min-h-0 flex-1 flex-col">
-              <TabsList className="mx-5 h-auto justify-start gap-5 rounded-none border-x-0 border-b border-t-0 border-border bg-transparent p-0 shadow-none">
+            <Tabs defaultValue="progress" className="mt-4 flex min-h-0 flex-1 flex-col">
+              <TabsList className="grid h-auto w-full shrink-0 grid-cols-4 gap-1 rounded-none border-x-0 border-y border-border bg-muted p-1 shadow-none">
                 {(
                   [
                     ['progress', 'Progress', LineChart],
@@ -1020,27 +1032,19 @@ function StudentSheet({
                   <TabsTrigger
                     key={tab}
                     value={tab}
-                    className="-mb-px gap-1.5 rounded-none border-b-2 border-transparent bg-transparent px-0 pb-2 pt-0 text-sm font-medium text-muted-foreground shadow-none data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none"
+                    className="h-11 gap-2 rounded-none border border-transparent px-2 text-sm font-medium text-muted-foreground shadow-none hover:text-foreground data-[state=active]:border-border data-[state=active]:bg-background data-[state=active]:font-semibold data-[state=active]:text-primary data-[state=active]:shadow-sm"
                   >
-                    <Icon className="h-3.5 w-3.5" />
+                    <Icon className="h-4 w-4" />
                     {label}
                   </TabsTrigger>
                 ))}
               </TabsList>
               <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6 pt-4 text-sm">
-                <TabsContent value="progress" className="mt-0">
+                <TabsContent forceMount value="progress" className="mt-0 data-[state=inactive]:hidden">
                   <StudentProgressPanel id={student.id} />
                 </TabsContent>
-                <TabsContent value="activity" className="mt-0 space-y-3">
-                  <div className="grid grid-cols-2 gap-2">
-                    <MiniStat label={`Full mocks · ${period}`} value={student.usage.mocksCompleted} />
-                    <MiniStat label={`AI evaluations · ${period}`} value={student.usage.aiEvaluations} />
-                    <MiniStat label={`Tutor messages · ${period}`} value={student.usage.tutorMessages} />
-                    <MiniStat
-                      label={`AI gradings this month · reset ${formatExamDate(nextGradingReset())}`}
-                      value={`${Math.round(student.usage.aiGradingsThisMonth * 10) / 10} / ${AI_GRADINGS_PER_MONTH}`}
-                    />
-                  </div>
+                <TabsContent forceMount value="activity" className="mt-0 data-[state=inactive]:hidden space-y-6">
+                  <UsageSummary student={student} period={period} />
                   <StudentActivityPanel id={student.id} days={days} period={period} />
                 </TabsContent>
                 <TabsContent value="fees" className="mt-0 space-y-3">
@@ -1082,9 +1086,11 @@ function StudentSheet({
                     <Button type="button" variant="outline" size="sm" disabled={actions.busy} onClick={() => void actions.reset(student)} className="rounded-xl text-xs font-medium">
                       <KeyRound className="mr-1.5 h-3.5 w-3.5" /> New password
                     </Button>
-                    <Button type="button" size="sm" disabled={actions.busy} onClick={() => actions.activate(student)} className="rounded-xl text-xs font-medium">
-                      <Zap className="mr-1.5 h-3.5 w-3.5" /> {activateLabel(student)}
-                    </Button>
+                    {!bySubscription(student) && (
+                      <Button type="button" size="sm" disabled={actions.busy} onClick={() => actions.activate(student)} className="rounded-xl text-xs font-medium">
+                        <Zap className="mr-1.5 h-3.5 w-3.5" /> {activateLabel(student)}
+                      </Button>
+                    )}
                     <Button type="button" variant="outline" size="sm" disabled={actions.busy} onClick={() => actions.toggleDisabled(student)} className="rounded-xl text-xs font-medium">
                       {student.disabled ? <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> : <Ban className="mr-1.5 h-3.5 w-3.5" />}
                       {student.disabled ? 'Turn on' : 'Turn off'}
@@ -1202,8 +1208,8 @@ function ResetPasswordDialog({ student, onDone }: { student: Student; onDone: (p
   };
 
   return (
-    <DialogContent className="gap-5 sm:max-w-md">
-      <DialogHeader className="space-y-1 text-left">
+    <DialogContent band className="gap-5 sm:max-w-md">
+      <DialogHeader className={`${dialogBand} space-y-1 text-left`}>
         <DialogTitle className="font-sans text-lg font-semibold">New password for {student.name}</DialogTitle>
         <DialogDescription>
           Their current password stops working straight away. Type one, or leave it empty to generate one they must change at their next sign-in.
@@ -1225,11 +1231,13 @@ function ResetPasswordDialog({ student, onDone }: { student: Student; onDone: (p
 }
 
 function AddStudentDialog({
+  account,
   exams,
   batches,
   initialBatch,
   onAdded,
 }: {
+  account: InstitutionAccount;
   exams: ExamCode[];
   batches: Batch[];
   initialBatch: string;
@@ -1244,7 +1252,6 @@ function AddStudentDialog({
   const [batch, setBatch] = useState(initialBatch);
   const [total, setTotal] = useState('');
   const [discount, setDiscount] = useState('');
-  const [dueOn, setDueOn] = useState('');
   const [paid, setPaid] = useState('');
   const [method, setMethod] = useState<PaymentMethod>('cash');
   const [busy, setBusy] = useState(false);
@@ -1253,6 +1260,13 @@ function AddStudentDialog({
   const totalNpr = amountOf(total);
   const discountNpr = amountOf(discount);
   const paidNpr = amountOf(paid);
+  // Shown as they type, and blocks Add: what is wrong with the amounts.
+  const amountProblem =
+    discountNpr > totalNpr
+      ? 'The discount cannot be more than the fee.'
+      : totalNpr > 0 && paidNpr > totalNpr - discountNpr
+        ? 'Paid now cannot be more than the fee after discount.'
+        : null;
 
   const add = async (event: FormEvent) => {
     event.preventDefault();
@@ -1268,11 +1282,11 @@ function AddStudentDialog({
       setError('Enter amounts in whole rupees, like 25000.');
       return;
     }
-    if (discountNpr > totalNpr) {
-      setError('The discount cannot be more than the fee.');
+    if (amountProblem) {
+      setError(amountProblem);
       return;
     }
-    if ((discountNpr > 0 || dueOn) && totalNpr === 0) {
+    if (discountNpr > 0 && totalNpr === 0) {
       setError('Enter the course fee first.');
       return;
     }
@@ -1290,31 +1304,36 @@ function AddStudentDialog({
     }
     // The student exists now, so a fee or payment that fails is reported, not undone.
     let warning: string | undefined;
+    let paymentId: string | undefined;
     try {
-      if (totalNpr > 0) await setStudentFee(created.student.id, { totalNpr, discountNpr, dueOn });
-      if (paidNpr > 0) await addPayment(created.student.id, { amountNpr: paidNpr, paidOn: today(), method, note: '' });
+      if (totalNpr > 0) await setStudentFee(created.student.id, { totalNpr, discountNpr, dueOn: '' });
+      if (paidNpr > 0) paymentId = (await addPayment(created.student.id, { amountNpr: paidNpr, paidOn: today(), method, note: '' })).payment.id;
     } catch (err) {
       warning = `The fee was not saved (${errorMessage(err)}). Set it on the Fees page.`;
     }
+    const batchName = batches.find(b => b.id === batch)?.name ?? '';
+    const receipt = paymentId ? await emailPaymentReceipt(account, created.student.id, paymentId, batchName) : undefined;
     onAdded({
       name: created.student.name,
       email: created.student.email ?? '',
       password: created.password,
       warning,
+      receipt,
       movedIn: created.student.movedIn,
     });
   };
 
   return (
-    <DialogContent className="gap-5 sm:max-w-2xl">
-      <DialogHeader className="space-y-1 text-left">
+    <DialogContent band className="max-h-[92vh] gap-5 overflow-y-auto sm:max-w-4xl">
+      <DialogHeader className={`${dialogBand} space-y-1 text-left`}>
         <DialogTitle className="font-sans text-lg font-semibold">Add a student</DialogTitle>
         <DialogDescription>
           They sign in with their email and password. Leave the password empty to generate one: they must change it at first sign-in.
         </DialogDescription>
       </DialogHeader>
       <form onSubmit={add} className="space-y-5">
-        <section className="space-y-3">
+        <div className="grid gap-6 lg:grid-cols-2">
+          <section className="space-y-3">
           <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Student</h3>
           <div className="space-y-1.5">
             <label htmlFor="new-student-name" className={FIELD_LABEL}>
@@ -1367,7 +1386,7 @@ function AddStudentDialog({
           </div>
         </section>
 
-        <section className="space-y-3 border-t border-border pt-5">
+        <section className="space-y-3 border-t border-border pt-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
           <div className="flex items-baseline justify-between gap-2">
             <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Fee</h3>
             <span className="text-xs text-muted-foreground">Optional · you can set it later</span>
@@ -1394,28 +1413,26 @@ function AddStudentDialog({
                 ))}
               </select>
             </div>
-            <div className="space-y-1.5">
-              <label htmlFor="new-student-due" className={FIELD_LABEL}>
-                Due date
-              </label>
-              <Input id="new-student-due" type="date" value={dueOn} onChange={event => setDueOn(event.target.value)} disabled={busy} className="h-10 w-full text-sm" />
+          </div>
+          <div className={`rounded-xl border px-4 py-3 text-sm ${amountProblem ? 'border-rose-500/40 bg-rose-500/5' : 'border-border bg-muted/50'}`}>
+            <div className="flex justify-between gap-2 text-muted-foreground">
+              <span>Fee after discount</span>
+              <span className="tabular-nums">{totalNpr > 0 && !Number.isNaN(discountNpr) ? rupees(totalNpr - discountNpr) : '—'}</span>
             </div>
-            <div className="flex flex-col justify-end">
-              <div className="rounded-md bg-muted/60 px-3 py-2 text-xs">
-                <div className="flex justify-between gap-2 text-muted-foreground">
-                  <span>Fee after discount</span>
-                  <span className="tabular-nums">{totalNpr > 0 && !Number.isNaN(discountNpr) ? rupees(Math.max(0, totalNpr - discountNpr)) : '—'}</span>
-                </div>
-                <div className="mt-1 flex justify-between gap-2 font-medium text-foreground">
-                  <span>Left to pay</span>
-                  <span className="tabular-nums">
-                    {totalNpr > 0 && !Number.isNaN(discountNpr) && !Number.isNaN(paidNpr) ? rupees(Math.max(0, totalNpr - discountNpr - paidNpr)) : '—'}
-                  </span>
-                </div>
-              </div>
+            <div className="mt-1 flex justify-between gap-2 text-muted-foreground">
+              <span>Paid now</span>
+              <span className="tabular-nums">{paidNpr > 0 ? rupees(paidNpr) : '—'}</span>
             </div>
+            <div className="mt-2 flex justify-between gap-2 border-t border-border pt-2 font-semibold text-foreground">
+              <span>Left to pay</span>
+              <span className={`tabular-nums ${amountProblem ? 'text-rose-600 dark:text-rose-400' : ''}`}>
+                {totalNpr > 0 && !Number.isNaN(discountNpr) && !Number.isNaN(paidNpr) ? rupees(totalNpr - discountNpr - paidNpr) : '—'}
+              </span>
+            </div>
+            {amountProblem && <p className="mt-2 text-xs font-medium text-rose-600 dark:text-rose-400">{amountProblem}</p>}
           </div>
         </section>
+        </div>
 
         <FormError message={error} />
         <div className="flex justify-end gap-2 border-t border-border pt-4">
@@ -1424,7 +1441,7 @@ function AddStudentDialog({
               Cancel
             </Button>
           </DialogClose>
-          <Button type="submit" className="h-10" disabled={busy}>
+          <Button type="submit" className="h-10" disabled={busy || !!amountProblem}>
             {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <UserPlus className="mr-1.5 h-4 w-4" />}
             Add student
           </Button>
@@ -1508,8 +1525,8 @@ function TargetsDialog({ exams, onSaved }: { exams: TargetExam[]; onSaved: () =>
   };
 
   return (
-    <DialogContent className="gap-5 sm:max-w-sm">
-      <DialogHeader className="space-y-1 text-left">
+    <DialogContent band className="gap-5 sm:max-w-sm">
+      <DialogHeader className={`${dialogBand} space-y-1 text-left`}>
         <DialogTitle className="font-sans text-base font-semibold">Booking targets</DialogTitle>
         <DialogDescription className="text-sm">Ready to book when the last 2 full mocks reach this score.</DialogDescription>
       </DialogHeader>
@@ -1564,14 +1581,14 @@ function TargetsDialog({ exams, onSaved }: { exams: TargetExam[]; onSaved: () =>
 
 function CredentialsDialog({ credentials, loginAddress }: { credentials: Credentials; loginAddress: string }) {
   return (
-    <DialogContent className="sm:max-w-md">
-      <DialogHeader className="text-left">
+    <DialogContent band className="sm:max-w-md">
+      <DialogHeader className={`${dialogBand} text-left`}>
         <DialogTitle>Sign-in details for {credentials.name}</DialogTitle>
         <DialogDescription>The password is shown this once, so copy it now.</DialogDescription>
       </DialogHeader>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-4 text-sm">
+      <dl className="grid gap-1 rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-4 text-sm [&_dd:not(:last-child)]:mb-2 [&_dt]:text-xs">
         <dt className="text-muted-foreground">Sign-in page</dt>
-        <dd className="break-all font-mono text-xs font-semibold text-foreground">
+        <dd className="break-words font-semibold text-foreground">
           <a href={loginAddress} target="_blank" rel="noreferrer" className="hover:underline">
             {loginAddress}
           </a>
@@ -1592,6 +1609,7 @@ function CredentialsDialog({ credentials, loginAddress }: { credentials: Credent
           {credentials.warning}
         </p>
       )}
+      {credentials.receipt && <p className="text-sm text-muted-foreground">{credentials.receipt}</p>}
       <CopyButton text={`Sign-in page: ${loginAddress}\nEmail: ${credentials.email}\nPassword: ${credentials.password}`} label="Copy details" />
     </DialogContent>
   );
@@ -1621,8 +1639,8 @@ function EmailDialog({ student, onSaved }: { student: Student; onSaved: () => vo
   };
 
   return (
-    <DialogContent className="gap-5 sm:max-w-sm">
-      <DialogHeader className="space-y-1 text-left">
+    <DialogContent band className="gap-5 sm:max-w-sm">
+      <DialogHeader className={`${dialogBand} space-y-1 text-left`}>
         <DialogTitle className="font-sans text-lg font-semibold">{student.email ? 'Edit email' : 'Add email'}</DialogTitle>
         <DialogDescription>{student.name} signs in with this email and their password.</DialogDescription>
       </DialogHeader>
@@ -1646,6 +1664,48 @@ function EmailDialog({ student, onSaved }: { student: Student; onSaved: () => vo
         </Button>
       </form>
     </DialogContent>
+  );
+}
+
+/** What the student used in the period, in plain words, and how much of their AI marking is left. */
+function UsageSummary({ student, period }: { student: Student; period: string }) {
+  const used = Math.round(student.usage.aiGradingsThisMonth * 10) / 10;
+  const share = Math.min(100, (used / AI_GRADINGS_PER_MONTH) * 100);
+  const counts = [
+    { icon: Trophy, value: student.usage.mocksCompleted, label: 'Mock tests finished', tone: TONES.violet },
+    { icon: Sparkles, value: student.usage.aiEvaluations, label: 'Speaking & writing answers marked by AI', tone: TONES.blue },
+    { icon: MessageCircle, value: student.usage.tutorMessages, label: 'Questions asked to the AI tutor', tone: TONES.green },
+  ];
+  return (
+    <div className="overflow-hidden rounded-xl border border-border bg-background">
+      <p className="border-b border-border px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">In the last {period}</p>
+      <div className="grid divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        {counts.map(c => (
+          <div key={c.label} className="flex items-center gap-3 px-4 py-3">
+            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${c.tone.icon}`}>
+              <c.icon className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="font-display text-xl font-semibold leading-none tabular-nums text-foreground">{c.value}</p>
+              <p className="mt-1 text-xs leading-snug text-muted-foreground">{c.label}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="border-t border-border px-4 py-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+          <p className="font-medium text-foreground">AI marking allowance</p>
+          <p className="text-xs text-muted-foreground">
+            <span className="font-semibold tabular-nums text-foreground">{used.toLocaleString('en-US')}</span> of{' '}
+            {AI_GRADINGS_PER_MONTH.toLocaleString('en-US')} used
+            {student.accessUntil ? ` · resets ${formatExamDate(gradingPeriodEnd(student.accessUntil))}` : ' · not activated'}
+          </p>
+        </div>
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
+          <div className={`h-full rounded-full ${share >= 90 ? 'bg-rose-500' : share >= 70 ? 'bg-amber-500' : 'bg-emerald-500'}`} style={{ width: `${share}%` }} />
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -1746,8 +1806,8 @@ function MoveBatchDialog({
   const [batch, setBatch] = useState(students.every(s => (s.batchId ?? '') === first) ? first : '');
   const single = students.length === 1 ? students[0] : null;
   return (
-    <DialogContent className="max-w-md">
-      <DialogHeader>
+    <DialogContent band className="max-w-md">
+      <DialogHeader className={dialogBand}>
         <DialogTitle>{single ? `Move ${single.name}` : `Move ${students.length} students`}</DialogTitle>
         <DialogDescription>
           Choose the batch to move {single ? 'them' : 'these students'} to. Their practice, progress and fees stay as they are.
@@ -1798,23 +1858,37 @@ function BatchSelect({
   withNone?: boolean;
   size?: 'sm' | 'md';
 }) {
-  const height = size === 'md' ? 'h-10 w-full text-sm' : 'h-9 max-w-[12rem] text-xs';
+  const height = size === 'md' ? 'h-10 w-full text-sm' : 'h-9 w-48 text-xs';
+  const choices = [
+    { id: '', name: allLabel, detail: '' },
+    ...(withNone ? [{ id: 'none', name: 'No batch', detail: 'Students in no batch' }] : []),
+    ...batches.map(b => ({ id: b.id, name: b.name, detail: `${examLabel(b.exam)} · ${b.students} ${b.students === 1 ? 'student' : 'students'}` })),
+  ];
+  const current = choices.find(c => c.id === value) ?? choices[0];
   return (
-    <select
-      aria-label={label}
-      value={value}
-      disabled={disabled}
-      onChange={event => onChange(event.target.value)}
-      className={`rounded-xl border border-input bg-background px-2.5 font-semibold text-foreground disabled:opacity-50 ${height}`}
-    >
-      <option value="">{allLabel}</option>
-      {withNone && <option value="none">No batch</option>}
-      {batches.map(batch => (
-        <option key={batch.id} value={batch.id}>
-          {batch.name}
-        </option>
-      ))}
-    </select>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild disabled={disabled}>
+        <button
+          type="button"
+          aria-label={label}
+          className={`inline-flex items-center justify-between gap-2 rounded-xl border border-input bg-background px-3 font-semibold text-foreground shadow-2xs transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:opacity-50 data-[state=open]:border-primary ${height}`}
+        >
+          <span className="truncate">{current.name}</span>
+          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="max-h-80 w-72 overflow-y-auto">
+        {choices.map(choice => (
+          <DropdownMenuItem key={choice.id} onSelect={() => choice.id !== value && onChange(choice.id)} className="items-start">
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium text-foreground">{choice.name}</span>
+              {choice.detail && <span className="block text-[11px] leading-snug text-muted-foreground">{choice.detail}</span>}
+            </span>
+            {choice.id === value && <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

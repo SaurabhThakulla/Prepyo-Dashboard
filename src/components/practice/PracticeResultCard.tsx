@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import type { PracticeResult } from '@/lib/hooks/usePracticeSession';
 import type { Evaluation, PracticeAttempt, Question } from '@/lib/types';
-import EvaluationCard from './EvaluationCard';
+import EvaluationCard, { CorrectedSentence } from './EvaluationCard';
 import { ReorderReview } from '@/components/listening/ListeningPartResult';
 import { READING_TYPES } from '@/lib/readingTypes';
 import { choiceGlosses, englishLines, underlineEnglish } from '@/lib/choices';
@@ -19,7 +19,7 @@ import { CONFIDENCE_LABEL, SCALE, MarkedAnswer, onExamScale, AnswerRecording, Ma
  * reading and listening return a right/wrong attempt, writing and speaking
  * return a rubric from the AI evaluator. `bare` drops the card, for the pop-up.
  */
-export default function PracticeResultCard({ result, bare = false, answerText, blankAnswers, taskType, recordingUrl }: {
+export default function PracticeResultCard({ result, bare = false, answerText, blankAnswers, taskType, recordingUrl, coach = true }: {
   result: PracticeResult;
   bare?: boolean;
   /** A spoken answer marked without a rating (a mock's Read Aloud, say): the learner's own recording. */
@@ -29,9 +29,11 @@ export default function PracticeResultCard({ result, bare = false, answerText, b
   taskType?: string;
   /** What was typed or picked in each blank, by blank id. */
   blankAnswers?: Record<string, string>;
+  /** False hides the AI coach, for someone other than the learner. */
+  coach?: boolean;
 }) {
   const body = result.attempt ? (
-    <DeterministicResult attempt={result.attempt} review={result.review} xpAwarded={result.xpAwarded} blankAnswers={blankAnswers} recordingUrl={recordingUrl} />
+    <DeterministicResult attempt={result.attempt} review={result.review} xpAwarded={result.xpAwarded} blankAnswers={blankAnswers} recordingUrl={recordingUrl} coach={coach} />
   ) : result.evaluation ? (
     <EvaluationResult evaluation={result.evaluation} xpAwarded={result.xpAwarded} answerText={answerText} taskType={taskType} />
   ) : null;
@@ -43,8 +45,9 @@ export default function PracticeResultCard({ result, bare = false, answerText, b
 export { CONFIDENCE_LABEL, SCALE } from './ResultParts';
 
 /** Reading and listening: graded on the server, right or wrong. */
-function DeterministicResult({ attempt, review, xpAwarded, blankAnswers, recordingUrl }: {
+function DeterministicResult({ attempt, review, xpAwarded, blankAnswers, recordingUrl, coach = true }: {
   recordingUrl?: string;
+  coach?: boolean;
   attempt: PracticeAttempt;
   review?: Question;
   xpAwarded: number;
@@ -103,7 +106,15 @@ function DeterministicResult({ attempt, review, xpAwarded, blankAnswers, recordi
       {review?.audioTranscript && (written ? (
         <ResultSection title="Compare">
           <div className="grid gap-3 md:grid-cols-2">
-            <CompareBox title="Your answer" text={attempt.userResponse || 'No answer given.'} />
+            {review.typeId === 'write-from-dictation' && attempt.userResponse?.trim() ? (
+              // Each word marked against the script: wrong or extra ones struck through, missed ones added in green.
+              <div className="space-y-2 rounded-xl border border-border p-4 text-sm">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Your answer, corrected</p>
+                <CorrectedSentence original={attempt.userResponse} correction={review.audioTranscript} loose />
+              </div>
+            ) : (
+              <CompareBox title="Your answer" text={attempt.userResponse || 'No answer given.'} />
+            )}
             <CompareBox title="What the speaker said" text={review.audioTranscript} />
           </div>
         </ResultSection>
@@ -111,7 +122,7 @@ function DeterministicResult({ attempt, review, xpAwarded, blankAnswers, recordi
         <Script text={review.audioTranscript} />
       ))}
       {/* The AI explainer reads the shared question bank, which has no CDS questions. */}
-      {review && !attempt.isCorrect && !isCdsSchemaExam(review.exam) && <ExplainMistake attempt={attempt} review={review} />}
+      {coach && review && !attempt.isCorrect && !isCdsSchemaExam(review.exam) && <ExplainMistake attempt={attempt} review={review} />}
     </div>
   );
 }

@@ -14,6 +14,9 @@ import {
   creditTier,
   creditsPrice,
   MIN_CREDITS,
+  SUBSCRIPTION_PLANS,
+  subscriptionRunning,
+  subscriptionSummary,
   type CreditEntry,
   type CreditGroup,
   type Credits,
@@ -21,6 +24,7 @@ import {
   type InstitutionProfile,
 } from '@/institution/api';
 import { branchesLabel, EXAM_CHOICES, examName, STUDENT_RANGES, studentRangeLabel } from '@/institution/profile';
+import BrandMark from '@/institution/BrandMark';
 
 interface Usage {
   practiceAttempts: number;
@@ -38,6 +42,8 @@ export interface Consultancy {
   status: 'none' | 'active' | 'expired';
   // Credits left to give its students, per exam group.
   credits: Credits;
+  // When its EPS-TOPIK and JLPT subscription ends (or ended); null if never bought.
+  epsJlptUntil?: string | null;
   // Students whose credit-paid access is running now.
   studentsWithAccess: number;
   // What the packs added this calendar month cost, in rupees.
@@ -50,10 +56,12 @@ export interface Consultancy {
   // Its exams, set when Prepyo creates it, and the details its admin can add in Settings.
   profile: InstitutionProfile;
   onboarded: boolean;
+  // Unset when it has no logo.
+  logoUrl?: string;
   students: number;
   activeStudents: number;
   usage: Usage;
-  // AI gradings each calendar month: per student, and for all students together (null: no cap).
+  // AI gradings: per student every 30 days of access, and for all students together each calendar month (null: no cap).
   aiGradingsPerStudent: number;
   aiGradingsTotal: number | null;
   // Used by all its students this calendar month.
@@ -74,7 +82,7 @@ export interface ConsultancyStudent {
   addedAt: string;
   disabled: boolean;
   usage: Usage;
-  // Used this calendar month.
+  // Used of the current credit's 30 days.
   aiGradingsUsed: number;
   // What the student's AI calls cost this calendar month, in rupees.
   aiCostNpr: number;
@@ -268,9 +276,13 @@ function ConsultancyCard({ consultancy: c, onOpen }: { consultancy: Consultancy;
     >
       {/* Who */}
       <div className="flex min-w-0 items-center gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 font-display text-sm font-bold text-primary transition-colors group-hover:bg-primary/15">
-          {c.name.charAt(0).toUpperCase()}
-        </span>
+        {c.logoUrl ? (
+          <BrandMark name={c.name} logoUrl={c.logoUrl} color={c.profile.brandColor} className="h-9 w-9 rounded-lg text-sm" />
+        ) : (
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 font-display text-sm font-bold text-primary transition-colors group-hover:bg-primary/15">
+            {c.name.charAt(0).toUpperCase()}
+          </span>
+        )}
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
             <h3 className="truncate font-display text-sm font-bold leading-tight text-foreground group-hover:text-primary">
@@ -324,7 +336,7 @@ function ConsultancyCard({ consultancy: c, onOpen }: { consultancy: Consultancy;
       <div className="flex items-center justify-between gap-2 text-xs lg:block lg:text-right">
         <div>
           <div className="text-xs font-bold text-foreground">Credits left</div>
-          <div className="text-[11px] text-muted-foreground">{creditSummary(c.credits)}</div>
+          <div className="text-[11px] text-muted-foreground">{creditSummary(c.credits, c.epsJlptUntil)}</div>
         </div>
         <div className="text-[10px] text-muted-foreground lg:mt-0.5">Active {date(c.usage.lastActiveAt)}</div>
       </div>
@@ -455,9 +467,13 @@ function ConsultancyDialog({
           <>
             <DialogHeader className="border-b border-border bg-card px-5 pb-5 pt-6 text-left sm:px-7">
               <div className="flex flex-wrap items-center gap-4 pr-10">
-                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary font-display text-2xl font-bold text-primary-foreground shadow-md">
-                  {c.name.charAt(0).toUpperCase()}
-                </span>
+                {c.logoUrl ? (
+                  <BrandMark name={c.name} logoUrl={c.logoUrl} color={c.profile.brandColor} className="h-14 w-14 rounded-2xl text-2xl shadow-md" />
+                ) : (
+                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary font-display text-2xl font-bold text-primary-foreground shadow-md">
+                    {c.name.charAt(0).toUpperCase()}
+                  </span>
+                )}
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <DialogTitle className="text-xl sm:text-2xl">{c.name}</DialogTitle>
@@ -490,7 +506,7 @@ function ConsultancyDialog({
                   tone="emerald"
                   label="Credits left"
                   value={String((c.credits?.ieltsPte ?? 0) + (c.credits?.epsJlpt ?? 0))}
-                  hint={creditSummary(c.credits)}
+                  hint={creditSummary(c.credits, c.epsJlptUntil)}
                 />
                 <Stat
                   icon={Wallet}
@@ -523,7 +539,7 @@ function ConsultancyDialog({
                 <MonthlyStudentsForm consultancy={c} onSaved={onSaved} />
               </Section>
 
-              <Section icon={Sparkles} title="AI gradings" hint="Speaking and writing answers the AI marks; they renew on the 1st of each month">
+              <Section icon={Sparkles} title="AI gradings" hint="Speaking and writing answers the AI marks; each student's are for the 30 days of a credit; the overall cap renews on the 1st of each month">
                 <GradingsForm consultancy={c} onSaved={onSaved} />
               </Section>
 
@@ -583,11 +599,11 @@ function CreateConsultancyDialog({
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (exams.length === 0) {
-      toast.error('Consultancy not created', 'Choose at least one exam the consultancy teaches.');
+      toast.error('Choose at least one exam');
       return;
     }
     if (form.password.length < 10) {
-      toast.error('Consultancy not created', 'The admin password needs at least 10 characters.');
+      toast.error('Admin password needs at least 10 characters');
       return;
     }
     setSaving(true);
@@ -709,7 +725,7 @@ const gradingsBody = (perStudent: string, total: string) => ({
   total: total.trim() === '' ? null : Number(total),
 });
 
-/** Per-student and overall monthly AI gradings, shared by the create form and the gradings form. */
+/** Per-student (30 days) and overall (monthly) AI gradings, shared by the create form and the gradings form. */
 function GradingsFields({
   perStudent,
   total,
@@ -722,7 +738,7 @@ function GradingsFields({
   return (
     <>
       <label className="space-y-1 text-[11px] font-bold text-muted-foreground">
-        <span>AI gradings per student / month</span>
+        <span>AI gradings per student / 30 days</span>
         <Input type="number" min={0} required value={perStudent} onChange={e => onChange(e.target.value, total)} />
       </label>
       <label className="space-y-1 text-[11px] font-bold text-muted-foreground">
@@ -754,7 +770,7 @@ function PlanForm({ consultancy, onSaved }: { consultancy: Consultancy; onSaved:
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (planExams.length === 0) {
-      toast.error('Plan not saved', 'Choose at least one exam the plan includes.');
+      toast.error('Choose at least one exam');
       return;
     }
     setSaving(true);
@@ -783,7 +799,8 @@ function PlanForm({ consultancy, onSaved }: { consultancy: Consultancy; onSaved:
 
 /** Adds paid credits, priced by how many at once, and lists the credits added and used. */
 function CreditsForm({ consultancy, onSaved }: { consultancy: Consultancy; onSaved: () => void }) {
-  const [group, setGroup] = useState<CreditGroup>('ieltsPte');
+  // Credits are only sold for IELTS and PTE; EPS-TOPIK and JLPT are a subscription.
+  const group: CreditGroup = 'ieltsPte';
   const [count, setCount] = useState(String(MIN_CREDITS));
   const [log, setLog] = useState<CreditEntry[] | null>(null);
   const [saving, setSaving] = useState(false);
@@ -803,7 +820,7 @@ function CreditsForm({ consultancy, onSaved }: { consultancy: Consultancy; onSav
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!tier) {
-      toast.error('Credits not added', `Add at least ${MIN_CREDITS} credits.`);
+      toast.error(`Add at least ${MIN_CREDITS} credits`);
       return;
     }
     if (!window.confirm(`Add ${size} ${label} credits for NPR ${creditsPrice(group, size).toLocaleString('en-US')}? Do this only once it is paid.`)) return;
@@ -820,32 +837,43 @@ function CreditsForm({ consultancy, onSaved }: { consultancy: Consultancy; onSav
     }
   };
 
-  const SELECT = 'flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground';
+  const addSubscription = async (months: number, priceNpr: number) => {
+    const length = months === 1 ? '1 month' : `${months} months`;
+    if (!window.confirm(`Add ${length} of EPS-TOPIK and JLPT for NPR ${priceNpr.toLocaleString('en-US')}? It starts when the current period ends. Do this only once it is paid.`)) return;
+    setSaving(true);
+    try {
+      const { endsAt } = await api.post<{ endsAt: string }>(`/admin/consultancies/${consultancy.id}/subscription`, { months });
+      toast.success('Subscription added', `EPS-TOPIK and JLPT now run until ${date(endsAt)}.`);
+      onSaved();
+    } catch (err) {
+      toast.error('Subscription not added', errorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="grid gap-2 sm:grid-cols-2">
-        {CREDIT_GROUPS.map(g => (
-          <Detail key={g.key} icon={Wallet} label={`${g.label} credits left`} value={String(consultancy.credits?.[g.key] ?? 0)} />
-        ))}
+        <Detail icon={Wallet} label="IELTS, PTE credits left" value={String(consultancy.credits?.ieltsPte ?? 0)} />
+        <Detail icon={Wallet} label="EPS-TOPIK, JLPT subscription" value={subscriptionSummary(consultancy.epsJlptUntil)} />
       </div>
-      <form onSubmit={add} className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
-        <label className="space-y-1 text-[11px] font-bold text-muted-foreground">
-          <span>Exams</span>
-          <select value={group} onChange={e => setGroup(e.target.value as CreditGroup)} className={SELECT}>
-            {CREDIT_GROUPS.map(g => (
-              <option key={g.key} value={g.key}>
-                {g.label}
-              </option>
-            ))}
-          </select>
-        </label>
+      <div className="flex flex-wrap items-center gap-2">
+        {SUBSCRIPTION_PLANS.map(({ months, priceNpr }) => (
+          <Button key={months} type="button" size="sm" variant="outline" disabled={saving} onClick={() => void addSubscription(months, priceNpr)} className="h-9 text-xs font-bold">
+            <Plus className="w-4 h-4" /> {months === 1 ? '1 month' : `${months} months`} EPS/JLPT · NPR {priceNpr.toLocaleString('en-US')}
+          </Button>
+        ))}
+        {!subscriptionRunning(consultancy.epsJlptUntil) && <span className="text-[11px] text-muted-foreground">Starts today</span>}
+      </div>
+      <form onSubmit={add} className="grid items-end gap-3 sm:grid-cols-[1fr_auto]">
         <label className="space-y-1 text-[11px] font-bold text-muted-foreground">
           <span>Credits</span>
           <Input type="number" min={MIN_CREDITS} max={10000} required value={count} onChange={e => setCount(e.target.value)} />
         </label>
         <Button type="submit" size="sm" disabled={saving} className="h-10 font-bold text-xs">
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-          Add credits
+          Add IELTS/PTE credits
         </Button>
       </form>
       <p className="text-[11px] text-muted-foreground">
@@ -882,7 +910,7 @@ function MonthlyStudentsForm({ consultancy, onSaved }: { consultancy: Consultanc
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!value) {
-      toast.error('Students a month not saved', 'Choose a range.');
+      toast.error('Choose a range');
       return;
     }
     setSaving(true);
@@ -919,7 +947,7 @@ function MonthlyStudentsForm({ consultancy, onSaved }: { consultancy: Consultanc
   );
 }
 
-/** Sets the AI gradings a consultancy's students get each calendar month. */
+/** Sets the AI gradings a consultancy's students get. */
 function GradingsForm({ consultancy, onSaved }: { consultancy: Consultancy; onSaved: () => void }) {
   const [perStudent, setPerStudent] = useState(String(consultancy.aiGradingsPerStudent));
   const [total, setTotal] = useState(consultancy.aiGradingsTotal === null ? '' : String(consultancy.aiGradingsTotal));

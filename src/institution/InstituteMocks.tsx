@@ -4,7 +4,7 @@ import { ArrowLeft, BookOpen, Check, ChevronRight, ClipboardCheck, Headphones, L
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, dialogBand } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { errorMessage } from '@/lib/api';
@@ -24,11 +24,14 @@ import {
   fetchReadyPapers,
   putReadyPaper,
   ReadyPaper,
-  IELTSModule,
+  MockModule,
   InstituteMockDetail,
   InstituteMockExam,
   InstituteMockKind,
   instituteMockKinds,
+  isSetPaper,
+  japaneseTestName,
+  mockExamName,
   InstituteMockSummary,
   InstitutionAccount,
   MockAttemptRow,
@@ -49,7 +52,8 @@ import {
 import { FormError } from './FormField';
 import IeltsReviewScreen, { bandText } from './IeltsReview';
 import PteReportForm from '@/components/pteMock/PteReportForm';
-import { EXAM_TONE, HERO, PageHero, TONES, useConfirm } from './ui';
+import { ChoiceSelect, EXAM_TONE, HERO, PageHero, TONES, useConfirm } from './ui';
+import SetResultCard from '@/components/mocks/SetResultCard';
 
 // ---------------------------------------------------------------- shared bits
 
@@ -88,12 +92,12 @@ const levelName = (share: number | null) => {
 const day = (value: string | null) =>
   value ? new Date(value).toLocaleString('en-US', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '—';
 
-/** A released score on its exam's scale: PTE out of 90, an IELTS band. */
+/** A released score on its exam's scale: PTE out of 90, an IELTS band, JLPT out of 180, EPS-TOPIK out of 200. */
 const finalScoreText = (exam: InstituteMockExam, score: number | null) =>
-  score == null ? '—' : exam === 'IELTS' ? bandText(score) : `${Math.round(score)} / 90`;
+  score == null ? '—' : exam === 'IELTS' ? bandText(score) : `${Math.round(score)} / ${exam === 'JLPT' ? 180 : exam === 'EPS_TOPIK' ? 200 : 90}`;
 
-/** The words for what a paper is made of: PTE questions, IELTS tests. */
-const unitWord = (exam: InstituteMockExam, n = 2) => (exam === 'IELTS' ? (n === 1 ? 'test' : 'tests') : n === 1 ? 'question' : 'questions');
+/** The words for what a paper is made of: PTE questions; whole tests for the others. */
+const unitWord = (exam: InstituteMockExam, n = 2) => (exam !== 'PTE' ? (n === 1 ? 'test' : 'tests') : n === 1 ? 'question' : 'questions');
 
 // <input type="datetime-local"> works in local time without a zone.
 const toLocalInput = (iso: string | null) => {
@@ -203,7 +207,7 @@ function MocksList({ account, onOpen }: { account: InstitutionAccount; onOpen: (
                           <span className="min-w-0">
                             <span className="block truncate font-semibold text-foreground transition-colors group-hover:text-primary">{m.name}</span>
                             <span className="block truncate text-xs text-muted-foreground">
-                              {m.title}
+                              {m.exam === 'JLPT' ? `${japaneseTestName(m.module)} Full Mock Test` : m.title}
                               {m.exam === 'IELTS' && ' · Academic'}
                             </span>
                           </span>
@@ -265,18 +269,36 @@ function MocksList({ account, onOpen }: { account: InstitutionAccount; onOpen: (
   );
 }
 
-/** The exams the institution can set Institute Mocks for: PTE and IELTS, as far as its plan goes. */
-function mockExams(account: InstitutionAccount): InstituteMockExam[] {
-  const plan = account.institution.planExams ?? account.institution.profile.exams ?? [];
-  const exams = (['PTE', 'IELTS'] as const).filter(e => plan.includes(e));
-  return exams.length ? [...exams] : ['PTE'];
+/** What an Institute Mock can be for: an exam, and for JLPT its level. */
+interface MockChoice {
+  id: string;
+  label: string;
+  exam: InstituteMockExam;
+  module?: MockModule;
 }
 
-function CreateDialog({ exams, onCreated }: { exams: InstituteMockExam[]; onCreated: (id: string) => void }) {
+const MOCK_CHOICES: MockChoice[] = [
+  { id: 'PTE', label: 'PTE', exam: 'PTE' },
+  { id: 'IELTS', label: 'IELTS', exam: 'IELTS', module: 'academic' },
+  { id: 'N5', label: 'Japanese N5', exam: 'JLPT', module: 'n5' },
+  { id: 'N4', label: 'Japanese N4', exam: 'JLPT', module: 'n4' },
+  { id: '5Q', label: 'NAT-TEST 5Q', exam: 'JLPT', module: '5q' },
+  { id: '4Q', label: 'NAT-TEST 4Q', exam: 'JLPT', module: '4q' },
+  { id: 'EPS_TOPIK', label: 'EPS-TOPIK', exam: 'EPS_TOPIK' },
+];
+
+/** The exams the institution can set Institute Mocks for, as far as its plan goes. */
+function mockExams(account: InstitutionAccount): MockChoice[] {
+  const plan = account.institution.planExams ?? account.institution.profile.exams ?? [];
+  const choices = MOCK_CHOICES.filter(c => (plan as string[]).includes(c.exam));
+  return choices.length ? choices : MOCK_CHOICES.slice(0, 1);
+}
+
+function CreateDialog({ exams, onCreated }: { exams: MockChoice[]; onCreated: (id: string) => void }) {
   const [name, setName] = useState('');
-  const [exam, setExam] = useState<InstituteMockExam>(exams[0]);
+  const [choice, setChoice] = useState(exams[0]);
+  const { exam, module } = choice;
   const [kind, setKind] = useState<InstituteMockKind>('full');
-  const module: IELTSModule = 'academic';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -285,7 +307,7 @@ function CreateDialog({ exams, onCreated }: { exams: InstituteMockExam[]; onCrea
     setBusy(true);
     setError(null);
     try {
-      const { mock } = await createInstituteMock({ name: name.trim(), exam, kind, ...(exam === 'IELTS' ? { module } : {}) });
+      const { mock } = await createInstituteMock({ name: name.trim(), exam, kind, ...(module ? { module } : {}) });
       onCreated(mock.id);
     } catch (err) {
       setError(errorMessage(err));
@@ -294,8 +316,8 @@ function CreateDialog({ exams, onCreated }: { exams: InstituteMockExam[]; onCrea
   };
 
   return (
-    <DialogContent className="gap-5 sm:max-w-md">
-      <DialogHeader className="space-y-1 text-left">
+    <DialogContent band className="gap-5 sm:max-w-md">
+      <DialogHeader className={`${dialogBand} space-y-1 text-left`}>
         <DialogTitle className="font-sans text-base font-semibold">New Institute Mock</DialogTitle>
         <DialogDescription>You choose its paper next.</DialogDescription>
       </DialogHeader>
@@ -308,7 +330,7 @@ function CreateDialog({ exams, onCreated }: { exams: InstituteMockExam[]; onCrea
             id="mock-name"
             value={name}
             onChange={e => setName(e.target.value)}
-            placeholder={`e.g. Week 4 ${exam} full test`}
+            placeholder={`e.g. Week 4 ${choice.label} full test`}
             className="h-10"
             autoFocus
           />
@@ -319,16 +341,19 @@ function CreateDialog({ exams, onCreated }: { exams: InstituteMockExam[]; onCrea
             <div role="radiogroup" aria-label="Exam" className="grid grid-cols-2 gap-2">
               {exams.map(e => (
                 <button
-                  key={e}
+                  key={e.id}
                   type="button"
                   role="radio"
-                  aria-checked={exam === e}
-                  onClick={() => setExam(e)}
+                  aria-checked={choice.id === e.id}
+                  onClick={() => {
+                    setChoice(e);
+                    if (isSetPaper(e.exam)) setKind('full');
+                  }}
                   className={`h-10 rounded-md border text-sm font-medium transition-colors ${
-                    exam === e ? 'border-primary bg-primary/10 text-foreground' : 'border-input text-muted-foreground hover:bg-muted/60'
+                    choice.id === e.id ? 'border-primary bg-primary/10 text-foreground' : 'border-input text-muted-foreground hover:bg-muted/60'
                   }`}
                 >
-                  {e}
+                  {e.label}
                 </button>
               ))}
             </div>
@@ -338,18 +363,7 @@ function CreateDialog({ exams, onCreated }: { exams: InstituteMockExam[]; onCrea
           <label htmlFor="mock-kind" className="text-sm font-medium text-foreground">
             Test
           </label>
-          <select
-            id="mock-kind"
-            value={kind}
-            onChange={e => setKind(e.target.value as InstituteMockKind)}
-            className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground"
-          >
-            {instituteMockKinds(exam).map(k => (
-              <option key={k.id} value={k.id}>
-                {k.name}
-              </option>
-            ))}
-          </select>
+          <ChoiceSelect id="mock-kind" value={kind} onChange={setKind} choices={instituteMockKinds(exam)} />
         </div>
         <FormError message={error} />
         <div className="flex justify-end gap-2">
@@ -453,7 +467,7 @@ function MockEditor({
     run(async () => {
       if (dirty) await saveInstituteMock(mockId, form());
       return fillInstituteMock(mockId);
-    }, mock?.exam === 'IELTS' ? 'The empty sections are filled with Prepyo tests.' : 'The empty places are filled from our question bank.');
+    }, mock && mock.exam !== 'PTE' ? 'The empty sections are filled with Prepyo tests.' : 'The empty places are filled from our question bank.');
 
   // A whole new paper, picked at random; asks first when it would replace chosen questions.
   const shuffle = async () => {
@@ -552,7 +566,7 @@ function MockEditor({
               <Badge variant="outline" className="border-white/30 bg-white/15 normal-case tracking-normal text-xs font-medium text-white">
                 {STATE_LABEL[mock.state].label}
               </Badge>
-              <span>{mock.title}</span>
+              <span>{mock.exam === 'JLPT' ? `${japaneseTestName(mock.module)} Full Mock Test` : mock.title}</span>
               <span aria-hidden>·</span>
               <span className="inline-flex items-center gap-1">
                 <Users className="h-3.5 w-3.5" aria-hidden /> {studentIds.length} student{studentIds.length === 1 ? '' : 's'}
@@ -1112,7 +1126,7 @@ function ReadyPapersList({
               <div className="min-w-0">
                 <p className="font-medium text-foreground">{p.title}</p>
                 <p className="text-xs text-muted-foreground">
-                  {p.itemIds.length} {p.itemIds.length === 1 ? 'part' : 'parts'}
+                  {p.itemIds.length === 1 ? 'Complete test' : `${p.itemIds.length} parts`}
                 </p>
               </div>
             );
@@ -1278,7 +1292,7 @@ function StudentsPicker({
         <div className="flex flex-wrap items-center gap-2">
           <p className="mr-auto text-sm font-medium text-foreground">Who takes it</p>
           <Button variant="outline" size="sm" onClick={() => addAll(pte.map(s => s.id))}>
-            All {exam} students
+            All {mockExamName(exam)} students
           </Button>
           {batches
             .filter(b => b.exam === exam)
@@ -1293,7 +1307,7 @@ function StudentsPicker({
             </Button>
           )}
         </div>
-        {pte.length === 0 && <p className="text-sm text-muted-foreground">None of your students is preparing for {exam} yet.</p>}
+        {pte.length === 0 && <p className="text-sm text-muted-foreground">None of your students is preparing for {mockExamName(exam)} yet.</p>}
         <ul className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
           {pte.map(s => (
             <li key={s.id}>
@@ -1309,7 +1323,7 @@ function StudentsPicker({
         </ul>
         {others.length > 0 && (
           <p className="text-xs text-muted-foreground">
-            {others.length} student{others.length === 1 ? ' is' : 's are'} on another exam and cannot take an {exam} mock.
+            {others.length} student{others.length === 1 ? ' is' : 's are'} on another exam and cannot take an {mockExamName(exam)} mock.
           </p>
         )}
       </div>
@@ -1497,6 +1511,7 @@ function ReviewScreen({
   const keyed = review.items.filter(i => i.marking === 'key');
   const keyRight = keyed.filter(i => i.aiScore !== null && i.aiScore >= 1).length;
   const needs = marked.filter(i => i.status === 'answered' && i.aiScore === null && marks[i.position]?.level == null).length;
+  const setPaper = isSetPaper(review.exam);
   // The score card shows the released result, or the AI's first marking until then.
   const shown = released ? review.finalResult : review.aiResult;
 
@@ -1557,14 +1572,21 @@ function ReviewScreen({
         </div>
       </div>
 
-      <PteReportForm
-        candidateName={review.studentName}
-        testDate={review.submittedAt ?? ''}
-        reportId={attemptId}
-        testType={pteTestType(review.kind)}
-        overall={shown?.overall ?? (released ? review.finalScore : null)}
-        skills={pteSkills(review.kind, shown?.skills)}
-      />
+      {setPaper ? (
+        <SetResultCard
+          title={`${review.studentName} · ${review.exam === 'JLPT' ? japaneseTestName(review.module) : mockExamName(review.exam)}`}
+          result={review.setFinal ?? review.setResult ?? null}
+        />
+      ) : (
+        <PteReportForm
+          candidateName={review.studentName}
+          testDate={review.submittedAt ?? ''}
+          reportId={attemptId}
+          testType={pteTestType(review.kind)}
+          overall={shown?.overall ?? (released ? review.finalScore : null)}
+          skills={pteSkills(review.kind, shown?.skills)}
+        />
+      )}
 
       <p className={`rounded-lg px-3 py-2 text-sm ${released ? 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300' : 'bg-primary/[0.06] text-foreground'}`}>
         {released ? (
@@ -1572,6 +1594,8 @@ function ReviewScreen({
             Released by {review.reviewerName || 'your institution'} on {day(review.releasedAt)}.{' '}
             {review.purgedAt ? `Answers were deleted on ${day(review.purgedAt)}.` : `Answers are kept until ${day(review.purgeAfter)}.`}
           </>
+        ) : setPaper ? (
+          <>The answer key marked this test. Add a comment if you like, then release it for {review.studentName} to see.</>
         ) : (
           <>This is the AI's first marking. Release works the score out again from your marks below, and that is what {review.studentName} sees.</>
         )}

@@ -453,6 +453,12 @@
               "instruction": "＿＿＿の ぶんと だいたい おなじ いみの ぶんが あります。１・２・３・４から いちばん いい ものを ひとつ えらんで ください。"
             },
             {
+              "name": "Word Usage",
+              "level": "N4",
+              "simpleDescription": "Choose the sentence that uses the word correctly",
+              "instruction": "つぎの ことばの つかいかたで いちばん いい ものを １・２・３・４から 一つ えらんで ください。"
+            },
+            {
               "name": "Grammar Form",
               "simpleDescription": "Choose the particle or grammar form that fits the gap",
               "instruction": "（　　）に 何を 入れますか。１・２・３・４から いちばん いい ものを 一つ えらんで ください。"
@@ -481,6 +487,46 @@
               "name": "Information Search",
               "simpleDescription": "Find the facts you need in a notice, timetable or menu",
               "instruction": "つぎの おしらせを 見て、しつもんに こたえて ください。こたえは、１・２・３・４から いちばん いい ものを 一つ えらんで ください。"
+            },
+            {
+              "name": "Word Meaning",
+              "level": "JFT",
+              "simpleDescription": "Script & Vocabulary: look at a picture and choose its word"
+            },
+            {
+              "name": "Word in Use",
+              "level": "JFT",
+              "simpleDescription": "Script & Vocabulary: choose the word that fits the gap"
+            },
+            {
+              "name": "Kanji to Hiragana",
+              "level": "JFT",
+              "simpleDescription": "Script & Vocabulary: choose how the underlined kanji word is read"
+            },
+            {
+              "name": "Kanji in Use",
+              "level": "JFT",
+              "simpleDescription": "Script & Vocabulary: choose the kanji word that fits the gap"
+            },
+            {
+              "name": "Grammar in Dialogue",
+              "level": "JFT",
+              "simpleDescription": "Conversation & Expression: choose the grammar that fits a dialogue"
+            },
+            {
+              "name": "Everyday Expressions",
+              "level": "JFT",
+              "simpleDescription": "Conversation & Expression: choose the right phrase for the moment"
+            },
+            {
+              "name": "Reading Messages",
+              "level": "JFT",
+              "simpleDescription": "Reading: understand a short note, message or article"
+            },
+            {
+              "name": "Finding Information",
+              "level": "JFT",
+              "simpleDescription": "Reading: find what you need in a notice, timetable or label"
             }
           ]
         },
@@ -507,6 +553,21 @@
               "name": "Quick Response",
               "simpleDescription": "Hear one line and choose the best reply",
               "instruction": "ぶんを きいて、１から３の なかから、いちばん いい ものを ひとつ えらんで ください。"
+            },
+            {
+              "name": "Conversations",
+              "level": "JFT",
+              "simpleDescription": "Listening: understand an everyday conversation"
+            },
+            {
+              "name": "Shops & Public Places",
+              "level": "JFT",
+              "simpleDescription": "Listening: understand an exchange at a shop, station or office"
+            },
+            {
+              "name": "Announcements & Instructions",
+              "level": "JFT",
+              "simpleDescription": "Listening: understand announcements and instructions"
             }
           ]
         }

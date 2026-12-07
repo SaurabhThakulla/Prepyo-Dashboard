@@ -3,7 +3,8 @@ import { LEARN_AUDIO as KOREAN_AUDIO } from './learnKorean/audio';
 import { JAPANESE_UNITS } from './learnJapanese';
 import { LEARN_AUDIO_JA as JAPANESE_AUDIO } from './learnJapanese/audio';
 import type { Unit } from './learnKorean/types';
-import type { ExamType } from '@/lib/types';
+import type { ExamType, SSWField } from '@/lib/types';
+import { withUnitTests } from '@/lib/learn/unitTest';
 
 export type CourseId = 'korean' | 'japanese';
 
@@ -46,7 +47,7 @@ export const LEARN_COURSES: Record<CourseId, LearnCourse> = {
     tagline: 'Hangul to exam-ready, one small lesson at a time',
     intro:
       'Start from the alphabet. Short lessons, a few minutes each, take you through everyday and workplace Korean to every task in the test.',
-    units: KOREAN_UNITS,
+    units: withUnitTests(KOREAN_UNITS),
     taskUnitId: 'eps-topik',
     audio: KOREAN_AUDIO,
   },
@@ -60,7 +61,7 @@ export const LEARN_COURSES: Record<CourseId, LearnCourse> = {
     tagline: 'Hiragana to exam-ready, one small lesson at a time',
     intro:
       'Start from hiragana. Short lessons, a few minutes each, take you through katakana, everyday words, grammar and N5 kanji to every task in the test. Good for NAT-TEST 5Q too.',
-    units: JAPANESE_UNITS,
+    units: withUnitTests(JAPANESE_UNITS),
     taskUnitId: 'jlpt-n5',
     audio: JAPANESE_AUDIO,
   },
@@ -75,5 +76,25 @@ export const hasLearnCourse = (exam: ExamType) => exam === 'EPS_TOPIK' || exam =
  */
 export const courseForExam = (exam: ExamType): LearnCourse =>
   exam === 'JLPT' ? LEARN_COURSES.japanese : LEARN_COURSES.korean;
+
+/** Each SSW field's own Learn unit. */
+const SSW_FIELD_UNIT: Record<SSWField, string> = { caregiving: 'ssw-care', food: 'ssw-food', agriculture: 'ssw-farm' };
+
+/** The Japanese course with one SSW field's unit, or none, numbered without gaps. */
+const japaneseFor = (field: SSWField | ''): LearnCourse => {
+  const others = Object.values(SSW_FIELD_UNIT).filter(id => !field || id !== SSW_FIELD_UNIT[field]);
+  const units = LEARN_COURSES.japanese.units.filter(unit => !others.includes(unit.id));
+  return { ...LEARN_COURSES.japanese, units: units.map((unit, i) => ({ ...unit, number: i + 1 })) };
+};
+const JAPANESE_BY_FIELD: Record<SSWField | '', LearnCourse> = {
+  '': japaneseFor(''),
+  caregiving: japaneseFor('caregiving'),
+  food: japaneseFor('food'),
+  agriculture: japaneseFor('agriculture'),
+};
+
+/** The course a learner walks: a JLPT learner's has only their own SSW field's unit. */
+export const courseForLearner = (exam: ExamType, user?: { sswField?: SSWField | '' } | null): LearnCourse =>
+  exam === 'JLPT' ? JAPANESE_BY_FIELD[user?.sswField ?? ''] : courseForExam(exam);
 
 export const lessonCount = (course: LearnCourse) => course.units.reduce((sum, unit) => sum + unit.lessons.length, 0);

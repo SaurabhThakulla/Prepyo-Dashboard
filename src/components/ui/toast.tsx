@@ -117,8 +117,10 @@ export function ToastProvider({ children, position = 'top-right' }: ToastProvide
               key={t.id}
               role={isError ? 'alert' : 'status'}
               className={cn(
-                'pointer-events-auto flex items-start gap-3.5 p-4 sm:p-5 rounded-2xl border shadow-2xl backdrop-blur-xl transition-all duration-300 animate-in fade-in zoom-in-95',
+                'pointer-events-auto flex gap-3.5 rounded-2xl border shadow-2xl backdrop-blur-xl transition-all duration-300 animate-in fade-in zoom-in-95',
                 isTop ? 'slide-in-from-top-4' : 'slide-in-from-bottom-4',
+                // An error is one short line; its detail is kept as a hover tooltip.
+                isError ? 'items-center px-4 py-3' : 'items-start p-4 sm:p-5',
                 isSuccess &&
                 'bg-emerald-950/90 text-emerald-100 border-emerald-500/40 shadow-emerald-950/40 dark:bg-emerald-950/95',
                 isError &&
@@ -130,7 +132,7 @@ export function ToastProvider({ children, position = 'top-right' }: ToastProvide
               )}
             >
               {/* Variant Icon */}
-              <div className="shrink-0 mt-0.5">
+              <div className={cn('shrink-0', !isError && 'mt-0.5')}>
                 {isSuccess && (
                   <div className="h-8 w-8 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400">
                     <CheckCircle2 className="w-5 h-5" />
@@ -155,8 +157,8 @@ export function ToastProvider({ children, position = 'top-right' }: ToastProvide
 
               {/* Message Content */}
               <div className="flex-1 min-w-0 pr-1">
-                <h4 className="text-sm sm:text-base font-bold leading-snug tracking-tight">{t.title}</h4>
-                {t.description && (
+                <h4 className="text-sm sm:text-base font-bold leading-snug tracking-tight" title={isError ? t.description : undefined}>{t.title}</h4>
+                {t.description && !isError && (
                   <p className="text-xs sm:text-sm opacity-90 mt-1 leading-relaxed font-normal">
                     {t.description}
                   </p>

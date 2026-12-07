@@ -3,7 +3,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useApp } from '@/context/AppContext';
 import { useToast } from '@/components/ui/toast';
 import { errorMessage } from '@/lib/api';
-import { JLPT_LEVELS, jlptLevelOf, type JLPTLevel } from '@/lib/types';
+import { JLPT_LEVELS, jlptLevelOf, levelLabel, type JLPTLevel } from '@/lib/types';
+
 
 /**
  * The learner picks their own JLPT level on Home, so no admin or institution
@@ -16,11 +17,18 @@ export default function JLPTLevelSwitch({ panel = false }: { panel?: boolean } =
   const [saving, setSaving] = useState(false);
   const current = jlptLevelOf(user);
 
-  const choose = async (level: JLPTLevel) => {
-    if (level === current || saving) return;
+  const nat = Boolean(user?.natTest);
+  const choices: { level: JLPTLevel; nat: boolean }[] = [
+    ...JLPT_LEVELS.map(level => ({ level, nat: false })),
+    ...JLPT_LEVELS.map(level => ({ level, nat: true })),
+    { level: 'JFT', nat: false },
+  ];
+
+  const choose = async (level: JLPTLevel, asNat: boolean) => {
+    if ((level === current && asNat === nat) || saving) return;
     setSaving(true);
     try {
-      await updateProfile({ jlptLevel: level });
+      await updateProfile({ jlptLevel: level, natTest: asNat });
       // Questions and progress cached for the other level are no longer theirs.
       await queryClient.invalidateQueries();
     } catch (err) {
@@ -33,21 +41,26 @@ export default function JLPTLevelSwitch({ panel = false }: { panel?: boolean } =
   return (
     <div
       role="group"
-      aria-label="JLPT level"
-      className={panel ? 'inline-flex gap-1 rounded-xl bg-slate-950/25 p-1 ring-1 ring-white/10' : 'inline-flex rounded-xl bg-white/15 p-1 backdrop-blur-sm'}
+      aria-label="JLPT or NAT-TEST level"
+      className={
+        panel
+          ? 'inline-flex gap-1 rounded-xl bg-slate-950/25 p-1 ring-1 ring-white/10'
+          : 'grid grid-cols-5 gap-1 rounded-xl bg-white/15 p-1 backdrop-blur-sm sm:inline-flex'
+      }
     >
-      {JLPT_LEVELS.map(level => (
+      {choices.map(({ level, nat: asNat }) => (
         <button
-          key={level}
+          key={levelLabel(level, asNat)}
           type="button"
-          aria-pressed={level === current}
+          aria-label={level === 'JFT' ? 'JFT-Basic' : `${asNat ? 'NAT-TEST' : 'JLPT'} ${levelLabel(level, asNat)}`}
+          aria-pressed={level === current && asNat === nat}
           disabled={saving}
-          onClick={() => void choose(level)}
-          className={`min-w-[3.5rem] rounded-lg px-3 py-1.5 ${panel ? 'text-xs' : 'text-sm'} font-bold transition-colors disabled:opacity-70 ${
-            level === current ? 'bg-white text-primary shadow-sm' : 'text-white/85 hover:bg-white/10'
+          onClick={() => void choose(level, asNat)}
+          className={`${panel ? 'min-w-[3rem]' : 'sm:min-w-[3.5rem]'} rounded-lg px-3 py-1.5 ${panel ? 'text-xs' : 'text-sm'} font-bold transition-colors disabled:opacity-70 ${
+            level === current && asNat === nat ? 'bg-white text-primary shadow-sm dark:text-blue-900' : 'text-white/85 hover:bg-white/10'
           }`}
         >
-          {level}
+          {levelLabel(level, asNat)}
         </button>
       ))}
     </div>

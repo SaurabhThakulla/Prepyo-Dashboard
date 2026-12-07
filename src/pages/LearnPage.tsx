@@ -1,7 +1,8 @@
-import { useLayoutEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Check, Lock, RotateCcw, Star } from 'lucide-react';
+import { Check, Lock, RotateCcw, Star, Trophy } from 'lucide-react';
 import { lessonHref, type Unit } from '@/data/learnKorean';
+import WorkFieldSelect from '@/components/dashboard/WorkFieldSelect';
 import { useLearnProgress } from '@/lib/hooks/useLearnProgress';
 import { useLearnCourse } from '@/lib/learn/course';
 import { dueCount, learnedWords, lessonState, nextLesson, unitDoneCount } from '@/lib/learn/progress';
@@ -25,6 +26,11 @@ const UNIT_STYLE: Record<string, { banner: string; node: string; ring: string }>
   'jp-daily': { banner: 'from-emerald-500 to-emerald-600', node: 'bg-emerald-500 border-emerald-700', ring: 'ring-emerald-300' },
   'jp-kanji': { banner: 'from-lime-500 to-green-600', node: 'bg-lime-500 border-lime-700', ring: 'ring-lime-300' },
   'jlpt-n5': { banner: 'from-rose-500 to-rose-600', node: 'bg-rose-500 border-rose-700', ring: 'ring-rose-300' },
+  'ssw-life': { banner: 'from-teal-500 to-teal-600', node: 'bg-teal-500 border-teal-700', ring: 'ring-teal-300' },
+  'ssw-jft': { banner: 'from-blue-500 to-indigo-600', node: 'bg-blue-500 border-blue-700', ring: 'ring-blue-300' },
+  'ssw-care': { banner: 'from-pink-500 to-rose-500', node: 'bg-pink-500 border-pink-700', ring: 'ring-pink-300' },
+  'ssw-food': { banner: 'from-orange-500 to-red-500', node: 'bg-orange-500 border-orange-700', ring: 'ring-orange-300' },
+  'ssw-farm': { banner: 'from-green-500 to-emerald-600', node: 'bg-green-500 border-green-700', ring: 'ring-green-300' },
 };
 
 // The path winds left and right, as it does in Duolingo.
@@ -57,12 +63,18 @@ export default function LearnPage() {
 
   return (
     <div className="w-full">
-      {/* The same full-width header as the mock test pages. */}
-      <header className="bg-gradient-to-r from-primary to-primary/75 px-4 py-8 text-primary-foreground sm:px-8 lg:px-10">
-        <p className="text-[11px] font-bold uppercase tracking-widest text-white/80">New to {course.language}?</p>
-        <h1 className="mt-1 font-display text-3xl font-extrabold sm:text-4xl">{course.heading}</h1>
+      {/* The same full-width header as the mock test pages; on a phone just the heading and one row under it. */}
+      <header className="bg-gradient-to-r from-primary to-primary/75 px-4 py-3 text-primary-foreground sm:px-8 sm:py-8 lg:px-10">
+        <p className="hidden text-[11px] font-bold uppercase tracking-widest text-white/80 sm:block">New to {course.language}?</p>
+        <h1 className="truncate font-display text-xl font-extrabold sm:mt-1 sm:text-4xl">{course.heading}</h1>
+        {course.id === 'japanese' && (
+          <div className="mt-2 flex flex-wrap items-center gap-3 text-sm sm:mt-4">
+            <span className="hidden text-white/90 sm:inline">Going to Japan to work? Pick your SSW field:</span>
+            <WorkFieldSelect exam="JLPT" />
+          </div>
+        )}
         {known >= 4 && (
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="mt-6 hidden flex-wrap items-center gap-3 sm:flex">
               <Link
                 to="/learn/review"
                 className="flex items-center gap-2.5 rounded-xl bg-white/15 px-4 py-2.5 text-sm transition-colors hover:bg-white/25"
@@ -88,7 +100,7 @@ export default function LearnPage() {
           unit={unit}
           lang={course.lang}
           upNextKey={upNextKey}
-          states={unit.lessons.map((_, i) => lessonState(progress, unit, i))}
+          states={unit.lessons.map((_, i) => lessonState(progress, unit, i, course.units))}
           done={unitDoneCount(progress, unit)}
         />
       ))}
@@ -111,31 +123,40 @@ function UnitPath({
   upNextKey?: string;
 }) {
   const style = UNIT_STYLE[unit.id] ?? UNIT_STYLE.hangul;
+  const listRef = useRef<HTMLOListElement>(null);
+  const nodeRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  // The track is gold as far as the learner has gone: up to the first stop not yet done.
+  const firstOpen = states.findIndex(s => s !== 'done');
+  const reached = firstOpen === -1 ? states.length : firstOpen;
 
   return (
     <section id={`unit-${unit.id}`} className="flex scroll-mt-20 flex-col-reverse gap-6">
-      <div className={`flex items-center gap-4 rounded-2xl bg-gradient-to-r ${style.banner} p-4 sm:p-5 text-white shadow-md`}>
-        <div lang={lang} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/20 font-display text-2xl font-bold">
+      <div className={`flex items-center gap-3 rounded-2xl bg-gradient-to-r ${style.banner} px-3 py-2.5 sm:gap-4 sm:p-5 text-white shadow-md`}>
+        <div lang={lang} className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-white/20 font-display text-2xl font-bold">
           {unit.emoji}
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-xs font-bold uppercase tracking-wider text-white/80">Unit {unit.number}</p>
           <h2 className="font-display text-lg sm:text-xl font-bold leading-tight">{unit.title}</h2>
-          <p className="text-xs sm:text-sm text-white/90 leading-snug">{unit.description}</p>
+          <p className="hidden sm:block text-sm text-white/90 leading-snug">{unit.description}</p>
         </div>
         <span className="shrink-0 rounded-full bg-white/20 px-2.5 py-1 text-xs font-bold tabular-nums">
           {done}/{unit.lessons.length}
         </span>
       </div>
 
-      <ol className="flex flex-col-reverse items-center gap-5 py-2">
+      <ol ref={listRef} className="relative flex flex-col-reverse items-center gap-5 py-2">
         {unit.lessons.map((lesson, i) => {
           const state = states[i];
           const current = upNextKey === `${unit.id}/${i}`;
-          const offset = WIND[i % WIND.length];
+          // The unit test sits centred and larger, a trophy at the end of the path.
+          const offset = lesson.test ? 0 : WIND[i % WIND.length];
           const node = (
             <span
-              className={`relative flex h-16 w-16 items-center justify-center rounded-full border-b-[6px] text-white transition-transform ${
+              ref={el => {
+                nodeRefs.current[i] = el;
+              }}
+              className={`relative flex ${lesson.test ? 'h-20 w-20' : 'h-16 w-16'} items-center justify-center rounded-full border-b-[6px] text-white transition-transform ${
                 state === 'locked'
                   ? 'bg-muted border-muted-foreground/30 text-muted-foreground'
                   : state === 'done'
@@ -143,10 +164,21 @@ function UnitPath({
                     : `${style.node} group-hover:scale-105`
               } ${current ? `ring-4 ring-offset-4 ring-offset-background ${style.ring}` : ''}`}
             >
+              {current && (
+                // Danfe stands beside the learner's stop, on the side away from the bend, so he stays on screen.
+                <img
+                  src="/danfe.svg"
+                  alt=""
+                  aria-hidden
+                  className={`danfe-idle pointer-events-none absolute bottom-[-6px] h-24 w-auto max-w-none ${offset > 0 ? 'right-full mr-3' : 'left-full ml-3'}`}
+                />
+              )}
               {state === 'done' ? (
                 <Check className="h-8 w-8" strokeWidth={3} />
               ) : state === 'locked' ? (
                 <Lock className="h-6 w-6" />
+              ) : lesson.test ? (
+                <Trophy className="h-9 w-9" />
               ) : (
                 <Star className="h-7 w-7 fill-current" />
               )}
@@ -154,14 +186,14 @@ function UnitPath({
           );
 
           return (
-            <li key={lesson.id} id={current ? 'learn-up-next' : undefined} style={{ transform: `translateX(${offset}px)` }} className="flex flex-col items-center">
+            <li key={lesson.id} id={current ? 'learn-up-next' : undefined} style={{ transform: `translateX(${offset}px)` }} className="relative z-[1] flex flex-col items-center">
               {current && (
                 <span className="mb-2 rounded-xl border-2 border-border bg-card px-3 py-1 text-xs font-bold uppercase tracking-wide text-foreground shadow-sm motion-safe:animate-bounce">
                   Start
                 </span>
               )}
               {state === 'locked' ? (
-                <div className="flex flex-col items-center" title="Finish the lesson before this one to open it">
+                <div className="flex flex-col items-center" title="Finish what comes before this to open it">
                   {node}
                   <NodeLabel title={lesson.title} summary={lesson.summary} muted />
                 </div>
@@ -174,6 +206,7 @@ function UnitPath({
             </li>
           );
         })}
+        <Track listRef={listRef} nodeRefs={nodeRefs} reached={reached} count={unit.lessons.length} />
       </ol>
     </section>
   );
@@ -181,9 +214,97 @@ function UnitPath({
 
 function NodeLabel({ title, summary, muted = false }: { title: string; summary: string; muted?: boolean }) {
   return (
-    <span className="mt-2 max-w-[13rem] text-center">
+    <span className="mt-2 max-w-[13rem] rounded-xl bg-background/95 px-2 py-0.5 text-center">
       <span className={`block text-sm font-bold ${muted ? 'text-muted-foreground' : 'text-foreground'}`}>{title}</span>
       <span className="block text-[11px] leading-snug text-muted-foreground">{summary}</span>
     </span>
+  );
+}
+
+type Point = [number, number];
+
+/** The S-curve from one stop up to the next: it leaves and arrives upright, like a railway bend. */
+function bend([x0, y0]: Point, [x1, y1]: Point, t: number): Point {
+  const ym = (y0 + y1) / 2;
+  const u = 1 - t;
+  return [
+    u * u * u * x0 + 3 * u * u * t * x0 + 3 * u * t * t * x1 + t * t * t * x1,
+    u * u * u * y0 + 3 * u * u * t * ym + 3 * u * t * t * ym + t * t * t * y1,
+  ];
+}
+
+/** One rail: the bend sampled finely and shifted sideways by `side` pixels. */
+function rail(a: Point, b: Point, side: number): string {
+  const steps = 24;
+  const pts = Array.from({ length: steps + 1 }, (_, k) => bend(a, b, k / steps));
+  return pts
+    .map(([x, y], k) => {
+      const [px, py] = pts[Math.max(0, k - 1)];
+      const [nx, ny] = pts[Math.min(steps, k + 1)];
+      const len = Math.hypot(nx - px, ny - py) || 1;
+      return `${k ? 'L' : 'M'}${(x - ((ny - py) / len) * side).toFixed(1)} ${(y + ((nx - px) / len) * side).toFixed(1)}`;
+    })
+    .join(' ');
+}
+
+/**
+ * A railway joining a unit's stops, drawn behind them: wooden sleepers and two
+ * rails, gold up to the learner's place and grey beyond. The stops are measured
+ * after layout, so the track follows wherever they wind.
+ */
+function Track({
+  listRef,
+  nodeRefs,
+  reached,
+  count,
+}: {
+  listRef: React.RefObject<HTMLOListElement | null>;
+  nodeRefs: React.MutableRefObject<(HTMLSpanElement | null)[]>;
+  reached: number;
+  count: number;
+}) {
+  const [points, setPoints] = useState<(Point | null)[]>([]);
+
+  // After commit, not in layout: the list's own ref is attached only once its children are.
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const measure = () => {
+      const box = list.getBoundingClientRect();
+      setPoints(
+        // One entry per stop, null where a stop is not mounted, so index i is always lesson i.
+        Array.from({ length: count }, (_, i): Point | null => {
+          const node = nodeRefs.current[i];
+          if (!node) return null;
+          const r = node.getBoundingClientRect();
+          return [r.left + r.width / 2 - box.left, r.top + r.height / 2 - box.top];
+        }),
+      );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [listRef, nodeRefs, count]);
+
+  if (points.length < 2) return null;
+  return (
+    <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+      {points.slice(1).map((to, i) => {
+        const from = points[i];
+        if (!from || !to) return null;
+        const gold = i < reached;
+        const ym = (from[1] + to[1]) / 2;
+        const centre = `M${from[0]} ${from[1]} C${from[0]} ${ym} ${to[0]} ${ym} ${to[0]} ${to[1]}`;
+        const rails = gold ? '#F59E0B' : '#94A3B8';
+        return (
+          <g key={i} fill="none" strokeLinecap="round">
+            <path d={centre} stroke={gold ? '#B45309' : '#94A3B8'} strokeOpacity={gold ? 0.55 : 0.35} strokeWidth={22} strokeDasharray="4 9" strokeLinecap="butt" />
+            <path d={rail(from, to, 7)} stroke={rails} strokeWidth={3.5} />
+            <path d={rail(from, to, -7)} stroke={rails} strokeWidth={3.5} />
+          </g>
+        );
+      })}
+    </svg>
   );
 }

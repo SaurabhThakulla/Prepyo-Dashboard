@@ -95,25 +95,25 @@ export default function NotificationDrawer({ open, onClose }: Props) {
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={close} />
 
       <div className="fixed top-0 right-0 z-50 flex h-dvh w-full max-w-sm sm:max-w-md flex-col border-l border-border bg-card shadow-2xl animate-in slide-in-from-right duration-200">
-        <div className="border-b border-border px-4 sm:px-5 py-3.5">
-          <div className="flex items-center justify-between gap-3">
+        <div className="border-b border-border px-4 sm:px-5 pb-3.5">
+          <div className="-mx-4 sm:-mx-5 flex items-center justify-between gap-3 bg-gradient-to-r from-primary to-primary/75 px-4 sm:px-5 py-3.5 text-white">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="rounded-lg bg-primary/10 p-2 text-primary shrink-0">
+              <div className="rounded-lg bg-white/15 p-2 shrink-0">
                 <Bell className="h-4 w-4" aria-hidden />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <h3 className="font-display text-base font-semibold text-foreground whitespace-nowrap">
+                  <h3 className="font-display text-base font-semibold whitespace-nowrap">
                     Notifications
                   </h3>
                   {unreadCount > 0 && (
-                    <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-semibold text-primary whitespace-nowrap">
+                    <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-primary dark:text-blue-900 whitespace-nowrap">
                       {unreadCount} unread
                     </span>
                   )}
                 </div>
                 {unreadCount === 0 && (
-                  <p className="text-xs text-muted-foreground whitespace-nowrap">All caught up</p>
+                  <p className="text-xs text-white/80 whitespace-nowrap">All caught up</p>
                 )}
               </div>
             </div>
@@ -121,14 +121,14 @@ export default function NotificationDrawer({ open, onClose }: Props) {
               type="button"
               onClick={close}
               aria-label="Close notifications"
-              className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground shrink-0 transition-colors"
+              className="rounded-lg p-1.5 text-white/90 hover:bg-white/15 hover:text-white shrink-0 transition-colors"
             >
               <X className="h-5 w-5" />
             </button>
           </div>
 
           {(unreadCount > 0 || notifications.length > 0) && (
-            <div className="mt-2.5 flex items-center justify-between border-t border-border/50 pt-2 text-xs">
+            <div className="mt-2.5 flex items-center justify-between text-xs">
               <div>
                 {unreadCount > 0 ? (
                   <button

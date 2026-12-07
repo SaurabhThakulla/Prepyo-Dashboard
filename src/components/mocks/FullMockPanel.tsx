@@ -331,7 +331,7 @@ export default function FullMockPanel() {
             <div className="flex flex-col gap-3 border-t border-border bg-muted/20 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-xs text-muted-foreground">
                 {user?.subscription?.fullMocksFromPool
-                  ? `Uses ${IELTS_FULL_MOCK_CREDITS} AI credits from your monthly pool. The sections do not use your daily sub-tests.`
+                  ? `Uses ${IELTS_FULL_MOCK_CREDITS} of your AI credits. The sections do not use your daily sub-tests.`
                   : left > 0
                   ? `Uses one of your full mock tests (${limitLabel(left, !Number.isFinite(left))} left). The sections do not use your daily sub-tests.`
                   : 'You have used the full mock tests in your plan.'}{' '}

@@ -24,8 +24,8 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { EXAM_LABELS, EXAM_MAX_SCORE, ExamType, SkillType } from '@/lib/types';
-import { SYLLABUS, taskInstruction } from '@/lib/syllabus';
+import { examLabel, EXAM_MAX_SCORE, ExamType, SkillType } from '@/lib/types';
+import { SYLLABUS, taskInstruction, taskSummary } from '@/lib/syllabus';
 import { getTaskMetadata } from '@/lib/taskMetadata';
 import {
   formatQuestionDisplayNumber,
@@ -39,6 +39,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 export interface DrawerItem {
   id: string;
   title: string;
+  subtitle?: string;
   prompt?: string;
   difficulty?: string;
   imageKind?: string;
@@ -119,6 +120,8 @@ interface QuestionDrawerProps<T extends DrawerItem> {
   /** Shown as "Back to question" when a question is already open behind the list. */
   onClose?: () => void;
   exam: ExamType;
+  /** Name JLPT as NAT-TEST. */
+  natTest?: boolean;
   skill: SkillType;
   typeKey?: string | null;
   isMock?: boolean;
@@ -140,6 +143,7 @@ const PAGE_SIZE = 20;
 export default function QuestionDrawer<T extends DrawerItem>({
   onClose,
   exam,
+  natTest,
   skill,
   typeKey,
   isMock,
@@ -196,9 +200,10 @@ export default function QuestionDrawer<T extends DrawerItem>({
     return present(questions, 'typeName', [...new Set(extra), ...syllabus]);
   }, [questions, exam, skill]);
 
+  const nat = (text?: string) => (natTest ? text?.replace(/JLPT/g, 'NAT-TEST') : text);
   const taskMeta = useMemo(() => getTaskMetadata(exam, skill, typeKey, isMock), [exam, skill, typeKey, isMock]);
-  // The exam's own instruction line, where it prints one (EPS-TOPIK's Korean 지시문).
-  const instruction = !isMock && typeKey ? taskInstruction(exam, skill, typeKey) : undefined;
+  // JLPT shows the plain-English summary; EPS-TOPIK keeps its official Korean 지시문.
+  const instruction = !isMock && typeKey ? (exam === 'JLPT' ? taskSummary(exam, skill, typeKey) : taskInstruction(exam, skill, typeKey)) : undefined;
 
   // Filter & sort questions
   const filteredQuestions = useMemo(() => {
@@ -215,6 +220,7 @@ export default function QuestionDrawer<T extends DrawerItem>({
           dispNum === qNum ||
           dispNum.includes(qNum) ||
           q.title?.toLowerCase().includes(qLower) ||
+          q.subtitle?.toLowerCase().includes(qLower) ||
           q.prompt?.toLowerCase().includes(qLower) ||
           q.id.toLowerCase().includes(qLower)
         );
@@ -286,7 +292,7 @@ export default function QuestionDrawer<T extends DrawerItem>({
     >
       <div className="flex flex-col bg-slate-50 dark:bg-[#0c111b] sm:border border-slate-200 dark:border-white/10 sm:rounded-2xl overflow-hidden shadow-sm">
         {/* 1. Header: the sidebar's blue, with the search box on it */}
-        <div className="relative overflow-hidden p-4 sm:p-5 space-y-4 bg-gradient-to-br from-[#2a56cf] via-primary to-[#132e7d] dark:from-blue-900 dark:via-blue-950 dark:to-slate-950 text-white shrink-0">
+        <div className="relative overflow-hidden p-4 sm:p-5 space-y-4 bg-gradient-to-br from-[color:var(--brand-from,#2a56cf)] via-primary to-[color:var(--brand-to,#132e7d)] dark:from-blue-900 dark:via-blue-950 dark:to-slate-950 text-white shrink-0">
           <span aria-hidden className="pointer-events-none absolute -right-14 -top-20 h-52 w-52 rounded-full border-[24px] border-white/10" />
           <div className="relative flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -295,14 +301,14 @@ export default function QuestionDrawer<T extends DrawerItem>({
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <h2 className="font-display text-base sm:text-lg font-bold truncate">{taskMeta.name}</h2>
+                  <h2 className="font-display text-base sm:text-lg font-bold truncate">{nat(taskMeta.name)}</h2>
                   <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/15 border border-white/20 shrink-0">
-                    {EXAM_LABELS[exam]}
+                    {examLabel(exam, { natTest })}
                   </span>
                 </div>
-                <p className="text-xs text-white/70 truncate mt-0.5">{taskMeta.scoreWeight}</p>
+                <p className="text-xs text-white/70 truncate mt-0.5">{nat(taskMeta.scoreWeight)}</p>
                 {instruction && (
-                  <p lang="ko" className="text-xs text-white/85 font-medium truncate mt-0.5">
+                  <p lang={exam === 'EPS_TOPIK' ? 'ko' : undefined} className="text-xs text-white/85 font-medium truncate mt-0.5">
                     {instruction}
                   </p>
                 )}
@@ -495,6 +501,11 @@ export default function QuestionDrawer<T extends DrawerItem>({
                     <span className="block text-sm font-semibold text-slate-800 dark:text-slate-100 group-hover:text-primary dark:group-hover:text-white transition-colors truncate">
                       #{displayNumber} {displayTitle}
                     </span>
+                    {question.subtitle && (
+                      <span className="block text-xs text-slate-500 dark:text-slate-400 truncate">
+                        {question.subtitle}
+                      </span>
+                    )}
 
                     <div className="flex items-center gap-1.5 flex-wrap">
                       {question.difficulty && (

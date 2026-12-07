@@ -11,12 +11,32 @@ const SUPER = '⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ';
 const SUB = '₀₁₂₃₄₅₆₇₈₉';
 const PLAIN_SUPER = '0123456789+−n';
 
+// {漢字|かんじ}: furigana over kanji, as the SSW skill tests print it.
+const RUBY = /\{([^{}|]*[一-鿿々〆ヵヶ][^{}|]*)\|([ぁ-ゖァ-ー]+)\}/;
+
 /**
  * Unicode powers and indices (2¹⁰⁰, H₂O) as real <sup> and <sub> of ordinary
  * digits: many reading fonts have no glyphs for the Unicode ones, which then
  * come out tiny or in another font.
  */
 function Scripts({ text }: { text: string }) {
+  if (RUBY.test(text)) {
+    const parts = text.split(RUBY); // text, base, reading, text, …
+    return (
+      <>
+        {parts.map((part, i) =>
+          i % 3 === 1 ? (
+            <ruby key={i}>
+              {part}
+              <rt className="text-[0.55em] font-normal">{parts[i + 1]}</rt>
+            </ruby>
+          ) : i % 3 === 2 ? null : (
+            <Scripts key={i} text={part} />
+          ),
+        )}
+      </>
+    );
+  }
   const parts = text.split(/([⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ]+|[₀₁₂₃₄₅₆₇₈₉]+)/g);
   if (parts.length === 1) return <>{text}</>;
   return (

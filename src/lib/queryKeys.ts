@@ -27,9 +27,11 @@ export const queryKeys = {
   /** Just the unresolved count for the dashboard — a cheap limit=1 request. */
   unresolvedMistakeCount: () => ['mistakes', 'unresolved-count'] as const,
 
-  questions: (exam: ExamType, skill: SkillType) => ['questions', exam, skill] as const,
+  questions: (exam: ExamType, skill: SkillType, variant?: string) =>
+    (variant ? ['questions', exam, skill, variant] : ['questions', exam, skill]) as readonly unknown[],
 
-  mocks: (exam: ExamType) => ['mocks', exam] as const,
+  mocks: (exam: ExamType, variant?: string) =>
+    (variant ? ['mocks', exam, variant] : ['mocks', exam]) as readonly unknown[],
   mockAttempts: () => ['mocks', 'attempts'] as const,
 
   /** The reading task-type menu. Content, so it is the same for everyone. */

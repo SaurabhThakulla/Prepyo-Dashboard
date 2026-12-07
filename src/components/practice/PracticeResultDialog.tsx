@@ -9,6 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import type { PracticeResult } from '@/lib/hooks/usePracticeSession';
 import type { Question } from '@/lib/types';
+import { blanksFromDisplay } from './flow/history';
 
 interface Props {
   result: PracticeResult;
@@ -29,10 +30,12 @@ interface Props {
   /** A spoken answer's recording kept elsewhere, such as a mock test's. */
   recordingUrl?: string;
   description?: string;
+  /** False hides the AI coach, for someone other than the learner. */
+  coach?: boolean;
 }
 
 /** An answer's result as a pop-up; clicking outside closes it. */
-export default function PracticeResultDialog({ result, answerText, blankAnswers, recording, open, onOpenChange, onRedo, redoLabel = 'Redo', onNext, busy, taskType, recordingUrl, description = 'How this answer was marked, and what to work on next.', title = 'Your result' }: Props & { title?: string }) {
+export default function PracticeResultDialog({ result, answerText, blankAnswers, recording, open, onOpenChange, onRedo, redoLabel = 'Redo', onNext, busy, taskType, recordingUrl, coach, description = 'How this answer was marked, and what to work on next.', title = 'Your result' }: Props & { title?: string }) {
   // A past answer opened from history has no review: load it, so it shows the same card as a fresh result.
   const questionId = result.attempt && !result.review ? result.attempt.questionId : '';
   const past = useQuery({
@@ -59,7 +62,7 @@ export default function PracticeResultDialog({ result, answerText, blankAnswers,
         {spoken ? (
           <SpeakingResult evaluation={spoken} xpAwarded={result.xpAwarded} recording={recording} taskType={taskType} recordingUrl={recordingUrl} />
         ) : (
-          <PracticeResultCard result={result} bare answerText={answerText} blankAnswers={blankAnswers} taskType={taskType} recordingUrl={recordingUrl} />
+          <PracticeResultCard result={result} bare answerText={answerText} blankAnswers={blankAnswers} taskType={taskType} recordingUrl={recordingUrl} coach={coach} />
         )}
 
         <div className="flex flex-wrap items-center justify-end gap-2">
@@ -78,18 +81,4 @@ export default function PracticeResultDialog({ result, answerText, blankAnswers,
       </DialogContent>
     </Dialog>
   );
-}
-
-/** Gap-fill answers as stored with an attempt ("1: morning, 2: bakery" or "b1: morning"), keyed by blank id. */
-function blanksFromDisplay(review: Question | undefined, shown: string | undefined): Record<string, string> | undefined {
-  const blanks = review?.blanks ?? [];
-  if (blanks.length === 0 || !shown) return undefined;
-  const given: Record<string, string> = {};
-  for (const part of shown.split(',')) {
-    const m = part.trim().match(/^(\w+):\s*(.*)$/);
-    if (!m) continue;
-    const id = /^\d+$/.test(m[1]) ? blanks[Number(m[1]) - 1]?.id : m[1];
-    if (id) given[id] = m[2];
-  }
-  return Object.keys(given).length > 0 ? given : undefined;
 }

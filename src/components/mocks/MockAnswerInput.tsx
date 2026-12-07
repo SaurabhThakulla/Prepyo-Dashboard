@@ -5,7 +5,7 @@ import AnswerSelect from '@/components/ui/answer-select';
 import { Textarea } from '@/components/ui/textarea';
 import { AnswerSubmission, Question } from '@/lib/types';
 import ListeningAnswerInput from '@/components/practice/ListeningAnswerInput';
-import { isWordHighlightTask } from '@/lib/listening';
+import { choicesAreSpoken, isWordHighlightTask } from '@/lib/listening';
 import { allowsMultipleChoices } from '@/lib/choices';
 import { passageHasGaps } from '@/components/practice/InlineBlankPassage';
 import OptionContent, { hasPictureOptions } from '@/components/practice/OptionContent';
@@ -37,7 +37,7 @@ export default function MockAnswerInput({ question, answer, onChange }: MockAnsw
             return (
               <label
                 key={option.id}
-                className={`flex items-center gap-3 rounded-xl px-4 py-3 cursor-pointer text-[15px] leading-snug transition-colors ${checked ? 'bg-primary/10 font-medium text-foreground' : 'bg-muted/50 text-foreground hover:bg-primary/[0.06]'
+                className={`flex items-center gap-3 rounded-xl border px-4 py-3 cursor-pointer text-[15px] leading-snug transition-colors ${checked ? 'border-primary bg-primary/10 font-medium text-foreground' : 'border-transparent bg-muted/50 text-foreground hover:border-primary/40 hover:bg-primary/[0.06] dark:border-border'
                   }`}
               >
                 <input
@@ -53,7 +53,7 @@ export default function MockAnswerInput({ question, answer, onChange }: MockAnsw
                   }
                   className="h-[18px] w-[18px] shrink-0 cursor-pointer accent-primary"
                 />
-                <OptionContent option={option} index={optionIndex} />
+                <OptionContent option={choicesAreSpoken(question) ? { ...option, text: `${optionIndex + 1}` } : option} index={optionIndex} />
               </label>
             );
           })}

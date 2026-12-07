@@ -40,11 +40,14 @@ import { pteReportHref } from '@/lib/pteMock/catalog';
 import { PTE_MOCK_ATTEMPT_IDS, SECTION_MOCK_TITLES } from '@/components/mocks/ScoreReportList';
 import { SCALE } from '@/components/practice/PracticeResultCard';
 import { matchesTypeKey, SYLLABUS, typeKey } from '@/lib/syllabus';
-import { SkillType, ExamType, Evaluation, Mistake, MistakeAnalytics, MockAttempt, PracticeAttempt, isInstitutionStudent, isPremiumUser, isCdsSchemaExam } from '@/lib/types';
+import { examLabel, SkillType, ExamType, Evaluation, Mistake, MistakeAnalytics, MockAttempt, PracticeAttempt, isInstitutionStudent, isPremiumUser, isCdsSchemaExam, SSW_TESTS } from '@/lib/types';
 import { PteHistoryEntry } from '@/lib/pteMock/types';
-import { DEFAULT_PLANS, formatPlanName, premiumPlanIdFor } from '@/lib/subscriptions';
+import { DEFAULT_PLANS, formatPlanName, formatPlanPrice, premiumPlanIdFor } from '@/lib/subscriptions';
 import AskInstitution from '@/components/common/AskInstitution';
 import PracticeResultDialog from '@/components/practice/PracticeResultDialog';
+import { PastSetResult, PastSittingResult } from '@/components/practice/flow/MyScore';
+import { sittings } from '@/components/practice/flow/history';
+import { onExamScale } from '@/components/practice/ResultParts';
 import { cdsSetLink, useCdsMocks, useCdsSets } from '@/cds/cdsShared';
 
 const PAGE = 10;
@@ -306,7 +309,7 @@ export default function MistakesPage({ embedded = false }: { embedded?: boolean 
     if (isSuru) return rawMistakes.map(m => ({ ...m, isCorrect: m.resolved }));
     if (rawAttempts.length > 0) {
       const seen = new Set<string>();
-      const items: HistoryItem[] = rawAttempts.map(att => {
+      const toItem = (att: PracticeAttempt): HistoryItem => {
         seen.add(att.questionId);
         const matchingMistake = mistakesByQuestion.get(att.questionId);
         return {
@@ -329,7 +332,45 @@ export default function MistakesPage({ embedded = false }: { embedded?: boolean 
           attempt: att,
           lastAttemptedAt: att.createdAt,
         };
-      });
+      };
+      // A passage or listening part is one entry a sitting, as its result is one card.
+      // An EPS-TOPIK or JLPT set is saved by one submit, so its answers share one instant.
+      const setSubmit = (att: PracticeAttempt) => !att.setId && (att.exam === 'EPS_TOPIK' || att.exam === 'JLPT');
+      const bySet = new Map<string, PracticeAttempt[]>();
+      for (const att of rawAttempts) if (att.setId) bySet.set(att.setId, [...(bySet.get(att.setId) ?? []), att]);
+      const bySubmit = new Map<string, PracticeAttempt[]>();
+      for (const att of rawAttempts) if (setSubmit(att)) bySubmit.set(att.createdAt, [...(bySubmit.get(att.createdAt) ?? []), att]);
+      const items: HistoryItem[] = rawAttempts.filter(att => !att.setId && !setSubmit(att)).map(toItem);
+      const merge = (attempts: PracticeAttempt[], at: string, title: string, isSet: boolean): HistoryItem => {
+        const parts = attempts.map(toItem);
+        const right = attempts.filter(a => a.isCorrect).length;
+        return {
+          ...parts[0],
+          id: attempts[0].id,
+          questionTitle: title,
+          typeName: [...new Set(parts.map(p => p.typeName))].join(', '),
+          failedCount: Math.max(...parts.map(p => p.failedCount ?? 0)),
+          resolved: parts.every(p => p.resolved),
+          isCorrect: parts.every(p => p.isCorrect),
+          // A set counts questions right, as its card does; a part counts the marks.
+          score: isSet ? right : attempts.reduce((n, a) => n + a.score, 0),
+          maxScore: isSet ? attempts.length : attempts.reduce((n, a) => n + a.maxScore, 0),
+          attempt: undefined,
+          sitting: attempts,
+          isSet,
+          lastAttemptedAt: at,
+        };
+      };
+      for (const group of bySet.values()) {
+        for (const s of sittings(group)) {
+          if (s.kind === 'sitting') items.push(merge(s.attempts, s.at, s.attempts[0].setTitle || s.attempts[0].questionTitle || 'Passage', false));
+        }
+      }
+      for (const [at, group] of bySubmit) {
+        // One answer on its own (an admin's single question) stays its own entry.
+        if (group.length === 1) items.push(toItem(group[0]));
+        else items.push(merge(group, at, `${group[0].typeName || 'Practice'} · set of ${group.length}`, true));
+      }
 
       for (const m of rawMistakes) {
         if (!seen.has(m.questionId)) {
@@ -405,24 +446,24 @@ export default function MistakesPage({ embedded = false }: { embedded?: boolean 
     <div className={`relative w-full overflow-hidden ${embedded ? 'min-h-[28rem]' : 'pb-16'}`}>
       {/* Paid users see their own history; Suru sees blurred sample data under the upgrade card. */}
       <div
-        className={`mx-auto w-full space-y-6 sm:space-y-8 ${embedded ? '' : 'max-w-5xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8'} ${
+        className={`mx-auto w-full space-y-6 sm:space-y-8 ${embedded ? 'p-5 sm:p-6' : 'max-w-5xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8'} ${
           isSuru ? 'filter blur-[5px] opacity-60 pointer-events-none select-none transition-all' : ''
         }`}
         aria-hidden={isSuru ? 'true' : undefined}
       >
-        <header className="flex flex-wrap items-center justify-between gap-4">
+        <header className={`flex items-center justify-between gap-3 bg-gradient-to-r from-primary to-primary/75 text-white sm:flex-wrap sm:gap-4 ${embedded ? '-mx-5 -mt-5 px-5 py-3 sm:-mx-6 sm:-mt-6 sm:px-6 sm:py-4' : 'rounded-2xl px-4 py-3.5 sm:px-6 sm:py-5'}`}>
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 sm:flex">
               <History className="w-5 h-5" />
             </span>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 {embedded
-                  ? <h2 className="font-display text-lg font-bold tracking-tight text-foreground">Practice history</h2>
-                  : <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-foreground">Practice history</h1>}
-                <span className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground">{activeExam}</span>
+                  ? <h2 className="font-display text-lg font-bold tracking-tight">Practice history</h2>
+                  : <h1 className="font-display text-xl sm:text-3xl font-bold tracking-tight">Practice history</h1>}
+                <span className="hidden rounded-md bg-white/15 px-1.5 py-0.5 text-[11px] font-semibold sm:inline">{examLabel(activeExam, user)}</span>
               </div>
-              <p className="text-xs sm:text-sm text-muted-foreground">
+              <p className="hidden text-sm text-white/80 sm:block">
                 Your answers from the past 4 weeks, with the right answer and why.
               </p>
             </div>
@@ -432,7 +473,7 @@ export default function MistakesPage({ embedded = false }: { embedded?: boolean 
               <button
                 type="button"
                 aria-label={`Filter by skill: ${skillLabel(selectedSkill)}`}
-                className="group inline-flex h-10 min-w-[10rem] items-center gap-2.5 rounded-xl border border-border/80 bg-card pl-1.5 pr-3 text-sm font-semibold text-foreground shadow-xs transition-colors outline-none hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-primary/40 data-[state=open]:border-primary/50"
+                className="group inline-flex h-10 min-w-[8.5rem] shrink-0 items-center gap-2 sm:min-w-[10rem] sm:gap-2.5 rounded-xl border border-border/80 bg-card pl-1.5 pr-3 text-sm font-semibold text-foreground shadow-xs transition-colors outline-none hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-primary/40 data-[state=open]:border-primary/50"
               >
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   {React.createElement(SKILL_ICONS[selectedSkill] || Layers, { className: 'w-4 h-4' })}
@@ -519,13 +560,17 @@ export default function MistakesPage({ embedded = false }: { embedded?: boolean 
         )}
       </div>
 
-      {opened && (
+      {opened?.sitting && opened.isSet && <PastSetResult attempts={opened.sitting} title={opened.questionTitle} onClose={() => setOpened(null)} />}
+      {opened?.sitting && !opened.isSet && <PastSittingResult attempts={opened.sitting} title={opened.questionTitle} onClose={() => setOpened(null)} />}
+      {opened && !opened.sitting && (
         <PracticeResultDialog
           title={opened.questionTitle}
           result={opened.evaluation
             ? { evaluation: opened.evaluation, xpAwarded: 0 }
             : { attempt: opened.attempt ?? attemptFromMistake(opened), xpAwarded: 0 }}
           recording={null}
+          // A PTE task's skill scores, as its live result shows them (the config matches it by name).
+          taskType={opened.exam === 'PTE' ? opened.typeName : undefined}
           open
           onOpenChange={o => !o && setOpened(null)}
           onRedo={() => navigate(redoHref(opened))}
@@ -539,7 +584,8 @@ export default function MistakesPage({ embedded = false }: { embedded?: boolean 
         <div className={embedded
           ? 'absolute inset-0 z-20 flex justify-center items-start py-4 sm:pt-10 px-4 pointer-events-none'
           : 'fixed inset-x-0 top-14 lg:top-16 bottom-[var(--mobile-nav-h,0px)] z-20 flex justify-center items-start py-4 sm:pt-10 px-4 pointer-events-none'}>
-          <div className="pointer-events-auto relative w-full max-w-lg max-h-full overflow-y-auto overscroll-contain bg-card/95 backdrop-blur-md border border-border/90 shadow-2xl rounded-3xl p-5 sm:p-7 text-center space-y-4">
+          {/* On the home page the card nearly fills a phone screen: overscroll-contain would trap the swipe there, so the page could not scroll. */}
+          <div className={`pointer-events-auto relative w-full max-w-lg max-h-full overflow-y-auto ${embedded ? '' : 'overscroll-contain'} bg-card/95 backdrop-blur-md border border-border/90 shadow-2xl rounded-3xl p-5 sm:p-7 text-center space-y-4`}>
             {/* Ambient radiant glow */}
             <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-72 h-72 bg-gradient-to-br from-amber-500/25 via-blue-500/15 to-transparent rounded-full blur-3xl pointer-events-none" />
 
@@ -579,7 +625,7 @@ export default function MistakesPage({ embedded = false }: { embedded?: boolean 
                   <ArrowRight className="w-4 h-4" />
                 </Button>
                 <p className="text-[11px] text-muted-foreground font-medium">
-                  {formatPlanName(offer.id)} is NPR {offer.priceNPR.toLocaleString('en-US')} a month · Instant access to all premium features
+                  {formatPlanName(offer.id)} is {formatPlanPrice(offer, activeExam)} {offer.id === 'cds_annual' ? 'a year' : 'a month'} · Instant access to all premium features
                 </p>
               </div>
               )}
@@ -628,6 +674,10 @@ type HistoryItem = Omit<Mistake, 'exam' | 'skill'> & {
   score?: number;
   maxScore?: number;
   attempt?: PracticeAttempt;
+  /** A passage or listening part sat in one go: its answers, oldest first. */
+  sitting?: PracticeAttempt[];
+  /** The sitting is an EPS-TOPIK or JLPT question set, not a passage or part. */
+  isSet?: boolean;
   evaluation?: Evaluation;
 };
 
@@ -670,7 +720,7 @@ function mockItem(id: string, title: string, href: string, skill: HistoryItem['s
 // IELTS (and other exams') mocks: a sectional mock has one skill score, the full mock all four.
 function mockAttemptItem(a: MockAttempt, title: string): HistoryItem {
   const skills = Object.keys(a.skillScores ?? {}) as SkillType[];
-  const max = SCALE[a.exam]?.max ?? 100;
+  const max = SSW_TESTS[a.examVersionId]?.max ?? SCALE[a.exam]?.max ?? 100;
   return mockItem(a.id, title, `/mocks?review=${a.id}`, skills.length === 1 ? skills[0] : 'full',
     a.exam === 'IELTS' ? a.userScore : Math.round(a.userScore), max, a.completedAt);
 }
@@ -744,20 +794,20 @@ function Stat({
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`group flex min-w-0 flex-col rounded-2xl border p-4 text-left shadow-card transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+      className={`group flex min-w-0 flex-col rounded-2xl border p-3 sm:p-4 text-left shadow-card transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
         active ? STAT_TONES[tone].active : 'border-border/70 bg-card hover:border-border'
       }`}
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-1.5 sm:gap-3">
         <div className="min-w-0">
           <p className="truncate text-[13px] font-semibold text-muted-foreground">{label}</p>
-          <p className="mt-1 font-display text-3xl font-black leading-none tabular-nums text-foreground">{value}</p>
+          <p className="mt-1 font-display text-2xl sm:text-3xl font-black leading-none tabular-nums text-foreground">{value}</p>
         </div>
-        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${STAT_TONES[tone].icon}`}>
-          <Icon className="w-5 h-5" />
+        <span className={`flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-lg sm:rounded-xl ${STAT_TONES[tone].icon}`}>
+          <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
         </span>
       </div>
-      <p className="mt-3 truncate text-xs text-muted-foreground">{hint}</p>
+      <p className="mt-2 text-[11px] leading-snug text-muted-foreground sm:mt-3 sm:truncate sm:text-xs">{hint}</p>
       {children}
     </button>
   );
@@ -800,6 +850,8 @@ function HistoryCard({ item, onOpen }: { item: HistoryItem; onOpen?: () => void 
   const SkillIcon = SKILL_ICONS[item.skill] || Layers;
   const hasScore = typeof item.score === 'number' && typeof item.maxScore === 'number' && item.maxScore > 0;
   const ratio = hasScore ? item.score! / item.maxScore! : item.isCorrect || item.resolved ? 1 : 0;
+  // A marked answer shows PTE /90 and IELTS /9, as its result card does.
+  const scaled = hasScore && (item.attempt || item.sitting) ? onExamScale(item.exam, ratio) : null;
   // Outcome colour: green from 70%, amber for partial credit, rose for wrong.
   const TONE = {
     good: { bar: 'bg-emerald-500', pill: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-emerald-500/20' },
@@ -827,7 +879,8 @@ function HistoryCard({ item, onOpen }: { item: HistoryItem; onOpen?: () => void 
         </span>
       </span>
       <span className={`shrink-0 rounded-xl px-2.5 py-1 font-display text-base font-bold tabular-nums ring-1 ring-inset ${TONE.pill}`}>
-        {hasScore ? <>{item.score}<span className="text-xs font-semibold opacity-70">/{item.maxScore}</span></> : item.evaluation ? '—' : ratio >= 1 ? 'Correct' : 'Wrong'}
+        {scaled ? <>{scaled.score}<span className="text-xs font-semibold opacity-70">/{scaled.max}</span></>
+          : hasScore ? <>{item.score}<span className="text-xs font-semibold opacity-70">/{item.maxScore}</span></> : item.evaluation ? '—' : ratio >= 1 ? 'Correct' : 'Wrong'}
       </span>
     </>
   );

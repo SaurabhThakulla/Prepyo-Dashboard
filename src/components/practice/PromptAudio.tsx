@@ -888,7 +888,8 @@ function RecordedAudio({
   );
 }
 
-const SPEED_OPTIONS = [1.0, 1.25, 1.5, 2.0];
+// Slower speeds help a beginner catch every word.
+export const SPEED_OPTIONS = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
 
 interface VoicePanelProps {
   /** The control can no longer be used, as after a recording's one play. */
@@ -963,7 +964,7 @@ export function VoicePanel({
       >
         {SPEED_OPTIONS.map(s => (
           <option key={s} value={s} className="bg-background text-foreground font-sans font-medium">
-            {s.toFixed(1)}x
+            {s}x
           </option>
         ))}
       </select>

@@ -3,8 +3,10 @@ import { CheckCircle2, XCircle } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle, dialogBand } from '@/components/ui/dialog';
 import QuestionFigure from '@/components/practice/QuestionFigure';
 import { GAP } from '@/lib/listeningTypes';
+import { marksOf, partsOf } from '@/lib/hooks/useReading';
 import { READING_TYPES } from '@/lib/readingTypes';
 import { AnswerSubmission, PracticeAttempt, Question } from '@/lib/types';
+import { onExamScale } from '@/components/practice/ResultParts';
 
 export interface MarkedAnswer {
   attempt: PracticeAttempt;
@@ -24,6 +26,20 @@ const given = (answer?: AnswerSubmission) =>
  */
 const isChoiceList = (question: Question, typeId: string) =>
   /mcq/.test(typeId) && (question.options ?? []).some(option => option.text.trim() && option.text.trim() !== option.id);
+
+/**
+ * A part's marks, as the server scores them: a mark a gap, a box pair or a letter
+ * asked for; a question with no answer counts as wrong. Live and history both use it.
+ */
+export function partMarks(questions: Question[], marked: Record<string, { attempt: PracticeAttempt; review?: Question }>) {
+  const total = questions.reduce((sum, q) => sum + partsOf(q, marked[q.id]?.review), 0);
+  const correct = questions.reduce((sum, q) => sum + (marked[q.id] ? marksOf(q, marked[q.id].attempt, marked[q.id].review) : 0), 0);
+  // PTE and IELTS show the exam's own scale (/90, /9), as a single item's result does. The attempt
+  // records the exam it was sat under: a shared passage's question may be set by both.
+  const exam = questions.map(q => marked[q.id]?.attempt.exam).find(Boolean) ?? questions[0]?.exam;
+  const scaled = onExamScale(exam, total ? correct / total : 0);
+  return { correct, total, scaled };
+}
 
 /** A set of questions in the result: a listening group, or a reading set (its first number is where it starts). */
 export interface ResultGroup {
@@ -56,7 +72,9 @@ export default function ListeningPartResult({ open, onOpenChange, title, groups,
 
   const questions = groups.flatMap(group => group.questions);
   const right = (question: Question) => Boolean(marked[question.id]?.attempt.isCorrect);
-  const correct = questions.filter(right).length;
+  const partly = (question: Question) => !right(question) && (marked[question.id]?.attempt.score ?? 0) > 0;
+  // Marks, not questions: a gap-fill is a mark per gap, as the server scores it.
+  const { correct, total, scaled } = partMarks(questions, marked);
   const group = groups[Math.min(shown, groups.length - 1)];
 
   return (
@@ -70,7 +88,7 @@ export default function ListeningPartResult({ open, onOpenChange, title, groups,
         <div className="grid gap-3 sm:grid-cols-[11rem_minmax(0,1fr)]">
           <section className="rounded-2xl border border-border text-center">
             <h3 className="border-b border-border py-2 text-xs font-semibold text-muted-foreground">Score</h3>
-            <Gauge correct={correct} total={questions.length} />
+            <Gauge correct={correct} total={total} scaled={scaled} />
           </section>
           <section className="rounded-2xl border border-border">
             <h3 className="border-b border-border py-2 text-center text-xs font-semibold text-muted-foreground">Your score</h3>
@@ -90,6 +108,8 @@ export default function ListeningPartResult({ open, onOpenChange, title, groups,
                       className={`inline-flex h-9 w-9 items-center justify-center rounded-full border text-xs font-bold tabular-nums ${
                         right(question)
                           ? 'border-emerald-500 bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200'
+                          : partly(question)
+                          ? 'border-amber-400 bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200'
                           : 'border-rose-400 bg-rose-50 text-rose-800 dark:bg-rose-500/15 dark:text-rose-200'
                       }`}
                     >
@@ -125,7 +145,7 @@ export default function ListeningPartResult({ open, onOpenChange, title, groups,
 }
 
 /** A half-circle filled to the share of right answers. */
-function Gauge({ correct, total }: { correct: number; total: number }) {
+function Gauge({ correct, total, scaled }: { correct: number; total: number; scaled: { score: number; max: number } | null }) {
   const share = total ? Math.round((correct / total) * 100) : 0;
   const tone = share >= 70 ? 'stroke-emerald-500' : share >= 40 ? 'stroke-amber-500' : 'stroke-rose-500';
   return (
@@ -136,8 +156,9 @@ function Gauge({ correct, total }: { correct: number; total: number }) {
           <path d="M10 50 A40 40 0 0 1 90 50" fill="none" strokeWidth="10" strokeLinecap="round" pathLength={100} strokeDasharray={`${share} 100`} className={tone} />
         )}
       </svg>
-      <p className="-mt-5 text-2xl font-bold tabular-nums text-foreground">{correct}</p>
-      <p className="text-sm text-muted-foreground">out of {total}</p>
+      <p className="-mt-5 text-2xl font-bold tabular-nums text-foreground">{scaled ? scaled.score : correct}</p>
+      <p className="text-sm text-muted-foreground">out of {scaled ? scaled.max : total}</p>
+      {scaled && <p className="mt-1 text-xs text-muted-foreground">{correct} of {total} marks</p>}
     </div>
   );
 }
@@ -152,6 +173,10 @@ function AnswerReview({ number, question, typeId, answer, result }: {
   const key = result?.review.correctAnswers ?? [];
   const yours = given(answer);
   const prompt = question.prompt.replace(GAP, '______');
+
+  if (question.blanks?.length) {
+    return <BlanksReview number={number} question={question} answer={answer} result={result} />;
+  }
 
   if (typeId === READING_TYPES.reorderParagraphs) {
     return <ReorderReview number={number} options={question.options ?? []} yours={answer?.selectedOptions ?? []} correct={key} />;
@@ -226,6 +251,51 @@ function AnswerReview({ number, question, typeId, answer, result }: {
     </p>
   );
 }
+
+/** A gap-fill (PTE's fill in the blanks): each gap's answer, right or wrong, and the key where it is wrong. */
+function BlanksReview({ number, question, answer, result }: {
+  number: number;
+  question: Question;
+  answer?: AnswerSubmission;
+  result?: MarkedAnswer;
+}) {
+  const keys = result?.review.blanks ?? question.blanks ?? [];
+  const filled = answer?.blankResponses ?? {};
+  const right = keys.filter(blank => accepts(blank, filled[blank.id])).length;
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-semibold text-foreground sm:text-base">
+        <span className="tabular-nums">{number}.</span> {right} of {keys.length} blanks right
+      </p>
+      <ol className="flex flex-wrap gap-2">
+        {keys.map((blank, i) => {
+          const yours = (filled[blank.id] ?? '').trim();
+          const ok = accepts(blank, yours);
+          return (
+            <li key={blank.id} className="inline-flex flex-wrap items-center gap-1.5 rounded-lg border border-border px-2 py-1 text-sm">
+              <span className="text-xs font-bold tabular-nums text-muted-foreground">{i + 1}</span>
+              <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold ${ok ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200' : 'bg-rose-50 text-rose-800 dark:bg-rose-500/15 dark:text-rose-200'}`}>
+                {ok ? <CheckCircle2 className="h-3.5 w-3.5" aria-label="Correct" /> : <XCircle className="h-3.5 w-3.5" aria-label="Wrong" />}
+                {yours || 'Not answered'}
+              </span>
+              {!ok && blank.correctAnswer && (
+                <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-1.5 py-0.5 font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200">
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-label="Correct answer" />
+                  {blank.correctAnswer}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+/** Mirrors scoring.blankAccepts: words compared without case or surrounding punctuation. */
+const words = (s?: string) => (s ?? '').toLowerCase().replace(/[^\p{L}\p{N}\s']+/gu, ' ').trim().split(/\s+/).join(' ');
+const accepts = (blank: NonNullable<Question['blanks']>[number], given?: string) =>
+  Boolean(words(given)) && [blank.correctAnswer, ...(blank.acceptedAnswers ?? [])].some(key => key && words(key) === words(given));
 
 const BOX = 40; // px, one lettered box
 const GAP_PX = 10; // px between boxes
