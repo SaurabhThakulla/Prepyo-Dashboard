@@ -220,6 +220,27 @@ export function sceneXml(kind: SceneKind, id: string, withRiver = true): string 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-600 0 1800 1000" preserveAspectRatio="xMidYMin slice" width="100%" height="100%">${DEFS3}<rect x="-600" width="1800" height="1000" fill="${p.grass}"/><g transform="scale(-1 1)">${body}</g>${body}<g transform="translate(1200 0) scale(-1 1)">${body}</g>${withRiver ? river(18) : ''}</svg>`;
 }
 
+/** A unit's scene as a CSS background image (web), for drawing at 1:1, repeated: size it 1800px by 1000px. */
+export const sceneImage = (unitId: string) =>
+  `url("data:image/svg+xml,${encodeURIComponent(sceneXml(UNIT_SCENE_KIND[unitId] ?? 'meadow', unitId, false))}")`;
+
+/** Puffy clouds for the sky over the map, web and mobile: circles [x, y, r] round each cloud's middle. */
+export const CLOUD_PUFFS: [number, number, number][][] = [
+  [[-24, 3, 11], [-9, -2, 15], [8, -5, 16], [25, 1, 12], [0, 5, 12], [-14, 6, 9], [16, 6, 10]], // wide
+  [[-15, 3, 11], [0, -6, 16], [15, 2, 12], [-4, 6, 10], [8, 6, 9]], // tall
+  [[-11, 2, 9], [2, -3, 12], [13, 3, 8], [0, 5, 8]], // small
+];
+
+/**
+ * The sky's clouds in a strip 2400 wide (x from -1200, its middle at the screen's middle) whose horizon
+ * is at y 78: [x, y, scale, shape]. All sit between y 30 and 66, inside even a short phone's sky.
+ */
+export const SKY_CLOUDS: [number, number, number, number][] = [
+  [-120, 52, 0.55, 0], [60, 38, 0.4, 2], [150, 58, 0.45, 1], [-60, 36, 0.35, 2],
+  [-420, 46, 0.6, 1], [360, 44, 0.55, 0], [640, 54, 0.6, 2], [-700, 52, 0.55, 0],
+  [880, 40, 0.5, 1], [-960, 42, 0.5, 2], [1080, 52, 0.55, 0], [-1140, 56, 0.6, 1],
+];
+
 /**
  * Where stop `i` of unit `seed` sits across the map, from -1 (left) to 1
  * (right): every unit snakes its own way, like a Candy Crush map. Stop 0 is

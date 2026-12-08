@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { lessonHref, type Unit } from '@/data/learnKorean';
 import { useLearnProgress } from '@/lib/hooks/useLearnProgress';
 import { useLearnCourse } from '@/lib/learn/course';
-import { sceneXml, UNIT_SCENE_KIND, windAt } from '@/lib/learn/scenes';
+import { CLOUD_PUFFS, sceneImage, SKY_CLOUDS, windAt } from '@/lib/learn/scenes';
 import { lessonStars, levelNumber, lessonState, nextLesson, unitDoneCount } from '@/lib/learn/progress';
 
 /** Each unit's colours. Written out in full so Tailwind keeps every class. */
@@ -104,21 +104,11 @@ export default function LearnPage() {
   }, [focusUnit, upNextKey]);
 
   return (
-    // The world: a sky and the map bent over it like a globe.
+    // The world: a sky and the map rolling away over a low horizon, as on a game map.
     <div className="learn-world">
     <WorldSky />
+    <HorizonGlow />
     <div className="learn-globe">
-      {/* The globe: a horizon glow at the top and shade at the sides, so the map seems to curve away as it scrolls. */}
-      <div
-        aria-hidden
-        className="pointer-events-none fixed inset-0 z-[5]"
-        style={{
-          background:
-            'radial-gradient(ellipse 75% 110% at 50% 62%, transparent 62%, rgba(0,0,0,.22) 100%)',
-        }}
-      />
-      {/* Distant hills in a haze along the horizon; bent with the map, so they follow its curve. */}
-      <Horizon />
       <GlobeBend>
       <div className="learn-globe-scroll">
 
@@ -164,7 +154,7 @@ function UnitPath({
 }) {
   const style = UNIT_STYLE[unit.id] ?? UNIT_STYLE.hangul;
   const hex = UNIT_HEX[unit.id] ?? '#0ea5e9';
-  const scene = useMemo(() => sceneXml(UNIT_SCENE_KIND[unit.id] ?? 'meadow', unit.id, false), [unit.id]);
+  const scene = useMemo(() => sceneImage(unit.id), [unit.id]);
   const listRef = useRef<HTMLOListElement>(null);
   const [openAt, setOpenAt] = useState<number | null>(null);
   const openLesson = openAt === null ? undefined : unit.lessons[openAt];
@@ -174,10 +164,15 @@ function UnitPath({
   const reached = firstOpen === -1 ? states.length : firstOpen;
 
   return (
-    <section id={`unit-${unit.id}`} className="relative isolate flex scroll-mt-20 flex-col-reverse gap-6 overflow-hidden px-2 pb-6 pt-8 sm:px-3">
+    <section id={`unit-${unit.id}`} className={`relative isolate flex scroll-mt-20 flex-col-reverse gap-6 overflow-hidden px-2 pt-8 sm:px-3 ${unit.number === 1 ? 'pb-[calc(var(--mobile-nav-h,0px)+1.5rem)]' : 'pb-6'}`}>
       {/* The unit's own landscape, sky to ground, drawn behind its path. */}
-      {/* At one scale on every screen (a scene unit is a pixel), so its side columns stay clear of the road. */}
-      <div aria-hidden className="pointer-events-none absolute inset-y-0 left-1/2 -z-10 w-[max(1800px,100%)] -translate-x-1/2 dark:brightness-[.8]" dangerouslySetInnerHTML={{ __html: scene }} />
+      {/* At one scale on every screen (a scene unit is a pixel), repeated down a tall unit rather than stretched,
+          so its trees and houses keep their size and stay in the side columns, clear of the road. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 -z-10 dark:brightness-[.8]"
+        style={{ backgroundImage: scene, backgroundSize: '1800px 1000px', backgroundPosition: 'center top', backgroundRepeat: 'repeat' }}
+      />
       {/* Half a river at each edge: two units meet in one stream with soft banks, not a hard line. */}
       <Shore at="top" />
       <Shore at="bottom" />
@@ -264,17 +259,18 @@ function UnitPath({
         />
       </ol>
 
-      {/* The level card: a ribbon with the level, its stars, what it teaches, then a big Play. */}
+      {/* The level card: a ribbon with the level, its stars, what it teaches, then a big Play.
+          A floating card on a phone too (not a sheet), narrow enough for the ribbon's tails to show. */}
       <Dialog open={openAt !== null} onOpenChange={o => !o && setOpenAt(null)}>
         {openLesson && openAt !== null && (
-          <DialogContent className="max-w-[22rem] border-0 bg-transparent p-0 pt-8 shadow-none [&>button]:hidden">
+          <DialogContent centered className="w-[calc(100%-5rem)] max-w-[22rem] overflow-visible border-0 bg-transparent p-0 pt-8 shadow-none [&>button]:hidden">
             <div className="card-pop relative rounded-[2rem] border-[5px] border-white bg-gradient-to-b from-sky-50 to-white px-5 pb-6 pt-12 text-center shadow-[0_20px_50px_rgba(0,0,0,.45)] dark:border-slate-600 dark:bg-slate-900">
               {/* The ribbon across the top. */}
-              <div className="absolute -top-7 left-1/2 w-[112%] -translate-x-1/2">
+              <div className="absolute -top-7 left-1/2 w-[calc(100%+2rem)] -translate-x-1/2">
                 <div className="relative mx-auto rounded-2xl px-4 py-3 text-white shadow-lg" style={{ background: `linear-gradient(${hex}, color-mix(in srgb, ${hex} 70%, black))` }}>
                   {/* Notched ribbon tails, tucked behind and below each end. */}
-                  <span aria-hidden className="absolute -left-7 top-4 -z-10 h-full w-12" style={{ background: `color-mix(in srgb, ${hex} 55%, black)`, clipPath: 'polygon(0 0, 100% 0, 100% 100%, 0 100%, 35% 50%)' }} />
-                  <span aria-hidden className="absolute -right-7 top-4 -z-10 h-full w-12" style={{ background: `color-mix(in srgb, ${hex} 55%, black)`, clipPath: 'polygon(0 0, 100% 0, 65% 50%, 100% 100%, 0 100%)' }} />
+                  <span aria-hidden className="absolute -left-6 top-4 -z-10 h-full w-12" style={{ background: `color-mix(in srgb, ${hex} 55%, black)`, clipPath: 'polygon(0 0, 100% 0, 100% 100%, 0 100%, 35% 50%)' }} />
+                  <span aria-hidden className="absolute -right-6 top-4 -z-10 h-full w-12" style={{ background: `color-mix(in srgb, ${hex} 55%, black)`, clipPath: 'polygon(0 0, 100% 0, 65% 50%, 100% 100%, 0 100%)' }} />
                   <p className="text-[11px] font-black uppercase tracking-[.2em] text-white/85">Unit {unit.number}</p>
                   <DialogTitle className="font-display text-2xl font-black !text-white drop-shadow-[0_2px_0_rgba(0,0,0,.3)]">
                     {openLesson.test ? 'Unit test' : `Level ${levelNumber(units, unit.id, openAt)}`}
@@ -429,7 +425,38 @@ function MusicToggle() {
 }
 
 /**
- * The globe's bend: the map's upper part is squeezed up into a round horizon, more
+ * The horizon, in pixels of the globe's frame: a low, nearly flat crest about a tenth
+ * of the way down (a little higher in the middle, `sag` lower at the sides), with the
+ * sky above it; the land rolls away into it within `band` of the top.
+ */
+const globeArc = (W: number, H: number) => ({ top: H * 0.09, sag: Math.min(W * 0.04, 30), band: H * 0.5 });
+
+/** A soft light along the horizon, behind the land, so the land's round edge stands against the sky. */
+function HorizonGlow() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<[number, number] | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setSize([el.clientWidth, el.clientHeight]));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const arc = size && globeArc(size[0], size[1]);
+  return (
+    <div ref={ref} aria-hidden className="pointer-events-none absolute inset-0">
+      {size && arc && (
+        <svg width={size[0]} height={size[1]} className="absolute inset-0 blur-md">
+          {/* The land's edge is y = top + sag·x² (x from -1 to 1): this quadratic curve. */}
+          <path className="horizon-glow" d={`M0 ${arc.top + arc.sag} Q${size[0] / 2} ${arc.top - arc.sag} ${size[0]} ${arc.top + arc.sag}`} fill="none" strokeWidth={28} />
+        </svg>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The globe's bend: the map's upper part is squeezed up into the horizon, more
  * and more the nearer it gets, as if the world curves away (the lower part, where
  * the learner taps, stays as it is). An SVG displacement filter over the map's
  * frame, with a map made on a canvas to fit the frame: green moves pixels up.
@@ -448,10 +475,7 @@ function GlobeBend({ children }: { children: React.ReactNode }) {
       c.width = w; c.height = h;
       const ctx = c.getContext('2d');
       if (!ctx || !W || !H) return;
-      // The horizon: this far down in the middle, an arc dropping lower towards the sides.
-      const top = H * 0.06;
-      const sag = Math.min(W * 0.1, H * 0.2);
-      const band = H * 0.45; // the land bends within this much of the top
+      const { top, sag, band } = globeArc(W, H);
       const scale = 2 * (top + sag) + 8; // the most a pixel moves, both ways
       const img = ctx.createImageData(w, h);
       for (let x = 0; x < w; x++) {
@@ -495,17 +519,41 @@ function GlobeBend({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** The sky the globe curves away under: a sun and drifting clouds (not bent, so they stay round). */
+/**
+ * The sky the globe curves away under: a sun, puffy clouds and a few birds (not bent, so they stay
+ * round), and a pale bank of far clouds fading into the horizon, so the land meets mist, not a cut.
+ * Drawn at one scale, 2400 wide and centred, with its y 78 on the horizon (globeArc's top, 9%).
+ */
+const WORLD_SKY = (() => {
+  const puffs = (shape: number, dy: number, dr: number) =>
+    CLOUD_PUFFS[shape].map(([x, y, r]) => `<circle cx="${x}" cy="${y + dy}" r="${r + dr}"/>`).join('');
+  // A blue-grey underside showing below a white top: a round cloud with some depth, no flat base.
+  const cloud = ([x, y, s, shape]: [number, number, number, number]) =>
+    // Placed by the outer group: the drift animation's CSS transform would replace a transform on its own group.
+    `<g transform="translate(${x} ${y}) scale(${s})"><g class="scene-cloud"><g fill="#c5dcf3">${puffs(shape, 0, 0)}</g><g fill="#fff">${puffs(shape, -3, -1)}</g></g></g>`;
+  const bank = Array.from({ length: 72 }, (_, i) => {
+    const r = 15 + 6 * Math.sin(i * 1.3) + 4 * Math.sin(i * 0.7);
+    return `<circle cx="${-1200 + i * 34}" cy="${(84 - r * 0.35).toFixed(1)}" r="${r.toFixed(1)}"/>`;
+  }).join('');
+  const bird = (x: number, y: number, s: number) =>
+    `<path transform="translate(${x} ${y}) scale(${s})" d="M-6 0Q-3-4 0 0Q3-4 6 0"/>`;
+  return (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1200 0 2400 100" width="2400" height="100">' +
+    '<defs><radialGradient id="sun"><stop offset=".5" stop-color="#ffe066"/><stop offset=".65" stop-color="#ffd43b" stop-opacity=".45"/><stop offset="1" stop-color="#ffd43b" stop-opacity="0"/></radialGradient>' +
+    '<linearGradient id="bank" gradientUnits="userSpaceOnUse" x1="0" y1="56" x2="0" y2="90"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".55" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>' +
+    `<g class="sky-bank" fill="url(#bank)">${bank}</g>` +
+    '<circle cx="120" cy="40" r="40" fill="url(#sun)"/><circle cx="120" cy="40" r="19" fill="#ffe066"/><circle cx="114" cy="34" r="6" fill="#fff" opacity=".55"/>' +
+    SKY_CLOUDS.map(cloud).join('') +
+    `<g class="scene-cloud" fill="none" stroke="#4a6a8a" stroke-width="1.4" stroke-linecap="round">${bird(-30, 30, 1)}${bird(-16, 36, 0.8)}${bird(-44, 37, 0.7)}${bird(470, 34, 0.9)}</g>` +
+    '</svg>'
+  );
+})();
 function WorldSky() {
-  const cloud = (x: number, y: number, s: number) =>
-    `<g class="scene-cloud" transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="14" rx="58" ry="10" fill="#1c7ed6" opacity=".12"/><circle cx="-28" cy="0" r="22" fill="#fff"/><circle cx="4" cy="-12" r="30" fill="#fff"/><circle cx="36" cy="2" r="20" fill="#fff"/><rect x="-48" y="0" width="100" height="20" rx="10" fill="#fff"/><circle cx="-6" cy="-24" r="10" fill="#e7f5ff"/></g>`;
-  const svg =
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 260" preserveAspectRatio="xMidYMin slice" width="100%" height="100%">' +
-    '<defs><radialGradient id="sun"><stop offset=".45" stop-color="#ffe066"/><stop offset=".6" stop-color="#ffd43b" stop-opacity=".5"/><stop offset="1" stop-color="#ffd43b" stop-opacity="0"/></radialGradient></defs>' +
-    '<circle cx="660" cy="70" r="90" fill="url(#sun)"/><circle cx="660" cy="70" r="38" fill="#ffe066"/><circle cx="648" cy="58" r="12" fill="#fff" opacity=".5"/>' +
-    cloud(120, 70, 1) + cloud(420, 40, 0.7) + cloud(300, 150, 0.55) + cloud(760, 170, 0.8) + cloud(-10, 190, 0.6) +
-    '</svg>';
-  return <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[22%] dark:opacity-40" dangerouslySetInnerHTML={{ __html: svg }} />;
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 dark:opacity-40">
+      <div className="absolute left-1/2 -translate-x-1/2" style={{ top: 'calc(9% - 78px)' }} dangerouslySetInnerHTML={{ __html: WORLD_SKY }} />
+    </div>
+  );
 }
 
 /**
@@ -535,34 +583,4 @@ function Shore({ at }: { at: 'top' | 'bottom' }) {
       />
     </div>
   );
-}
-
-/**
- * The far edge of the world: sky, low clouds, pale distant hills and a tree line,
- * then mist that fades into the land, so the map seems to go on past the horizon
- * instead of ending at a cut. Fixed over the top of the map, inside the bent frame.
- */
-const HORIZON = (() => {
-  const W = 2400; // wide enough to draw at 1:1 on any screen, so the hills sit where the mask expects
-  const xs = Array.from({ length: W / 20 + 1 }, (_, i) => i * 20);
-  const hills = `M0 70 ${xs.map(x => `L${x} ${(30 + 9 * Math.sin(x / 95) + 5 * Math.sin(x / 41 + 1)).toFixed(1)}`).join(' ')} L${W} 70Z`;
-  const trees = Array.from({ length: W / 30 + 1 }, (_, i) => {
-    const x = i * 30;
-    const r = 15 + 5 * Math.sin(i * 1.7);
-    return `<circle cx="${x}" cy="${(54 + 4 * Math.sin(i * 0.9)).toFixed(1)}" r="${r.toFixed(1)}"/>`;
-  }).join('');
-  const cloud = (x: number, s: number) =>
-    `<g transform="translate(${x} 26) scale(${s})" fill="#fff"><circle cx="-22" cy="0" r="14"/><circle cx="0" cy="-8" r="20"/><circle cx="24" cy="0" r="13"/><rect x="-36" y="0" width="74" height="12" rx="6"/></g>`;
-  return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} 130" preserveAspectRatio="xMidYMin slice" width="100%" height="100%">` +
-    '<defs><linearGradient id="hz-mist" x2="0" y2="1"><stop offset="0" stop-color="#f1f8ff" stop-opacity=".85"/><stop offset=".45" stop-color="#f1f8ff" stop-opacity=".35"/><stop offset="1" stop-color="#f1f8ff" stop-opacity="0"/></linearGradient></defs>' +
-    [140, 470, 760, 1060, 1340, 1660, 1960, 2260].map((x, i) => cloud(x, 0.7 + (i % 2) * 0.25)).join('') +
-    `<path d="${hills}" fill="#c3e6cf"/>` +
-    `<g fill="#8fcca2">${trees}</g><rect y="56" width="${W}" height="16" fill="#8fcca2"/>` +
-    `<rect y="50" width="${W}" height="80" fill="url(#hz-mist)"/>` +
-    '</svg>'
-  );
-})();
-function Horizon() {
-  return <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-[4] h-[130px] dark:hidden" dangerouslySetInnerHTML={{ __html: HORIZON }} />;
 }

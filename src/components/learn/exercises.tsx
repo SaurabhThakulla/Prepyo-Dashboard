@@ -5,6 +5,7 @@ import { getTaskMetadata } from '@/lib/taskMetadata';
 import { taskInstruction } from '@/lib/syllabus';
 import { useLearnCourse } from '@/lib/learn/course';
 import { LearnVoice } from '@/lib/learn/speech';
+import { playSfx } from '@/lib/learn/sfx';
 import SpeakButton from './SpeakButton';
 
 /** Draws `[part]` underlined, the way EPS-TOPIK marks the part a question asks about. */
@@ -181,11 +182,13 @@ export function MatchCard({ ex, onDone }: { ex: MatchExercise; onDone: (mistakes
   const pickRight = (value: string) => {
     if (picked === null) return;
     if (ex.pairs[picked][1] === value) {
+      playSfx('pop');
       const next = new Set(found).add(picked);
       setFound(next);
       setPicked(null);
       if (next.size === ex.pairs.length) onDone(mistakes);
     } else {
+      playSfx('wrong');
       setMistakes(m => m + 1);
       setWrong({ left: picked, right: value });
       setTimeout(() => setWrong(null), 600);

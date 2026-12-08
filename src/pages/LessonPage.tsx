@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Flame, Heart, Lock, RotateCcw, Star, Target, X, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,8 @@ import danfeProud from '@/assets/danfe-proud.svg';
 import { lessonState, prerequisite, starsFor } from '@/lib/learn/progress';
 import { buildUnitTest, UNIT_TEST_LIVES } from '@/lib/learn/unitTest';
 import { stopSpeech, useLearnVoice } from '@/lib/learn/speech';
+import { sceneImage } from '@/lib/learn/scenes';
+import { playSfx } from '@/lib/learn/sfx';
 
 type Phase = 'answer' | 'checked';
 
@@ -110,6 +112,7 @@ function LessonRun({ unitId, lessonId }: { unitId: string; lessonId: string }) {
   const check = () => {
     if (exercise.kind !== 'choice' || selected === null) return;
     setPhase('checked');
+    playSfx(selected === exercise.answer ? 'right' : 'wrong');
     if (selected !== exercise.answer) {
       setMistakes(m => m + 1);
       // In a lesson a miss comes round again; in a test it only costs a life.
@@ -151,6 +154,7 @@ function LessonRun({ unitId, lessonId }: { unitId: string; lessonId: string }) {
   if (failed) {
     return (
       <Centered>
+        <UnitBackdrop unitId={unit.id} />
         <div className="flex h-20 w-20 items-center justify-center rounded-full bg-rose-100 dark:bg-rose-950">
           <Heart className="h-10 w-10 text-rose-500" />
         </div>
@@ -171,6 +175,7 @@ function LessonRun({ unitId, lessonId }: { unitId: string; lessonId: string }) {
   if (result) {
     return (
       <Finished
+        unitId={unit.id}
         title={lesson.title}
         earned={result.earned}
         mistakes={mistakes}
@@ -184,7 +189,8 @@ function LessonRun({ unitId, lessonId }: { unitId: string; lessonId: string }) {
   }
 
   return (
-    <div className="flex min-h-[calc(100dvh-4rem)] flex-col">
+    <div className="relative isolate flex min-h-[calc(100dvh-4rem)] flex-col">
+      <UnitBackdrop unitId={unit.id} />
       <header className="sticky top-0 z-10 bg-background/95 backdrop-blur border-b border-border/60">
         <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
           <button
@@ -297,7 +303,19 @@ function LessonRun({ unitId, lessonId }: { unitId: string; lessonId: string }) {
   );
 }
 
+/** The unit's own world behind the lesson, as on its stretch of the map, softened so the cards stay easy to read. */
+function UnitBackdrop({ unitId }: { unitId: string }) {
+  const image = useMemo(() => sceneImage(unitId), [unitId]);
+  return (
+    <>
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10" style={{ backgroundImage: image, backgroundSize: '1800px 1000px', backgroundPosition: 'center top' }} />
+      <div aria-hidden className="lesson-veil pointer-events-none fixed inset-0 -z-10" />
+    </>
+  );
+}
+
 function Finished({
+  unitId,
   title,
   earned,
   mistakes,
@@ -307,6 +325,7 @@ function Finished({
   practiceHref,
   practiceCode,
 }: {
+  unitId: string;
   title: string;
   earned: number;
   mistakes: number;
@@ -316,8 +335,10 @@ function Finished({
   practiceHref?: string;
   practiceCode?: string;
 }) {
+  useEffect(() => playSfx('done'), []);
   return (
     <Centered>
+      <UnitBackdrop unitId={unitId} />
       <ProudDanfe />
       <div className="space-y-1">
         <h1 className="font-display text-2xl sm:text-3xl font-bold">Lesson complete!</h1>

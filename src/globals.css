@@ -487,20 +487,29 @@ html.theme-switching *::after {
 /* The Learn map's globe: a surface tilted back towards a sky horizon; the map scrolls on it. */
 .learn-world {
   position: relative;
-  height: calc(100dvh - 4rem - var(--mobile-nav-h, 0px));
+  /* Down to the screen's foot, under the floating tab bar, so no page shows round it. */
+  height: calc(100dvh - 4rem);
+  margin-bottom: calc(-1 * var(--mobile-nav-h, 0px));
   overflow: hidden;
-  background: linear-gradient(#5fb6fb, #a5d8ff 30%, #d0ebff 60%);
+  /* Palest at the horizon, about a tenth of the way down, where the land meets it. */
+  background: linear-gradient(#4dabf7, #a5d8ff 6%, #e7f5ff 12%);
 }
-.dark .learn-world { background: linear-gradient(#0b1023, #1e293b 60%, #334155); }
+/* The softening over a unit's world behind a lesson; its own class, as dark mode turns bg-white* classes solid. */
+.lesson-veil { background: rgba(255, 255, 255, .25); }
+.dark .lesson-veil { background: rgba(2, 6, 23, .55); }
+.horizon-glow { stroke: rgba(255, 255, 255, .85); }
+.dark .horizon-glow { stroke: rgba(125, 211, 252, .28); }
+.dark .sky-bank { opacity: .35; } /* at night the far clouds are a faint mist, not grey lumps */
+.dark .learn-world { background: linear-gradient(#0b1023, #1e293b 6%, #334155 12%); }
 .learn-globe { position: relative; height: 100%; overflow: hidden; }
 .learn-globe-scroll {
   position: relative;
   height: 100%;
   overflow-y: auto;
   scrollbar-width: none;
-  /* The land is hidden above the horizon's hills and fades in behind them, so nothing scrolling up shows in the sky. */
-  -webkit-mask-image: linear-gradient(transparent 44px, #000 62px);
-  mask-image: linear-gradient(transparent 44px, #000 62px);
+  /* A soft first few pixels: bent up into the horizon, they make its edge smooth rather than jagged. */
+  -webkit-mask-image: linear-gradient(transparent, #000 14px);
+  mask-image: linear-gradient(transparent, #000 14px);
 }
 .level-pulse { animation: level-pulse 1.8s ease-in-out infinite; }
 @keyframes level-pulse { 50% { transform: scale(1.08); } }
