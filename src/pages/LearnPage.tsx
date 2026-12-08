@@ -1,11 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { Check, Lock, RotateCcw, Star, Trophy } from 'lucide-react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Lock, Music, Star, Trophy, VolumeX } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { lessonHref, type Unit } from '@/data/learnKorean';
-import WorkFieldSelect from '@/components/dashboard/WorkFieldSelect';
 import { useLearnProgress } from '@/lib/hooks/useLearnProgress';
 import { useLearnCourse } from '@/lib/learn/course';
-import { dueCount, learnedWords, lessonState, nextLesson, unitDoneCount } from '@/lib/learn/progress';
+import { sceneXml, UNIT_SCENE_KIND, windAt } from '@/lib/learn/scenes';
+import { lessonStars, levelNumber, lessonState, nextLesson, unitDoneCount } from '@/lib/learn/progress';
 
 /** Each unit's colours. Written out in full so Tailwind keeps every class. */
 const UNIT_STYLE: Record<string, { banner: string; node: string; ring: string }> = {
@@ -31,10 +32,40 @@ const UNIT_STYLE: Record<string, { banner: string; node: string; ring: string }>
   'ssw-care': { banner: 'from-pink-500 to-rose-500', node: 'bg-pink-500 border-pink-700', ring: 'ring-pink-300' },
   'ssw-food': { banner: 'from-orange-500 to-red-500', node: 'bg-orange-500 border-orange-700', ring: 'ring-orange-300' },
   'ssw-farm': { banner: 'from-green-500 to-emerald-600', node: 'bg-green-500 border-green-700', ring: 'ring-green-300' },
+  'ssw-clean': { banner: 'from-cyan-500 to-sky-600', node: 'bg-cyan-500 border-cyan-700', ring: 'ring-cyan-300' },
+  'ssw-foodmfg': { banner: 'from-yellow-500 to-amber-600', node: 'bg-yellow-500 border-yellow-700', ring: 'ring-yellow-300' },
+  'ssw-build': { banner: 'from-stone-500 to-stone-700', node: 'bg-stone-500 border-stone-700', ring: 'ring-stone-300' },
+  'ssw-hotel': { banner: 'from-violet-500 to-purple-600', node: 'bg-violet-500 border-violet-700', ring: 'ring-violet-300' },
 };
 
-// The path winds left and right, as it does in Duolingo.
-const WIND = [0, 44, 66, 44, 0, -44, -66, -44];
+/** Each unit's colour as hex, for the glossy level spheres (the same as the app's UNIT_COLORS). */
+const UNIT_HEX: Record<string, string> = {
+  hangul: '#0ea5e9', basic: '#8b5cf6', 'eps-vocab': '#f59e0b', grammar: '#4f46e5', 'daily-life': '#10b981',
+  construction: '#eab308', farming: '#84cc16', fishery: '#06b6d4', 'eps-topik': '#f43f5e', hiragana: '#0ea5e9',
+  katakana: '#06b6d4', 'jp-basic': '#8b5cf6', 'jp-grammar': '#4f46e5', 'jp-numbers': '#f59e0b', 'jp-daily': '#10b981',
+  'jp-kanji': '#84cc16', 'jlpt-n5': '#f43f5e', 'ssw-life': '#14b8a6', 'ssw-jft': '#2563eb', 'ssw-care': '#ec4899',
+  'ssw-food': '#f97316', 'ssw-farm': '#16a34a', 'ssw-clean': '#0891b2', 'ssw-foodmfg': '#d97706', 'ssw-build': '#57534e',
+  'ssw-hotel': '#7c3aed',
+};
+
+/** A glossy sphere in `base`: a white shine top-left, shaded to a darker rim, sitting on a soft shadow. */
+function sphere(base: string): React.CSSProperties {
+  const dark = `color-mix(in srgb, ${base} 55%, black)`;
+  return {
+    background: `radial-gradient(circle at 33% 26%, rgba(255,255,255,.95) 0 7%, rgba(255,255,255,.45) 14%, transparent 34%), radial-gradient(circle at 50% 55%, color-mix(in srgb, ${base} 80%, white) 0%, ${base} 48%, ${dark} 100%)`,
+    boxShadow: `inset 0 -5px 8px ${dark}, 0 6px 0 ${dark}, 0 12px 18px rgba(0,0,0,.35)`,
+    border: '3px solid #fff',
+  };
+}
+
+/** The painted road: a grass edge, the sand, a soft shine, and a candy-striped line, gold as far as the learner has gone. */
+const ROAD_LAYER = {
+  edge: () => ({ stroke: '#5c940d', strokeOpacity: 0.35, strokeWidth: 58 }),
+  sand: () => ({ stroke: '#f5d9a0', strokeWidth: 48 }),
+  shine: () => ({ stroke: '#fff4dc', strokeWidth: 26 }),
+  stripe: (gold: boolean) => ({ stroke: gold ? '#fcc419' : '#f783ac', strokeWidth: 8, strokeDasharray: '1 16' }),
+};
+
 
 /**
  * A beginner course (Korean for EPS-TOPIK, Japanese for JLPT): a path of
@@ -46,9 +77,15 @@ export default function LearnPage() {
   const course = useLearnCourse();
   const { progress } = useLearnProgress();
   const upNext = nextLesson(progress, course.units);
-  const known = learnedWords(progress, course.units).length;
-  const due = dueCount(progress, new Date(), course.units);
   const focusUnit = searchParams.get('unit');
+  const navigate = useNavigate();
+  // Coming from "Next" on a finished lesson: show the map at the next level for a moment, then open it.
+  const then = searchParams.get('then');
+  useEffect(() => {
+    if (!then?.startsWith('/learn/')) return;
+    const timer = setTimeout(() => navigate(then, { replace: true }), 1200);
+    return () => clearTimeout(timer);
+  }, [then, navigate]);
 
   const upNextKey = upNext ? `${upNext.unit.id}/${upNext.index}` : undefined;
 
@@ -58,53 +95,52 @@ export default function LearnPage() {
   // moves the next lesson.
   useLayoutEffect(() => {
     const target = focusUnit ? document.getElementById(`unit-${focusUnit}`) : document.getElementById('learn-up-next');
-    target?.scrollIntoView({ behavior: 'instant', block: focusUnit ? 'end' : 'center' });
+    const scroller = document.querySelector<HTMLElement>('.learn-globe-scroll');
+    if (!target || !scroller) return;
+    // From layout offsets: the globe's tilt distorts on-screen boxes, and the map scrolls in its own box.
+    let y = 0;
+    for (let el: HTMLElement | null = target; el && el !== scroller; el = el.offsetParent as HTMLElement | null) y += el.offsetTop;
+    scroller.scrollTop = focusUnit ? y + target.offsetHeight - scroller.clientHeight : y - scroller.clientHeight * 0.6;
   }, [focusUnit, upNextKey]);
 
   return (
-    <div className="w-full">
-      {/* The same full-width header as the mock test pages; on a phone just the heading and one row under it. */}
-      <header className="bg-gradient-to-r from-primary to-primary/75 px-4 py-3 text-primary-foreground sm:px-8 sm:py-8 lg:px-10">
-        <p className="hidden text-[11px] font-bold uppercase tracking-widest text-white/80 sm:block">New to {course.language}?</p>
-        <h1 className="truncate font-display text-xl font-extrabold sm:mt-1 sm:text-4xl">{course.heading}</h1>
-        {course.id === 'japanese' && (
-          <div className="mt-2 flex flex-wrap items-center gap-3 text-sm sm:mt-4">
-            <span className="hidden text-white/90 sm:inline">Going to Japan to work? Pick your SSW field:</span>
-            <WorkFieldSelect exam="JLPT" />
-          </div>
-        )}
-        {known >= 4 && (
-          <div className="mt-6 hidden flex-wrap items-center gap-3 sm:flex">
-              <Link
-                to="/learn/review"
-                className="flex items-center gap-2.5 rounded-xl bg-white/15 px-4 py-2.5 text-sm transition-colors hover:bg-white/25"
-              >
-                <RotateCcw className="h-4 w-4 shrink-0" />
-                <span>
-                  <span className="font-bold">Review your words</span>
-                  <span className="text-white/80">
-                    {' '}
-                    · {due > 0 ? `${due} of ${known} due` : `all ${known} fresh`}
-                  </span>
-                </span>
-              </Link>
-          </div>
-        )}
-      </header>
+    // The world: a sky and the map bent over it like a globe.
+    <div className="learn-world">
+    <WorldSky />
+    <div className="learn-globe">
+      {/* The globe: a horizon glow at the top and shade at the sides, so the map seems to curve away as it scrolls. */}
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-0 z-[5]"
+        style={{
+          background:
+            'radial-gradient(ellipse 75% 110% at 50% 62%, transparent 62%, rgba(0,0,0,.22) 100%)',
+        }}
+      />
+      {/* Distant hills in a haze along the horizon; bent with the map, so they follow its curve. */}
+      <Horizon />
+      <GlobeBend>
+      <div className="learn-globe-scroll">
 
       {/* Bottom to top, like a game map: Unit 1 at the foot of the page. */}
-      <div className="mx-auto flex w-full max-w-3xl flex-col-reverse gap-8 px-4 py-8">
+      <div className="flex w-full flex-col-reverse overflow-hidden">
       {course.units.map(unit => (
         <UnitPath
+          units={course.units}
           key={unit.id}
           unit={unit}
           lang={course.lang}
           upNextKey={upNextKey}
           states={unit.lessons.map((_, i) => lessonState(progress, unit, i, course.units))}
           done={unitDoneCount(progress, unit)}
+          stars={unit.lessons.map(l => lessonStars(progress, unit.id, l.id))}
         />
       ))}
       </div>
+      </div>
+      </GlobeBend>
+    </div>
+    <MusicToggle />
     </div>
   );
 }
@@ -114,138 +150,181 @@ function UnitPath({
   lang,
   states,
   done,
+  stars,
   upNextKey,
+  units,
 }: {
   unit: Unit;
   lang: string;
   states: ReturnType<typeof lessonState>[];
   done: number;
+  stars: number[];
   upNextKey?: string;
+  units: Unit[];
 }) {
   const style = UNIT_STYLE[unit.id] ?? UNIT_STYLE.hangul;
+  const hex = UNIT_HEX[unit.id] ?? '#0ea5e9';
+  const scene = useMemo(() => sceneXml(UNIT_SCENE_KIND[unit.id] ?? 'meadow', unit.id, false), [unit.id]);
   const listRef = useRef<HTMLOListElement>(null);
+  const [openAt, setOpenAt] = useState<number | null>(null);
+  const openLesson = openAt === null ? undefined : unit.lessons[openAt];
   const nodeRefs = useRef<(HTMLSpanElement | null)[]>([]);
   // The track is gold as far as the learner has gone: up to the first stop not yet done.
   const firstOpen = states.findIndex(s => s !== 'done');
   const reached = firstOpen === -1 ? states.length : firstOpen;
 
   return (
-    <section id={`unit-${unit.id}`} className="flex scroll-mt-20 flex-col-reverse gap-6">
-      <div className={`flex items-center gap-3 rounded-2xl bg-gradient-to-r ${style.banner} px-3 py-2.5 sm:gap-4 sm:p-5 text-white shadow-md`}>
-        <div lang={lang} className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-white/20 font-display text-2xl font-bold">
+    <section id={`unit-${unit.id}`} className="relative isolate flex scroll-mt-20 flex-col-reverse gap-6 overflow-hidden px-2 pb-6 pt-8 sm:px-3">
+      {/* The unit's own landscape, sky to ground, drawn behind its path. */}
+      {/* At one scale on every screen (a scene unit is a pixel), so its side columns stay clear of the road. */}
+      <div aria-hidden className="pointer-events-none absolute inset-y-0 left-1/2 -z-10 w-[max(1800px,100%)] -translate-x-1/2 dark:brightness-[.8]" dangerouslySetInnerHTML={{ __html: scene }} />
+      {/* Half a river at each edge: two units meet in one stream with soft banks, not a hard line. */}
+      <Shore at="top" />
+      <Shore at="bottom" />
+      {/* The unit's signboard on the map: solid colour with a candy edge, so it keeps its colour in dark mode too. */}
+      <div className={`globe-item relative z-[3] mx-auto flex w-full max-w-md items-center gap-3 rounded-3xl border-b-[6px] ${style.node} px-4 py-3 text-white shadow-lg`}>
+        <div lang={lang} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white font-display text-2xl font-bold text-slate-800 shadow-inner">
           {unit.emoji}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-bold uppercase tracking-wider text-white/80">Unit {unit.number}</p>
-          <h2 className="font-display text-lg sm:text-xl font-bold leading-tight">{unit.title}</h2>
-          <p className="hidden sm:block text-sm text-white/90 leading-snug">{unit.description}</p>
+          <p className="text-[11px] font-extrabold uppercase tracking-widest text-white/85">Unit {unit.number}</p>
+          <h2 className="truncate font-display text-lg font-extrabold leading-tight drop-shadow-sm sm:text-xl">{unit.title}</h2>
+          <div className="mt-1.5 flex items-center gap-2">
+            <div className="h-2 flex-1 overflow-hidden rounded-full bg-black/20">
+              <div className="h-full rounded-full bg-amber-300" style={{ width: `${(done / unit.lessons.length) * 100}%` }} />
+            </div>
+            <span className="text-xs font-bold tabular-nums">
+              {done}/{unit.lessons.length}
+            </span>
+          </div>
         </div>
-        <span className="shrink-0 rounded-full bg-white/20 px-2.5 py-1 text-xs font-bold tabular-nums">
-          {done}/{unit.lessons.length}
-        </span>
       </div>
 
-      <ol ref={listRef} className="relative flex flex-col-reverse items-center gap-5 py-2">
+      <ol ref={listRef} className="relative flex flex-col-reverse items-center gap-11 py-6">
         {unit.lessons.map((lesson, i) => {
           const state = states[i];
           const current = upNextKey === `${unit.id}/${i}`;
           // The unit test sits centred and larger, a trophy at the end of the path.
-          const offset = lesson.test ? 0 : WIND[i % WIND.length];
+          const offset = lesson.test ? 0 : windAt(unit.number, i);
           const node = (
             <span
               ref={el => {
                 nodeRefs.current[i] = el;
               }}
-              className={`relative flex ${lesson.test ? 'h-20 w-20' : 'h-16 w-16'} items-center justify-center rounded-full border-b-[6px] text-white transition-transform ${
-                state === 'locked'
-                  ? 'bg-muted border-muted-foreground/30 text-muted-foreground'
-                  : state === 'done'
-                    ? 'bg-amber-400 border-amber-600 group-hover:scale-105'
-                    : `${style.node} group-hover:scale-105`
-              } ${current ? `ring-4 ring-offset-4 ring-offset-background ${style.ring}` : ''}`}
+              style={sphere(state === 'locked' ? '#94a3b8' : state === 'done' ? '#f59e0b' : hex)}
+              className={`globe-item relative flex ${lesson.test ? 'h-[78px] w-[78px]' : current ? 'h-[68px] w-[68px]' : 'h-14 w-14'} items-center justify-center rounded-full font-display text-2xl font-black text-white transition-transform duration-200 group-hover:scale-110 group-active:scale-95 ${current ? 'level-pulse' : ''}`}
             >
-              {current && (
-                // Danfe stands beside the learner's stop, on the side away from the bend, so he stays on screen.
-                <img
-                  src="/danfe.svg"
-                  alt=""
-                  aria-hidden
-                  className={`danfe-idle pointer-events-none absolute bottom-[-6px] h-24 w-auto max-w-none ${offset > 0 ? 'right-full mr-3' : 'left-full ml-3'}`}
-                />
-              )}
-              {state === 'done' ? (
-                <Check className="h-8 w-8" strokeWidth={3} />
-              ) : state === 'locked' ? (
-                <Lock className="h-6 w-6" />
-              ) : lesson.test ? (
-                <Trophy className="h-9 w-9" />
+              {current && <span aria-hidden className="level-halo absolute -inset-3 rounded-full" style={{ boxShadow: `0 0 0 4px #fff, 0 0 24px 8px ${hex}` }} />}
+              {lesson.test ? (
+                <Trophy className="h-9 w-9 drop-shadow-[0_2px_0_rgba(0,0,0,.35)]" />
               ) : (
-                <Star className="h-7 w-7 fill-current" />
+                <span className="level-number">{levelNumber(units, unit.id, i)}</span>
+              )}
+              {state === 'locked' && (
+                <Lock className="absolute -bottom-1 -right-1 h-6 w-6 rounded-full border-2 border-white bg-slate-500 p-1 text-white" />
+              )}
+              {state === 'done' && (
+                // The stars this level earned, in an arc over it.
+                <span className="absolute -top-5 flex items-end gap-0.5">
+                  {[0, 1, 2].map(k => (
+                    <Star
+                      key={k}
+                      className={`${k === 1 ? 'h-6 w-6 -translate-y-1.5' : 'h-5 w-5'} drop-shadow ${k < stars[i] ? 'fill-amber-300 text-amber-600' : 'fill-white/70 text-slate-400'}`}
+                    />
+                  ))}
+                </span>
               )}
             </span>
           );
 
           return (
-            <li key={lesson.id} id={current ? 'learn-up-next' : undefined} style={{ transform: `translateX(${offset}px)` }} className="relative z-[1] flex flex-col items-center">
-              {current && (
-                <span className="mb-2 rounded-xl border-2 border-border bg-card px-3 py-1 text-xs font-bold uppercase tracking-wide text-foreground shadow-sm motion-safe:animate-bounce">
-                  Start
-                </span>
-              )}
+            <li key={lesson.id} id={current ? 'learn-up-next' : undefined} style={{ transform: `translateX(calc(${offset} * min(56px, 13vw)))` }} className="relative z-[1] flex flex-col items-center">
               {state === 'locked' ? (
-                <div className="flex flex-col items-center" title="Finish what comes before this to open it">
+                <div title={`${lesson.title}: finish what comes before this to open it`} aria-label={`${lesson.title}, locked`}>
                   {node}
-                  <NodeLabel title={lesson.title} summary={lesson.summary} muted />
                 </div>
               ) : (
-                <Link to={lessonHref(unit.id, lesson.id)} className="group flex flex-col items-center rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <button
+                  type="button"
+                  onClick={() => setOpenAt(i)}
+                  aria-label={`${lesson.test ? 'Unit test' : `Level ${levelNumber(units, unit.id, i)}`}: ${lesson.title}`}
+                  className="group rounded-full focus:outline-none focus-visible:ring-4 focus-visible:ring-primary"
+                >
                   {node}
-                  <NodeLabel title={lesson.title} summary={lesson.summary} />
-                </Link>
+                </button>
               )}
             </li>
           );
         })}
-        <Track listRef={listRef} nodeRefs={nodeRefs} reached={reached} count={unit.lessons.length} />
+        <Track
+          listRef={listRef}
+          nodeRefs={nodeRefs}
+          reached={reached}
+          count={unit.lessons.length}
+        />
       </ol>
+
+      {/* The level card: a ribbon with the level, its stars, what it teaches, then a big Play. */}
+      <Dialog open={openAt !== null} onOpenChange={o => !o && setOpenAt(null)}>
+        {openLesson && openAt !== null && (
+          <DialogContent className="max-w-[22rem] border-0 bg-transparent p-0 pt-8 shadow-none [&>button]:hidden">
+            <div className="card-pop relative rounded-[2rem] border-[5px] border-white bg-gradient-to-b from-sky-50 to-white px-5 pb-6 pt-12 text-center shadow-[0_20px_50px_rgba(0,0,0,.45)] dark:border-slate-600 dark:bg-slate-900">
+              {/* The ribbon across the top. */}
+              <div className="absolute -top-7 left-1/2 w-[112%] -translate-x-1/2">
+                <div className="relative mx-auto rounded-2xl px-4 py-3 text-white shadow-lg" style={{ background: `linear-gradient(${hex}, color-mix(in srgb, ${hex} 70%, black))` }}>
+                  {/* Notched ribbon tails, tucked behind and below each end. */}
+                  <span aria-hidden className="absolute -left-7 top-4 -z-10 h-full w-12" style={{ background: `color-mix(in srgb, ${hex} 55%, black)`, clipPath: 'polygon(0 0, 100% 0, 100% 100%, 0 100%, 35% 50%)' }} />
+                  <span aria-hidden className="absolute -right-7 top-4 -z-10 h-full w-12" style={{ background: `color-mix(in srgb, ${hex} 55%, black)`, clipPath: 'polygon(0 0, 100% 0, 65% 50%, 100% 100%, 0 100%)' }} />
+                  <p className="text-[11px] font-black uppercase tracking-[.2em] text-white/85">Unit {unit.number}</p>
+                  <DialogTitle className="font-display text-2xl font-black !text-white drop-shadow-[0_2px_0_rgba(0,0,0,.3)]">
+                    {openLesson.test ? 'Unit test' : `Level ${levelNumber(units, unit.id, openAt)}`}
+                  </DialogTitle>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOpenAt(null)}
+                aria-label="Close"
+                className="absolute right-3 top-12 z-10 flex h-9 w-9 items-center justify-center rounded-full border-[3px] border-white bg-rose-500 text-base font-black text-white shadow-md transition-transform hover:scale-110"
+              >
+                ✕
+              </button>
+
+              <div className="mt-2 flex items-end justify-center gap-1" aria-label={`${stars[openAt]} of 3 stars`}>
+                {[0, 1, 2].map(k => (
+                  <Star
+                    key={k}
+                    style={{ animationDelay: `${0.15 + k * 0.15}s` }}
+                    className={`star-pop ${k === 1 ? 'h-14 w-14 -translate-y-2' : 'h-11 w-11'} drop-shadow-md ${k < stars[openAt] ? 'fill-amber-300 text-amber-600' : 'fill-slate-200 text-slate-300 dark:fill-slate-700 dark:text-slate-600'}`}
+                  />
+                ))}
+              </div>
+
+              <h3 className="mt-3 font-display text-xl font-black text-slate-800 dark:text-white">{openLesson.title}</h3>
+              <div className="mt-3 rounded-2xl border-2 border-sky-200 bg-sky-100/70 px-4 py-3 dark:border-slate-700 dark:bg-slate-800">
+                <p className="text-[11px] font-black uppercase tracking-widest text-sky-700 dark:text-sky-300">Goal</p>
+                <DialogDescription lang={lang} className="mt-0.5 text-[15px] font-semibold text-slate-700 dark:text-slate-200">
+                  {openLesson.summary}
+                </DialogDescription>
+              </div>
+              <p className="mt-3 text-xs font-semibold text-slate-500 dark:text-slate-400">No mistakes ★★★ · 1-5 mistakes ★★ · more ★</p>
+
+              <Link
+                to={lessonHref(unit.id, openLesson.id)}
+                className="play-shine relative mt-5 block overflow-hidden rounded-full border-b-[6px] border-emerald-800 py-3.5 font-display text-2xl font-black text-white shadow-[0_8px_18px_rgba(16,185,129,.45)] transition-transform hover:scale-[1.04] active:translate-y-1 active:border-b-2"
+                style={{ background: 'linear-gradient(#4ade80, #10b981 55%, #059669)', textShadow: '0 2px 0 rgba(0,0,0,.25)' }}
+              >
+                {states[openAt] === 'done' ? 'Play again' : 'Play!'}
+              </Link>
+            </div>
+          </DialogContent>
+        )}
+      </Dialog>
     </section>
   );
 }
 
-function NodeLabel({ title, summary, muted = false }: { title: string; summary: string; muted?: boolean }) {
-  return (
-    <span className="mt-2 max-w-[13rem] rounded-xl bg-background/95 px-2 py-0.5 text-center">
-      <span className={`block text-sm font-bold ${muted ? 'text-muted-foreground' : 'text-foreground'}`}>{title}</span>
-      <span className="block text-[11px] leading-snug text-muted-foreground">{summary}</span>
-    </span>
-  );
-}
-
 type Point = [number, number];
-
-/** The S-curve from one stop up to the next: it leaves and arrives upright, like a railway bend. */
-function bend([x0, y0]: Point, [x1, y1]: Point, t: number): Point {
-  const ym = (y0 + y1) / 2;
-  const u = 1 - t;
-  return [
-    u * u * u * x0 + 3 * u * u * t * x0 + 3 * u * t * t * x1 + t * t * t * x1,
-    u * u * u * y0 + 3 * u * u * t * ym + 3 * u * t * t * ym + t * t * t * y1,
-  ];
-}
-
-/** One rail: the bend sampled finely and shifted sideways by `side` pixels. */
-function rail(a: Point, b: Point, side: number): string {
-  const steps = 24;
-  const pts = Array.from({ length: steps + 1 }, (_, k) => bend(a, b, k / steps));
-  return pts
-    .map(([x, y], k) => {
-      const [px, py] = pts[Math.max(0, k - 1)];
-      const [nx, ny] = pts[Math.min(steps, k + 1)];
-      const len = Math.hypot(nx - px, ny - py) || 1;
-      return `${k ? 'L' : 'M'}${(x - ((ny - py) / len) * side).toFixed(1)} ${(y + ((nx - px) / len) * side).toFixed(1)}`;
-    })
-    .join(' ');
-}
 
 /**
  * A railway joining a unit's stops, drawn behind them: wooden sleepers and two
@@ -270,14 +349,15 @@ function Track({
     const list = listRef.current;
     if (!list) return;
     const measure = () => {
-      const box = list.getBoundingClientRect();
       setPoints(
-        // One entry per stop, null where a stop is not mounted, so index i is always lesson i.
+        // One entry per stop, null where a stop is not mounted, so index i is always lesson i. Measured from
+        // layout (offsets plus the stop's own sideways shift), since the globe's tilt distorts on-screen boxes.
         Array.from({ length: count }, (_, i): Point | null => {
           const node = nodeRefs.current[i];
-          if (!node) return null;
-          const r = node.getBoundingClientRect();
-          return [r.left + r.width / 2 - box.left, r.top + r.height / 2 - box.top];
+          const li = node?.closest('li');
+          if (!node || !li) return null;
+          const shift = new DOMMatrix(getComputedStyle(li).transform).m41;
+          return [li.offsetLeft + shift + node.offsetLeft + node.offsetWidth / 2, li.offsetTop + node.offsetTop + node.offsetHeight / 2];
         }),
       );
     };
@@ -288,23 +368,201 @@ function Track({
   }, [listRef, nodeRefs, count]);
 
   if (points.length < 2) return null;
+  // One map: the road runs on out of the unit (under the next unit's banner and over the bridge) into the next unit's first stop.
+  const first = points[0];
+  const last = points[points.length - 1];
+  const roads: { d: string; gold: boolean }[] = [
+    ...(first ? [{ d: `M${first[0]} ${first[1]} V${first[1] + 600}`, gold: reached > 0 }] : []),
+    ...(last ? [{ d: `M${last[0]} ${last[1]} V${last[1] - 600}`, gold: reached >= points.length }] : []),
+    ...points.slice(1).flatMap((to, i) => {
+      const from = points[i];
+      if (!from || !to) return [];
+      const ym = (from[1] + to[1]) / 2;
+      return [{ d: `M${from[0]} ${from[1]} C${from[0]} ${ym} ${to[0]} ${ym} ${to[0]} ${to[1]}`, gold: i < reached }];
+    }),
+  ];
   return (
     <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
-      {points.slice(1).map((to, i) => {
-        const from = points[i];
-        if (!from || !to) return null;
-        const gold = i < reached;
-        const ym = (from[1] + to[1]) / 2;
-        const centre = `M${from[0]} ${from[1]} C${from[0]} ${ym} ${to[0]} ${ym} ${to[0]} ${to[1]}`;
-        const rails = gold ? '#F59E0B' : '#94A3B8';
-        return (
-          <g key={i} fill="none" strokeLinecap="round">
-            <path d={centre} stroke={gold ? '#B45309' : '#94A3B8'} strokeOpacity={gold ? 0.55 : 0.35} strokeWidth={22} strokeDasharray="4 9" strokeLinecap="butt" />
-            <path d={rail(from, to, 7)} stroke={rails} strokeWidth={3.5} />
-            <path d={rail(from, to, -7)} stroke={rails} strokeWidth={3.5} />
-          </g>
-        );
-      })}
+      {/* Layer by layer, so a bend never paints over its neighbour's line: grass edge, sand, then the candy stripe. */}
+      {(['edge', 'sand', 'shine', 'stripe'] as const).map(layer => (
+        <g key={layer} fill="none" strokeLinecap="round">
+          {roads.map(({ d, gold }, k) => (
+            <path
+              key={k}
+              d={d}
+              {...ROAD_LAYER[layer](gold)}
+            />
+          ))}
+        </g>
+      ))}
     </svg>
   );
+}
+
+const MUSIC_KEY = 'learn-music';
+
+/** The map's theme tune (made with Lyria, prepyo-videos/tools/music_lyria.py): off until the learner turns it on. */
+function MusicToggle() {
+  const [on, setOn] = useState(() => localStorage.getItem(MUSIC_KEY) === 'on');
+  const audio = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => {
+    if (!on) return;
+    const a = (audio.current ??= Object.assign(new Audio('/audio/learn-theme.mp3'), { loop: true, volume: 0.35 }));
+    a.play().catch(() => setOn(false)); // the browser can refuse until the page is tapped
+    return () => a.pause();
+  }, [on]);
+  const toggle = () => {
+    localStorage.setItem(MUSIC_KEY, on ? 'off' : 'on');
+    setOn(!on);
+  };
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-pressed={on}
+      aria-label={on ? 'Turn music off' : 'Turn music on'}
+      className="fixed bottom-24 right-4 z-30 flex h-12 w-12 items-center justify-center rounded-full border-4 border-white bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105 lg:bottom-6"
+    >
+      {on ? <Music className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}
+    </button>
+  );
+}
+
+/**
+ * The globe's bend: the map's upper part is squeezed up into a round horizon, more
+ * and more the nearer it gets, as if the world curves away (the lower part, where
+ * the learner taps, stays as it is). An SVG displacement filter over the map's
+ * frame, with a map made on a canvas to fit the frame: green moves pixels up.
+ */
+function GlobeBend({ children }: { children: React.ReactNode }) {
+  const ref = useRef<SVGSVGElement>(null);
+  const [bend, setBend] = useState<{ map: string; scale: number } | null>(null);
+  useEffect(() => {
+    // On the globe's own frame: Chrome does not bend a box nested inside it (seen 2026-12-07).
+    const el = ref.current?.parentElement;
+    if (!el) return;
+    const draw = () => {
+      const W = el.clientWidth, H = el.clientHeight;
+      const w = 128, h = 256; // the map is stretched to the frame, so a small one is enough
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      if (!ctx || !W || !H) return;
+      // The horizon: this far down in the middle, an arc dropping lower towards the sides.
+      const top = H * 0.06;
+      const sag = Math.min(W * 0.1, H * 0.2);
+      const band = H * 0.45; // the land bends within this much of the top
+      const scale = 2 * (top + sag) + 8; // the most a pixel moves, both ways
+      const img = ctx.createImageData(w, h);
+      for (let x = 0; x < w; x++) {
+        const nx = (x / (w - 1)) * 2 - 1;
+        const edge = top + sag * nx * nx;
+        // The land from the frame's top to `band` is drawn between `edge` and `band`,
+        // squeezed hardest at the horizon and meeting the flat part without a kink.
+        const p = (band - edge) / band;
+        for (let row = 0; row < h; row++) {
+          const y = (row / (h - 1)) * H;
+          const src = y < edge ? -2 : y < band ? band * Math.pow((y - edge) / (band - edge), p) : y;
+          const dy = src - y;
+          const i = (row * w + x) * 4;
+          img.data[i] = 128; // no sideways move
+          img.data[i + 1] = Math.round(255 * Math.min(1, Math.max(0, 0.5 + dy / scale)));
+          img.data[i + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      setBend({ map: c.toDataURL(), scale });
+      el.style.filter = 'url(#learn-globe-bend)';
+    };
+    draw();
+    const ro = new ResizeObserver(draw);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      el.style.filter = '';
+    };
+  }, []);
+  return (
+    <>
+      <svg ref={ref} aria-hidden width="0" height="0" className="absolute">
+        <filter id="learn-globe-bend" x="0" y="0" width="1" height="1" colorInterpolationFilters="sRGB">
+          {bend && <feImage href={bend.map} preserveAspectRatio="none" result="bend" />}
+          <feDisplacementMap in="SourceGraphic" in2="bend" scale={bend?.scale ?? 0} xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </svg>
+      {children}
+    </>
+  );
+}
+
+/** The sky the globe curves away under: a sun and drifting clouds (not bent, so they stay round). */
+function WorldSky() {
+  const cloud = (x: number, y: number, s: number) =>
+    `<g class="scene-cloud" transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="14" rx="58" ry="10" fill="#1c7ed6" opacity=".12"/><circle cx="-28" cy="0" r="22" fill="#fff"/><circle cx="4" cy="-12" r="30" fill="#fff"/><circle cx="36" cy="2" r="20" fill="#fff"/><rect x="-48" y="0" width="100" height="20" rx="10" fill="#fff"/><circle cx="-6" cy="-24" r="10" fill="#e7f5ff"/></g>`;
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 260" preserveAspectRatio="xMidYMin slice" width="100%" height="100%">' +
+    '<defs><radialGradient id="sun"><stop offset=".45" stop-color="#ffe066"/><stop offset=".6" stop-color="#ffd43b" stop-opacity=".5"/><stop offset="1" stop-color="#ffd43b" stop-opacity="0"/></radialGradient></defs>' +
+    '<circle cx="660" cy="70" r="90" fill="url(#sun)"/><circle cx="660" cy="70" r="38" fill="#ffe066"/><circle cx="648" cy="58" r="12" fill="#fff" opacity=".5"/>' +
+    cloud(120, 70, 1) + cloud(420, 40, 0.7) + cloud(300, 150, 0.55) + cloud(760, 170, 0.8) + cloud(-10, 190, 0.6) +
+    '</svg>';
+  return <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[22%] dark:opacity-40" dangerouslySetInnerHTML={{ __html: svg }} />;
+}
+
+/**
+ * Half of the river that runs between two units, at one edge of a unit: water up
+ * to the edge, a wavy grassy bank with a sandy rim, ripples, and half a wooden
+ * bridge where the road crosses. The neighbouring unit draws the other half.
+ */
+const SHORE = (() => {
+  const wave = 'C60 52 120 30 200 42 S340 56 420 40 S560 28 640 44 S760 52 800 38';
+  const svg = (flip: boolean) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 70" preserveAspectRatio="none" width="100%" height="100%"><g${flip ? ' transform="translate(0 70) scale(1 -1)"' : ''}>` +
+    `<path d="M0 0 V40 ${wave} V0Z" fill="#4dabf7"/>` +
+    '<path d="M0 14 H800" stroke="#a5d8ff" stroke-width="5" stroke-dasharray="30 26" opacity=".8"/>' +
+    `<path d="M0 46 ${wave.replace(/(\d+) (\d+)/g, (_, x, y) => `${x} ${+y + 6}`)}" fill="none" stroke="#000" stroke-opacity=".12" stroke-width="8"/>` +
+    `<path d="M0 40 ${wave}" fill="none" stroke="#fff3bf" stroke-width="9" stroke-linecap="round"/>` +
+    '</g></svg>';
+  return { top: svg(false), bottom: svg(true) };
+})();
+function Shore({ at }: { at: 'top' | 'bottom' }) {
+  return (
+    <div aria-hidden className={`pointer-events-none absolute inset-x-0 -z-[5] h-9 ${at === 'top' ? 'top-0' : 'bottom-0'}`}>
+      <div className="h-full w-full" dangerouslySetInnerHTML={{ __html: SHORE[at] }} />
+      {/* Half the bridge, planks across the water. */}
+      <div
+        className={`absolute left-1/2 h-full w-16 -translate-x-1/2 ${at === 'top' ? 'top-0 rounded-b-md' : 'bottom-0 rounded-t-md'}`}
+        style={{ background: 'repeating-linear-gradient(#c0874f 0 9px, #8d5524 9px 12px)', borderLeft: '6px solid #6b3e1d', borderRight: '6px solid #6b3e1d' }}
+      />
+    </div>
+  );
+}
+
+/**
+ * The far edge of the world: sky, low clouds, pale distant hills and a tree line,
+ * then mist that fades into the land, so the map seems to go on past the horizon
+ * instead of ending at a cut. Fixed over the top of the map, inside the bent frame.
+ */
+const HORIZON = (() => {
+  const W = 2400; // wide enough to draw at 1:1 on any screen, so the hills sit where the mask expects
+  const xs = Array.from({ length: W / 20 + 1 }, (_, i) => i * 20);
+  const hills = `M0 70 ${xs.map(x => `L${x} ${(30 + 9 * Math.sin(x / 95) + 5 * Math.sin(x / 41 + 1)).toFixed(1)}`).join(' ')} L${W} 70Z`;
+  const trees = Array.from({ length: W / 30 + 1 }, (_, i) => {
+    const x = i * 30;
+    const r = 15 + 5 * Math.sin(i * 1.7);
+    return `<circle cx="${x}" cy="${(54 + 4 * Math.sin(i * 0.9)).toFixed(1)}" r="${r.toFixed(1)}"/>`;
+  }).join('');
+  const cloud = (x: number, s: number) =>
+    `<g transform="translate(${x} 26) scale(${s})" fill="#fff"><circle cx="-22" cy="0" r="14"/><circle cx="0" cy="-8" r="20"/><circle cx="24" cy="0" r="13"/><rect x="-36" y="0" width="74" height="12" rx="6"/></g>`;
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} 130" preserveAspectRatio="xMidYMin slice" width="100%" height="100%">` +
+    '<defs><linearGradient id="hz-mist" x2="0" y2="1"><stop offset="0" stop-color="#f1f8ff" stop-opacity=".85"/><stop offset=".45" stop-color="#f1f8ff" stop-opacity=".35"/><stop offset="1" stop-color="#f1f8ff" stop-opacity="0"/></linearGradient></defs>' +
+    [140, 470, 760, 1060, 1340, 1660, 1960, 2260].map((x, i) => cloud(x, 0.7 + (i % 2) * 0.25)).join('') +
+    `<path d="${hills}" fill="#c3e6cf"/>` +
+    `<g fill="#8fcca2">${trees}</g><rect y="56" width="${W}" height="16" fill="#8fcca2"/>` +
+    `<rect y="50" width="${W}" height="80" fill="url(#hz-mist)"/>` +
+    '</svg>'
+  );
+})();
+function Horizon() {
+  return <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-[4] h-[130px] dark:hidden" dangerouslySetInnerHTML={{ __html: HORIZON }} />;
 }

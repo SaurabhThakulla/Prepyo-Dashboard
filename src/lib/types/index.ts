@@ -225,7 +225,7 @@ export const EPS_FIELDS: { id: EPSField; label: string }[] = [
   { id: 'service', label: 'Service' },
 ];
 
-export type SSWField = 'caregiving' | 'food' | 'agriculture';
+export type SSWField = 'caregiving' | 'food' | 'agriculture' | 'cleaning' | 'foodmfg' | 'construction' | 'hotel';
 /** The SSW (特定技能) fields Prepyo has a Learn unit and My Field practice for. */
 /** The exam as the learner names it: NAT-TEST for a JLPT learner who picked 5Q or 4Q. */
 export const examLabel = (exam: ExamType, user?: Pick<UserProfile, 'natTest' | 'jlptLevel'> | null) =>
@@ -241,11 +241,16 @@ export const SSW_FIELDS: { id: SSWField; label: string }[] = [
   { id: 'caregiving', label: 'Caregiving' },
   { id: 'food', label: 'Food service' },
   { id: 'agriculture', label: 'Agriculture' },
+  { id: 'cleaning', label: 'Building cleaning' },
+  { id: 'foodmfg', label: 'Food manufacturing' },
+  { id: 'construction', label: 'Construction' },
+  { id: 'hotel', label: 'Hotel (accommodation)' },
 ];
 /**
  * The SSW skill tests with mock tests, by exam version (ssw-<field>-…): a JLPT
  * learner sees those of their SSW field. Pass marks are the test's own (60%,
- * 130 of 200); the agriculture test publishes none, so 65% is a practice mark.
+ * 130 of 200, 98 of 150, 65% for construction and hotel); the agriculture test
+ * publishes none, so 65% is a practice mark there.
  */
 export const SSW_TESTS: Record<string, { name: string; max: number; pass: number }> = {
   'ssw-caregiving-skill-2026-01': { name: 'Caregiving Skills · 介護技能評価試験', max: 100, pass: 60 },
@@ -253,6 +258,12 @@ export const SSW_TESTS: Record<string, { name: string; max: number; pass: number
   'ssw-food-skill-2026-01': { name: 'Food Service · 外食業特定技能1号評価試験', max: 200, pass: 130 },
   'ssw-agriculture-crop-2026-01': { name: 'Agriculture: Crops · 農業技能測定試験 耕種農業全般', max: 100, pass: 65 },
   'ssw-agriculture-livestock-2026-01': { name: 'Agriculture: Livestock · 農業技能測定試験 畜産農業全般', max: 100, pass: 65 },
+  'ssw-cleaning-2026-01': { name: 'Building Cleaning · ビルクリーニング分野特定技能1号評価試験', max: 100, pass: 60 },
+  'ssw-foodmfg-2026-01': { name: 'Food Manufacturing · 飲食料品製造業特定技能1号技能測定試験', max: 150, pass: 98 },
+  'ssw-construction-civil-2026-01': { name: 'Construction: Civil Engineering · 建設分野特定技能1号評価試験 土木', max: 100, pass: 65 },
+  'ssw-construction-building-2026-01': { name: 'Construction: Building · 建設分野特定技能1号評価試験 建築', max: 100, pass: 65 },
+  'ssw-construction-lifeline-2026-01': { name: 'Construction: Lifelines and Facilities · 建設分野特定技能1号評価試験 ライフライン・設備', max: 100, pass: 65 },
+  'ssw-hotel-2026-01': { name: 'Accommodation · 宿泊業技能測定試験', max: 100, pass: 65 },
 };
 /** Mock tests scored on their own scale with one pass mark: the SSW tests, and JFT-Basic
  *  (10-250, A2 from 200; the 10 is the scale's floor). */
@@ -747,7 +758,7 @@ export interface ProgressSummary {
   estimate: ScoreEstimate;
   skills: SkillProgress[];
   /** JLPT only: practice accuracy in vocabulary, grammar, reading and listening. */
-  sections?: { section: string; attempts: number; accuracy: number; status: string }[] | null;
+  sections?: { section: string; attempts: number; accuracy: number; status: string; available?: number; completed?: number }[] | null;
 }
 
 export interface DailyMission {

@@ -9,8 +9,8 @@ import type { ChoiceExercise, Lesson } from '@/data/learnKorean/types';
  * default.
  */
 export interface LearnProgress {
-  /** "unit/lesson" → when it was first finished (ISO time) and best XP. */
-  completed: Record<string, { at: string; xp: number }>;
+  /** "unit/lesson" → when it was first finished (ISO time), best XP and best stars (1-3). */
+  completed: Record<string, { at: string; xp: number; stars?: number }>;
   xp: number;
   streak: number;
   /** The local calendar day of the last finished lesson, as YYYY-MM-DD. */
@@ -36,6 +36,29 @@ export const REVIEW_XP = 5;
 /** Days until a word is due again, by box: each right answer moves it up one. */
 export const REVIEW_INTERVALS = [1, 2, 4, 7, 14, 30];
 export const REVIEW_SIZE = 10;
+
+/** Stars for a run: 3 with no mistakes, 2 with 1-5, 1 with more. */
+export function starsFor(mistakes: number): number {
+  return mistakes === 0 ? 3 : mistakes <= 5 ? 2 : 1;
+}
+
+/** A finished lesson's best stars, 0 if not finished. Older records kept no stars: a perfect XP score means 3. */
+export function lessonStars(progress: LearnProgress, unitId: string, lessonId: string): number {
+  const entry = progress.completed[lessonKey(unitId, lessonId)];
+  if (!entry) return 0;
+  return entry.stars ?? (entry.xp >= LESSON_XP + PERFECT_BONUS ? 3 : 2);
+}
+
+/** A lesson's level number on the map, counted across the whole course (1, 2, 3 …); unit tests take no number. */
+export function levelNumber(units: Unit[], unitId: string, index: number): number {
+  let n = 0;
+  for (const unit of units) {
+    const upTo = unit.id === unitId ? index : unit.lessons.length;
+    n += unit.lessons.slice(0, upTo).filter(l => !l.test).length;
+    if (unit.id === unitId) break;
+  }
+  return n + 1;
+}
 
 export type LessonState = 'done' | 'open' | 'locked';
 
@@ -120,7 +143,11 @@ export function completeLesson(
       ...practisedToday(progress, now),
       completed: {
         ...progress.completed,
-        [key]: { at: progress.completed[key]?.at ?? now.toISOString(), xp: Math.max(before, score) },
+        [key]: {
+          at: progress.completed[key]?.at ?? now.toISOString(),
+          xp: Math.max(before, score),
+          stars: Math.max(progress.completed[key]?.stars ?? 0, starsFor(mistakes)),
+        },
       },
       xp: progress.xp + earned,
     },
@@ -257,7 +284,10 @@ export function mergeProgress(a: LearnProgress, b: LearnProgress): LearnProgress
   const completed: LearnProgress['completed'] = { ...a.completed };
   for (const [key, entry] of Object.entries(b.completed)) {
     const mine = completed[key];
-    completed[key] = mine ? { at: mine.at < entry.at ? mine.at : entry.at, xp: Math.max(mine.xp, entry.xp) } : entry;
+    const stars = Math.max(mine?.stars ?? 0, entry.stars ?? 0);
+    completed[key] = mine
+      ? { at: mine.at < entry.at ? mine.at : entry.at, xp: Math.max(mine.xp, entry.xp), ...(stars ? { stars } : {}) }
+      : entry;
   }
   const review: LearnProgress['review'] = { ...a.review };
   for (const [ko, entry] of Object.entries(b.review)) {

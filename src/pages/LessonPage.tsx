@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, Flame, Heart, Lock, RotateCcw, Target, X, Zap } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Flame, Heart, Lock, RotateCcw, Star, Target, X, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { findLesson, lessonHref, type Exercise } from '@/data/learnKorean';
 import { ChoiceCard, MatchCard, TaskIntroCard, TeachCard } from '@/components/learn/exercises';
 import { useLearnProgress } from '@/lib/hooks/useLearnProgress';
 import { useLearnCourse } from '@/lib/learn/course';
 import danfeProud from '@/assets/danfe-proud.svg';
-import { lessonState, prerequisite } from '@/lib/learn/progress';
+import { lessonState, prerequisite, starsFor } from '@/lib/learn/progress';
 import { buildUnitTest, UNIT_TEST_LIVES } from '@/lib/learn/unitTest';
 import { stopSpeech, useLearnVoice } from '@/lib/learn/speech';
 
@@ -323,6 +323,15 @@ function Finished({
         <h1 className="font-display text-2xl sm:text-3xl font-bold">Lesson complete!</h1>
         <p className="text-sm text-muted-foreground">{title}</p>
       </div>
+      <div className="flex items-end gap-2" aria-label={`${starsFor(mistakes)} of 3 stars`}>
+        {[0, 1, 2].map(k => (
+          <Star
+            key={k}
+            style={{ animationDelay: `${k * 0.25}s` }}
+            className={`star-pop ${k === 1 ? 'h-14 w-14 -translate-y-2' : 'h-11 w-11'} ${k < starsFor(mistakes) ? 'fill-amber-400 text-amber-600' : 'fill-muted text-muted-foreground/40'}`}
+          />
+        ))}
+      </div>
       <div className="grid w-full max-w-sm grid-cols-3 gap-3">
         <Stat icon={<Zap className="h-5 w-5 text-amber-500" />} value={`+${earned}`} label="XP" />
         <Stat icon={<Flame className="h-5 w-5 text-orange-500" />} value={String(streak)} label="day streak" />
@@ -337,7 +346,8 @@ function Finished({
         )}
         {nextHref && (
           <Button asChild size="lg" className="h-12 rounded-2xl border-b-4 border-emerald-700 bg-emerald-500 font-bold text-white hover:bg-emerald-600">
-            <Link to={nextHref}>Next: {nextTitle} <ArrowRight className="ml-1 h-4 w-4" /></Link>
+            {/* Back to the map first: the train rides to the next stop, then the lesson opens. */}
+            <Link to={`/learn?then=${encodeURIComponent(nextHref)}`}>Next: {nextTitle} <ArrowRight className="ml-1 h-4 w-4" /></Link>
           </Button>
         )}
         <Button asChild variant="outline" size="lg" className="h-12 rounded-2xl font-bold">
