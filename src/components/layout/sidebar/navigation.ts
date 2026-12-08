@@ -42,6 +42,7 @@ import { courseForLearner, hasLearnCourse, LearnCourse, lessonCount } from '@/da
 import { dueCount, EMPTY_PROGRESS, LearnProgress, learnedWords, lessonState, lockedReason, unitDoneCount } from '@/lib/learn/progress';
 import { SYLLABUS, syllabusFor, taskSummary, typeKey } from '@/lib/syllabus';
 import { typeIdsFor } from '@/lib/readingTypes';
+import { getTaskMetadata } from '@/lib/taskMetadata';
 import { EXAM_LABELS, examLabel, ExamType, FIELD_TASK, ieltsModuleOf, isAdmin, jlptLevelOf, SkillType, skillsFor, UserProfile } from '@/lib/types';
 import { PTE_MOCK_KINDS, pteMockHref } from '@/lib/pteMock/catalog';
 import { getPteTaskWeight, getPteTaskContributions, isPteTaskAvailable, getPteTaskLockedReason, PteExamVariant, PteSkillContribution } from '@/lib/pteExamConfig';
@@ -278,6 +279,12 @@ export function buildSections(
               )
             : names;
 
+        // JLPT groups by the test's sections (Vocabulary, Grammar, Reading, Listening), as the dashboard does;
+        // JFT-Basic by its own four. My Field has no metadata and stays under Reading.
+        const jlptGroup = (name: string) => {
+          const w = getTaskMetadata(activeExam, skill, typeKey(name)).scoreWeight ?? '';
+          return /^JFT · (.+)$/.exec(w)?.[1] ?? /^(Vocabulary|Grammar|Reading|Listening) · /.exec(w)?.[1];
+        };
         const links: SecondaryNavItem[] = offered.map(name => {
           const pteWeight = isPTE ? getPteTaskWeight(pteVariant, name) : undefined;
           const pteAvailable = isPTE ? isPteTaskAvailable(pteVariant, name) : true;
@@ -289,7 +296,7 @@ export function buildSections(
             sublabel: pteLockedReason ?? sublabel,
             description: taskSummary(activeExam, skill, name),
             badge: !pteAvailable ? (pteVariant === 'core' ? 'PTEA' : 'CORE') : aiBadgeFor(name),
-            group: label,
+            group: (activeExam === 'JLPT' && jlptGroup(name)) || label,
             groupHref: `/practice?skill=${skill}`,
             weight: pteWeight,
             contributions: isPTE ? getPteTaskContributions(pteVariant, name) : undefined,

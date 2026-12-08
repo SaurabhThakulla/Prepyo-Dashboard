@@ -13,7 +13,7 @@ import { useMockAttempts, useMocks } from '@/lib/hooks/useResources';
 import { daysUntilExam, formatExamDate } from '@/lib/dates';
 import { EXAM_LABELS, skillsFor, isCdsSchemaExam } from '@/lib/types';
 import { DashboardPageSkeleton } from '@/components/layout/PageSkeleton';
-import { BookOpen, Calculator, Globe } from 'lucide-react';
+import { BookOpen, Calculator, Globe, Headphones, MessageCircle, PenLine, Type } from 'lucide-react';
 import WorkFieldSelect from '@/components/dashboard/WorkFieldSelect';
 import JLPTLevelSwitch from '@/components/dashboard/JLPTLevelSwitch';
 import CdsTrackSwitch from '@/cds/CdsTrackSwitch';
@@ -41,8 +41,10 @@ export default function DashboardPage() {
   }
   // The common bank and the cadet's own wing's bank (across all loaded bank papers).
   const nccBankTypes = ['ncc_common', `ncc_${nccWing}`] as const;
-  // JLPT and EPS-TOPIK show their mock tests beside the question cards, 0/0 until any exist.
-  const mockSkillExam = activeExam === 'JLPT' || activeExam === 'EPS_TOPIK';
+  // EPS-TOPIK shows its mock tests beside the question cards, 0/0 until any exist.
+  // JLPT and JFT-Basic show a practice card per test section instead of skill and mock cards.
+  const sectionCards = activeExam === 'JLPT';
+  const mockSkillExam = activeExam === 'EPS_TOPIK';
   const { data: mocksData } = useMocks(activeExam);
   const { data: mockAttemptsData } = useMockAttempts();
   const mocksFor = (skill: string) => (mockSkillExam ? mocksData?.mocks ?? [] : []).filter(m => !m.isDiagnostic && m.sections?.some(s => s.skill === skill));
@@ -166,7 +168,22 @@ export default function DashboardPage() {
             />
           );
         })}
-        {!isCds && skillsFor(activeExam).map(skill => {
+        {sectionCards && (progress?.sections ?? []).map(sec => {
+          const skill = sec.section === 'listening' ? 'listening' : 'reading';
+          const Icon = { 'script & vocabulary': Type, vocabulary: Type, 'conversation & expression': MessageCircle, grammar: PenLine, listening: Headphones }[sec.section] ?? BookOpen;
+          return (
+            <SkillQuestionCard
+              key={sec.section}
+              skill={skill}
+              icon={Icon}
+              label={sec.section.replace(/\b\w/g, c => c.toUpperCase())}
+              completed={sec.completed ?? 0}
+              total={sec.available ?? 0}
+              href={`/practice?skill=${skill}&drawer=open`}
+            />
+          );
+        })}
+        {!isCds && !sectionCards && skillsFor(activeExam).map(skill => {
           const row = skillProgress.get(skill);
           return (
             <SkillQuestionCard
@@ -175,7 +192,7 @@ export default function DashboardPage() {
               label={`${skill.charAt(0).toUpperCase() + skill.slice(1)} Questions`}
               completed={row?.completed ?? 0}
               total={row?.available ?? 0}
-              href={`/practice?skill=${skill}${activeExam === 'JLPT' || activeExam === 'EPS_TOPIK' ? '&drawer=open' : ''}`}
+              href={`/practice?skill=${skill}${activeExam === 'EPS_TOPIK' ? '&drawer=open' : ''}`}
             />
           );
         })}
