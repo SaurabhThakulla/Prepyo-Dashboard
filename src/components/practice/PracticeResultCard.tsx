@@ -1,5 +1,5 @@
 import { isCdsSchemaExam } from '@/lib/types';
-import { useState } from 'react';
+import { createContext, useContext, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -10,6 +10,10 @@ import EvaluationCard, { CorrectedSentence } from './EvaluationCard';
 import { ReorderReview } from '@/components/listening/ListeningPartResult';
 import { READING_TYPES } from '@/lib/readingTypes';
 import { choiceGlosses, englishLines, underlineEnglish } from '@/lib/choices';
+
+/** True while showing another learner's result (community scores): labels say "Their answer". */
+export const OthersAnswer = createContext(false);
+const useWhose = () => (useContext(OthersAnswer) ? 'Their' : 'Your');
 import { MarkedText } from './OptionContent';
 import ExplainMistake from './ExplainMistake';
 import { CONFIDENCE_LABEL, SCALE, MarkedAnswer, onExamScale, AnswerRecording, MarkedAnswerLegend, ResultSection, ResultSummary, xpMeta, type Tone } from './ResultParts';
@@ -53,6 +57,7 @@ function DeterministicResult({ attempt, review, xpAwarded, blankAnswers, recordi
   xpAwarded: number;
   blankAnswers?: Record<string, string>;
 }) {
+  const whose = useWhose();
   const fraction = attempt.maxScore > 0 ? attempt.score / attempt.maxScore : attempt.isCorrect ? 1 : 0;
   // PTE and IELTS show the exam's own scale (/90, /9) rather than raw marks.
   const shown = onExamScale(review?.exam, fraction) ?? { score: attempt.score, max: attempt.maxScore };
@@ -84,7 +89,7 @@ function DeterministicResult({ attempt, review, xpAwarded, blankAnswers, recordi
         </ResultSection>
       )}
       {review?.typeId === READING_TYPES.reorderParagraphs ? (
-        <ResultSection title="Your answer">
+        <ResultSection title={`${whose} answer`}>
           {/* Every box is in a re-order key, so the choice list would mark them all right. */}
           <ReorderReview
             options={review.options ?? []}
@@ -94,7 +99,7 @@ function DeterministicResult({ attempt, review, xpAwarded, blankAnswers, recordi
         </ResultSection>
       ) : review?.options && review.options.length > 0 && <MarkedOptions options={review.options} given={attempt.userResponse} right={review.correctAnswers} english={review.audioTranslation} />}
       {review?.blanks && review.blanks.length > 0 && blankAnswers && (
-        <ResultSection title="Your answers">
+        <ResultSection title={`${whose} answers`}>
           <BlankAnswers blanks={review.blanks} given={blankAnswers} />
         </ResultSection>
       )}
@@ -109,11 +114,11 @@ function DeterministicResult({ attempt, review, xpAwarded, blankAnswers, recordi
             {review.typeId === 'write-from-dictation' && attempt.userResponse?.trim() ? (
               // Each word marked against the script: wrong or extra ones struck through, missed ones added in green.
               <div className="space-y-2 rounded-xl border border-border p-4 text-sm">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Your answer, corrected</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{whose} answer, corrected</p>
                 <CorrectedSentence original={attempt.userResponse} correction={review.audioTranscript} loose />
               </div>
             ) : (
-              <CompareBox title="Your answer" text={attempt.userResponse || 'No answer given.'} />
+              <CompareBox title={`${whose} answer`} text={attempt.userResponse || 'No answer given.'} />
             )}
             <CompareBox title="What the speaker said" text={review.audioTranscript} />
           </div>
@@ -133,13 +138,14 @@ const blankKey = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}\s']/gu, ' 
 
 /** Each blank: what was given, right or wrong, beside the answer key. */
 function BlankAnswers({ blanks, given }: { blanks: NonNullable<Question['blanks']>; given: Record<string, string> }) {
+  const whose = useWhose();
   return (
     <div className="overflow-x-auto rounded-xl border border-foreground/20">
       <table className="w-full border-collapse text-left text-sm">
         <thead>
           <tr className="border-b border-foreground/20 bg-muted/60 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             <th className="w-16 whitespace-nowrap px-4 py-2.5">Blank</th>
-            <th className="border-l border-foreground/15 px-4 py-2.5">Your answer</th>
+            <th className="border-l border-foreground/15 px-4 py-2.5">{whose} answer</th>
             <th className="border-l border-foreground/15 px-4 py-2.5">Correct answer</th>
           </tr>
         </thead>
@@ -227,6 +233,7 @@ const optionKey = (s: string) => s.trim().toLowerCase();
 
 /** Each option, with the learner's choice and the right one marked. */
 function MarkedOptions({ options, given, right, english }: { options: NonNullable<Question['options']>; given?: string; right?: string[]; english?: string }) {
+  const whose = useWhose();
   const chosen = new Set((given ?? '').split(',').map(optionKey).filter(Boolean));
   const correct = new Set((right ?? []).map(optionKey));
   if (chosen.size === 0 && correct.size === 0) return null;
@@ -234,7 +241,7 @@ function MarkedOptions({ options, given, right, english }: { options: NonNullabl
   // Korean and Japanese items carry an English version (premium only, as the server sends it).
   const glosses = choiceGlosses(english, options.length);
   return (
-    <ResultSection title="Your answer">
+    <ResultSection title={`${whose} answer`}>
       <ul className="space-y-1.5">
         {options.map((o, i) => {
           const isRight = has(correct, o);
@@ -306,6 +313,7 @@ function ieltsNote(evaluation: Evaluation, score: number | null, criteria: Evalu
 
 /** Writing and speaking: an estimate on the exam's scale plus rubric feedback, on one card. */
 function EvaluationResult({ evaluation, xpAwarded, answerText, taskType }: { evaluation: Evaluation; xpAwarded: number; answerText?: string; taskType?: string }) {
+  const whose = useWhose();
   const score = evaluation.estimatedScore;
   const note = ieltsNote(evaluation, score, evaluation.criteria ?? []);
   // A past result opened from My Score has no draft on screen; the server keeps the answer with it.
@@ -322,7 +330,7 @@ function EvaluationResult({ evaluation, xpAwarded, answerText, taskType }: { eva
       xpAwarded={xpAwarded}
       taskType={taskType}
       notes={note ? [note] : []}
-      answerTitle={heard !== null ? 'What we heard' : 'Your answer'}
+      answerTitle={heard !== null ? 'What we heard' : `${whose} answer`}
       answerLegend={written && score !== null ? <MarkedAnswerLegend writing /> : undefined}
       answer={written ? (
         <MarkedAnswer text={written} fixes={evaluation.sentenceFeedback ?? []} rated={score !== null} />

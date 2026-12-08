@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import type { AnswerSubmission, PracticeAttempt, Question } from '@/lib/types';
 import { READING_TYPES } from '@/lib/readingTypes';
 import ListeningPartResult, { partMarks, type MarkedAnswer, type ResultGroup } from '@/components/listening/ListeningPartResult';
-import { SCALE } from '../PracticeResultCard';
+import { OthersAnswer, SCALE } from '../PracticeResultCard';
 import PracticeResultDialog from '../PracticeResultDialog';
 import { onExamScale, SetResultSummary, TONE, toneFor, type Tone } from '../ResultParts';
 import { pastTries, submissionFromDisplay, tryIds, useCommunity, usePracticeHistory, useReviews, type PastTry } from './history';
@@ -135,6 +135,7 @@ export default function MyScore({ questionIds, bySitting = false, bySet = false,
       </div>
 
       {open && open.kind !== 'sitting' && (
+        <OthersAnswer.Provider value={othersOpen}>
         <PracticeResultDialog
           title={`${whose} · ${when(open.at)}`}
           description={othersOpen ? "How another learner's answer was marked, with their recording if they spoke. Their name is never shown." : undefined}
@@ -144,6 +145,7 @@ export default function MyScore({ questionIds, bySitting = false, bySet = false,
           open
           onOpenChange={o => !o && setOpen(null)}
         />
+        </OthersAnswer.Provider>
       )}
       {open?.kind === 'sitting' && (groups ? (
         <PastPartResult entry={open} groups={groups} title={`${othersOpen ? whose : resultTitle} · ${when(open.at)}`} onClose={() => setOpen(null)} />
