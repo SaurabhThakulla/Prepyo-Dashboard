@@ -30,8 +30,8 @@ export const ACCESS_DAYS = 30;
 // MinCredits (Prepyo-Backend/internal/institution/institution.go).
 export const MIN_CREDITS = 5;
 export const CREDIT_TIERS: { from: number; to: number | null; perCredit: Credits }[] = [
-  { from: MIN_CREDITS, to: 25, perCredit: { ieltsPte: 400, epsJlpt: 200 } },
-  { from: 26, to: 50, perCredit: { ieltsPte: 350, epsJlpt: 180 } },
+  { from: MIN_CREDITS, to: 25, perCredit: { ieltsPte: 500, epsJlpt: 200 } },
+  { from: 26, to: 50, perCredit: { ieltsPte: 400, epsJlpt: 180 } },
   { from: 51, to: null, perCredit: { ieltsPte: 300, epsJlpt: 150 } },
 ];
 
