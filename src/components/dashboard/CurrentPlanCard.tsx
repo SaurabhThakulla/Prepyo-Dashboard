@@ -9,7 +9,10 @@ import { formatPlanName, usagePercent } from '@/lib/subscriptions';
 
 interface CurrentPlanCardProps {
   user?: UserProfile | null;
-  /** False where nothing is AI-marked (CDS and NCC are multiple choice): the AI gradings quota is hidden. */
+  /** False where nothing is AI-marked (CDS and NCC are multiple choice): the AI gradings quota is hidden,
+   *  and practice shows as unlimited, as the server leaves CDS and NCC practice unlimited on every plan.
+   *  Their mocks are not counted either (unlimited on a paid plan, one free: the mock list says so), so
+   *  the full mock quota is hidden too. */
   aiGraded?: boolean;
 }
 
@@ -56,7 +59,8 @@ export default function CurrentPlanCard({ user, aiGraded = true }: CurrentPlanCa
     : describeValidUntil(sub.validUntil);
   const consultancy = membership?.name ?? 'your consultancy';
   // What the date line says with no end date.
-  const noDate = notActivated ? `Not activated yet: ask ${consultancy} to activate you for AI marking` : isFree ? 'Free forever' : 'Active subscription';
+  const practiceUnlimited = sub.unlimited || !aiGraded;
+  const noDate = notActivated ? `Not activated yet: ask ${consultancy} to activate you for AI marking` : isFree ? 'Free plan' : 'Active subscription';
   const lockedHint = `Ask ${consultancy} to activate you`;
 
   // Usage is shown as a share of the allowance, never as counts.
@@ -79,10 +83,10 @@ export default function CurrentPlanCard({ user, aiGraded = true }: CurrentPlanCa
       bonusDays={sub.bonusDays}
       validity={validity}
       quotas={[
-        { label: 'Practice', percentUsed: subTestsPercent, unlimited: sub.unlimited },
+        { label: 'Practice', percentUsed: subTestsPercent, unlimited: practiceUnlimited },
         ...(aiGraded ? [{ label: 'AI grading', percentUsed: gradingsPercent, locked: notActivated }] : []),
         // An institution's full mocks are paid in AI credits, so there is no count to show.
-        ...(sub.fullMocksFromPool ? [] : [{ label: 'Mocks', percentUsed: mocksPercent, locked: notActivated }]),
+        ...(sub.fullMocksFromPool || !aiGraded ? [] : [{ label: 'Mocks', percentUsed: mocksPercent, locked: notActivated }]),
       ]}
     />
     <div className="relative hidden w-full overflow-hidden rounded-2xl border border-border/80 bg-card p-5 shadow-xs transition-shadow duration-300 hover:shadow-md dark:border-white/10 dark:bg-[#12161c] sm:block sm:p-6">
@@ -164,7 +168,7 @@ export default function CurrentPlanCard({ user, aiGraded = true }: CurrentPlanCa
           <QuotaGauge
             title="Practice sub-tests"
             percentUsed={subTestsPercent}
-            unlimited={sub.unlimited}
+            unlimited={practiceUnlimited}
             period="today"
             hint="Resets at midnight"
             accent="text-indigo-500"
@@ -187,7 +191,7 @@ export default function CurrentPlanCard({ user, aiGraded = true }: CurrentPlanCa
           />
           )}
 
-          {!sub.fullMocksFromPool && (
+          {!sub.fullMocksFromPool && aiGraded && (
             <QuotaGauge
               title="Full mock tests"
               percentUsed={mocksPercent}
