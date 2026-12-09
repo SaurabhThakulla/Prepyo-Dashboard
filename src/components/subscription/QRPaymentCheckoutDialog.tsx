@@ -56,9 +56,12 @@ interface UPIOrder {
   id: string;
   amountPaise: number;
   status: 'pending' | 'paid';
+  createdAt?: string;
 }
 
 const UPI_POLL_MS = 4000;
+// "Already paid?" appears only after the order has waited this long: most payments start the plan by themselves first.
+const UPI_REPORT_AFTER_MS = 5 * 60 * 1000;
 
 const formatPaise = (paise: number) =>
   (paise / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -78,6 +81,9 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
   const [copied, setCopied] = useState(false);
   const [upiOrder, setUpiOrder] = useState<UPIOrder | null>(null);
   const [autoPaid, setAutoPaid] = useState(false);
+  const [payerName, setPayerName] = useState('');
+  const [canReport, setCanReport] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
 
   // CDS and NCC are sold in INR, over UPI only; the other plans in NPR over eSewa and Khalti.
   const inr = planCurrency(selectedPlan?.id) === 'INR';
@@ -131,6 +137,16 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [waitingOrderId]);
 
+  // Counted from the order's start, so reopening the checkout does not restart the wait.
+  const orderCreatedAt = upiOrder?.createdAt;
+  useEffect(() => {
+    if (!waitingOrderId) return;
+    const waited = Date.now() - Date.parse(orderCreatedAt ?? '');
+    const left = Math.min(UPI_REPORT_AFTER_MS, Math.max(0, UPI_REPORT_AFTER_MS - (Number.isFinite(waited) ? waited : 0)));
+    const timer = window.setTimeout(() => setCanReport(true), left);
+    return () => window.clearTimeout(timer);
+  }, [waitingOrderId, orderCreatedAt]);
+
   useEffect(() => {
     if (!method.buildQrPayload || !qrAmount || generatedQr[qrKey]) return;
 
@@ -172,11 +188,13 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
 
   // Same rules the submit uses, so the footer and the toast never disagree with it
   const phoneValid = /^\d{7,15}$/.test(localPhone(phoneNumber).replace(/[\s-]/g, ''));
-  const missing = [
-    !phoneValid && (phoneNumber.trim() ? 'a valid phone number' : 'phone number'),
-    transactionId.trim().length < 4 && 'transaction ID',
-    !proofImage && 'screenshot',
-  ].filter(Boolean) as string[];
+  const phoneMissing = !phoneValid && (phoneNumber.trim() ? 'a valid phone number' : 'phone number');
+  // A UPI payment is found on the bank statement by its UTR and the payer's name, so it needs no screenshot.
+  const missing = (
+    inr
+      ? [!payerName.trim() && 'your name', phoneMissing, !/^\d{12}$/.test(transactionId) && 'the 12-digit UTR']
+      : [phoneMissing, transactionId.trim().length < 4 && 'transaction ID', !proofImage && 'screenshot']
+  ).filter(Boolean) as string[];
   const missingText = missing.length > 1 ? `${missing.slice(0, -1).join(', ')} and ${missing[missing.length - 1]}` : missing[0];
 
   const pickProof = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -233,6 +251,7 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
         transactionId: txn,
         phoneNumber: phone,
         proofImage,
+        ...(inr && { payerName: payerName.trim() }),
       });
       setSuccess(true);
       await refreshUser();
@@ -250,6 +269,9 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
       setAutoPaid(false);
       // Reopening asks again: within 30 minutes the server returns the same order.
       setUpiOrder(null);
+      setPayerName('');
+      setCanReport(false);
+      setReportOpen(false);
       setTransactionId('');
       setPhoneNumber('');
       clearProof();
@@ -265,7 +287,7 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
         // Above the onboarding screen (z-80), which opens this from its plan step.
         overlayClassName="z-[90]"
         className={`z-[90] gap-0 overflow-hidden border-border bg-card p-0 shadow-2xl ${PHONE_CENTERED} ${
-          success ? 'sm:max-w-md' : 'sm:max-w-3xl'
+          success ? 'sm:max-w-md' : inr ? 'sm:max-w-sm' : 'sm:max-w-3xl'
         }`}
       >
         {success ? (
@@ -286,6 +308,7 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
             <div className="space-y-2.5 rounded-2xl border border-border/70 bg-muted/30 p-4 text-left">
               <SummaryRow label="Plan" value={`${planTitle} · ${totalDays} days`} />
               <SummaryRow label="Paid with" value={`${method.label} · ${currency} ${amount}`} />
+              {!autoPaid && inr && <SummaryRow label="Name" value={payerName.trim()} />}
               {!autoPaid && <SummaryRow label="Phone" value={localPhone(phoneNumber)} />}
               {!autoPaid && <SummaryRow label="Txn ID" value={transactionId.trim()} mono />}
             </div>
@@ -298,6 +321,109 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
             <Button onClick={() => handleClose(false)} size="lg" className="w-full font-bold">
               Done
             </Button>
+          </div>
+        ) : inr ? (
+          <div className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain sm:max-h-[calc(100dvh-2rem)]">
+            <div className="flex flex-col items-center gap-4 px-5 pb-5 pt-6 text-center sm:px-6">
+              <div>
+                <DialogTitle className="font-display text-lg font-black tracking-tight">Scan and pay</DialogTitle>
+                <DialogDescription className="mt-0.5 text-xs text-muted-foreground">
+                  {planTitle} · {totalDays} days
+                </DialogDescription>
+              </div>
+
+              {upiOrder && (
+                <div>
+                  <span className="block text-xs text-muted-foreground">Pay exactly</span>
+                  <span className="block font-display text-3xl font-black tracking-tight text-foreground">
+                    {currency} {amount}
+                  </span>
+                </div>
+              )}
+
+              <div className="w-full max-w-[232px] rounded-2xl border border-border bg-white p-3 shadow-sm">
+                {qrReady ? (
+                  <img
+                    src={qrSource}
+                    alt={`UPI QR code for ${currency} ${amount}`}
+                    className="h-auto w-full select-none object-contain"
+                    onError={() => setBrokenQr(prev => ({ ...prev, [method.id]: true }))}
+                  />
+                ) : (
+                  <div className="flex aspect-square items-center justify-center px-3 text-xs font-semibold text-neutral-500">
+                    {upiOrder ? 'QR unavailable right now' : 'Preparing your QR…'}
+                  </div>
+                )}
+              </div>
+
+              {/* A phone cannot scan its own screen: it opens the UPI app instead. */}
+              {upiLink && (
+                <Button asChild size="lg" className="w-full font-bold sm:hidden">
+                  <a href={upiLink}>Open UPI app</a>
+                </Button>
+              )}
+
+              <p aria-live="polite" className="flex items-center gap-2 text-xs text-muted-foreground">
+                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                Waiting for your payment
+              </p>
+            </div>
+
+            {canReport && (
+              <div className="border-t border-border/70 px-5 py-4 sm:px-6">
+                {reportOpen ? (
+                  <div className="space-y-3">
+                    <Field id="payer-name" label="Name on your UPI account">
+                      <Input
+                        id="payer-name"
+                        value={payerName}
+                        onChange={e => setPayerName(e.target.value)}
+                        maxLength={100}
+                        className={FIELD_CLASS}
+                        autoComplete="name"
+                      />
+                    </Field>
+                    <Field id="phone-input" label="Phone number">
+                      <Input
+                        id="phone-input"
+                        type="tel"
+                        inputMode="tel"
+                        value={phoneNumber}
+                        onChange={e => setPhoneNumber(localPhone(e.target.value))}
+                        className={FIELD_CLASS}
+                        autoComplete="tel-national"
+                      />
+                    </Field>
+                    <Field id="txn-input" label="Transaction number (UTR)">
+                      <Input
+                        id="txn-input"
+                        inputMode="numeric"
+                        value={transactionId}
+                        // The UTR is 12 digits; pasted spaces and dashes are dropped.
+                        onChange={e => setTransactionId(e.target.value.replace(/\D/g, '').slice(0, 12))}
+                        placeholder="12 digits"
+                        className={`${FIELD_CLASS} font-mono`}
+                        autoComplete="off"
+                      />
+                    </Field>
+                    <Button onClick={handleProcessPayment} disabled={processing} size="lg" className="w-full font-bold">
+                      {processing ? (
+                        <>
+                          <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                          Submitting…
+                        </>
+                      ) : (
+                        'Submit'
+                      )}
+                    </Button>
+                  </div>
+                ) : (
+                  <Button variant="outline" onClick={() => setReportOpen(true)} className="w-full font-bold">
+                    Already paid?
+                  </Button>
+                )}
+              </div>
+            )}
           </div>
         ) : (
           // Header and action bar stay put; only the middle scrolls.
@@ -357,20 +483,13 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
                       <div className="flex aspect-square flex-col items-center justify-center gap-1.5 px-3 text-center text-neutral-500">
                         <ImageOff className="h-6 w-6" />
                         <span className="text-xs font-semibold leading-tight">
-                          {inr && !upiOrder ? 'Preparing your QR…' : `${method.label} QR unavailable right now`}
+                          {method.label} QR unavailable right now
                         </span>
                       </div>
                     )}
                   </div>
 
                   <p className="text-center text-xs leading-relaxed text-muted-foreground">{method.hint}</p>
-
-                  {/* On a phone the QR cannot be scanned from its own screen: open the UPI app instead. */}
-                  {upiLink && (
-                    <Button asChild className="h-10 w-full gap-2 text-xs font-bold sm:hidden">
-                      <a href={upiLink}>Pay {currency} {amount} with a UPI app</a>
-                    </Button>
-                  )}
 
                   {qrReady && (
                     <Button asChild variant="outline" className="h-10 w-full gap-2 text-xs font-bold sm:h-9">
@@ -412,11 +531,7 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
                 aria-labelledby="confirm-step"
                 className="space-y-4 border-t border-border/70 p-4 sm:border-t-0 sm:p-6"
               >
-                <StepHeading
-                  id="confirm-step"
-                  n={2}
-                  title={inr ? 'Not started 5 minutes after paying? Tell us' : 'Tell us you paid'}
-                />
+                <StepHeading id="confirm-step" n={2} title="Tell us you paid" />
 
                 <Field id="phone-input" label="Your phone number" hint="The number on your wallet, or one we can reach you on.">
                   <Input
@@ -435,11 +550,7 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
                 <Field
                   id="txn-input"
                   label="Transaction ID"
-                  hint={
-                    inr
-                      ? 'The 12-digit UTR (UPI reference) on your UPI app’s receipt.'
-                      : `Shown on your ${method.label} receipt after you pay.`
-                  }
+                  hint={`Shown on your ${method.label} receipt after you pay.`}
                 >
                   <Input
                     id="txn-input"
@@ -510,11 +621,9 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
               <p className="mb-2 flex items-start gap-1.5 text-xs leading-snug text-muted-foreground sm:mb-0">
                 <ShieldCheck className="mt-px h-4 w-4 shrink-0 text-emerald-500" />
                 <span aria-live="polite">
-                  {inr && missing.length > 0
-                    ? 'Waiting for your payment. Your plan starts by itself within a minute of it arriving.'
-                    : missing.length > 0
-                      ? `Still needed: ${missingText}.`
-                      : `Your plan starts once we match the payment, ${REVIEW_TIME}.`}
+                  {missing.length > 0
+                    ? `Still needed: ${missingText}.`
+                    : `Your plan starts once we match the payment, ${REVIEW_TIME}.`}
                 </span>
               </p>
               <Button
@@ -598,7 +707,7 @@ function Field({
 }: {
   id: string;
   label: string;
-  hint: string;
+  hint?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -607,7 +716,7 @@ function Field({
         {label}
       </label>
       {children}
-      <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{hint}</p>
+      {hint && <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{hint}</p>}
     </div>
   );
 }

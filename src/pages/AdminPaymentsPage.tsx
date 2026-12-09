@@ -13,6 +13,7 @@ interface PaymentRequest {
   userName: string;
   userEmail: string;
   phoneNumber?: string;
+  payerName?: string;
   planId: string;
   planName: string;
   gateway: string;
@@ -198,6 +199,8 @@ export default function AdminPaymentsPage() {
               {/* Requests sent before the form dropped country codes still carry "+91…". */}
               <Detail label="Phone" value={payment.phoneNumber ? localPhone(payment.phoneNumber) : '—'} mono />
               <Detail label="Transaction" value={payment.transactionId} mono />
+              {/* UPI claims carry the payer's name instead of a screenshot. */}
+              {payment.payerName && <Detail label="Payer" value={payment.payerName} />}
               <Detail label="Submitted" value={new Date(payment.createdAt).toLocaleDateString('en-US')} />
               <Detail
                 label="Reviewed"
