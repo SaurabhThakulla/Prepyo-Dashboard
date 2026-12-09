@@ -6,22 +6,11 @@ import { Input } from '@/components/ui/input';
 import { useApp } from '@/context/AppContext';
 import { SubscriptionPlan, SubscriptionState } from '@/lib/types';
 import { api, errorMessage } from '@/lib/api';
-import { formatGradings, formatPlanName, planCurrency, planUsageTier } from '@/lib/subscriptions';
+import { formatPlanName, planCurrency } from '@/lib/subscriptions';
 import { useToast } from '@/components/ui/toast';
-import { PAYMENT_METHODS, PaymentMethod, UPI_METHOD } from '@/lib/paymentMethods';
+import { PAYMENT_METHODS, UPI_METHOD } from '@/lib/paymentMethods';
 import { localPhone } from '@/lib/phone';
-import {
-  Check,
-  CheckCircle2,
-  Copy,
-  RefreshCw,
-  Download,
-  ImageOff,
-  ImagePlus,
-  ShieldCheck,
-  Clock3,
-  X,
-} from 'lucide-react';
+import { CheckCircle2, Clock3, ImagePlus, RefreshCw, X } from 'lucide-react';
 
 interface Props {
   open: boolean;
@@ -78,7 +67,6 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
   const [processing, setProcessing] = useState(false);
   const [success, setSuccess] = useState(false);
   const [brokenQr, setBrokenQr] = useState<Record<string, boolean>>({});
-  const [copied, setCopied] = useState(false);
   const [upiOrder, setUpiOrder] = useState<UPIOrder | null>(null);
   const [autoPaid, setAutoPaid] = useState(false);
   const [payerName, setPayerName] = useState('');
@@ -179,14 +167,9 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
   const currency = planCurrency(selectedPlan.id);
   // Over UPI the exact amount, paise included, is what has to be paid.
   const amount = inr && upiOrder ? formatPaise(upiOrder.amountPaise) : selectedPlan.priceNPR.toLocaleString('en-US');
-  const tier = planUsageTier(selectedPlan.id).toLowerCase();
   const upiLink = inr && qrAmount && method.buildQrPayload ? method.buildQrPayload(qrAmount) : '';
 
-  // The account the QR pays, so paying to it by hand reaches the same place.
-  // Not Khalti: its code is a fixed image, not this number.
-  const payToId = method.payTo?.id ?? '';
-
-  // Same rules the submit uses, so the footer and the toast never disagree with it
+  // What the submit still needs, named in its toast.
   const phoneValid = /^\d{7,15}$/.test(localPhone(phoneNumber).replace(/[\s-]/g, ''));
   const phoneMissing = !phoneValid && (phoneNumber.trim() ? 'a valid phone number' : 'phone number');
   // A UPI payment is found on the bank statement by its UTR and the payer's name, so it needs no screenshot.
@@ -219,16 +202,6 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
   const clearProof = () => {
     setProofImage('');
     setProofName('');
-  };
-
-  const copyPayToId = async () => {
-    try {
-      await navigator.clipboard.writeText(payToId);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      toast.error(`Could not copy. ${method.label} ID: ${payToId}`);
-    }
   };
 
   const handleProcessPayment = async () => {
@@ -276,7 +249,6 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
       setPhoneNumber('');
       clearProof();
       setProcessing(false);
-      setCopied(false);
     }
     onOpenChange(open);
   };
@@ -287,7 +259,7 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
         // Above the onboarding screen (z-80), which opens this from its plan step.
         overlayClassName="z-[90]"
         className={`z-[90] gap-0 overflow-hidden border-border bg-card p-0 shadow-2xl ${PHONE_CENTERED} ${
-          success ? 'sm:max-w-md' : inr ? 'sm:max-w-sm' : 'sm:max-w-3xl'
+          success ? 'sm:max-w-md' : 'sm:max-w-sm'
         }`}
       >
         {success ? (
@@ -322,7 +294,7 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
               Done
             </Button>
           </div>
-        ) : inr ? (
+        ) : (
           <div className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain sm:max-h-[calc(100dvh-2rem)]">
             <div className="flex flex-col items-center gap-4 px-5 pb-5 pt-6 text-center sm:px-6">
               <div>
@@ -332,12 +304,31 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
                 </DialogDescription>
               </div>
 
-              {upiOrder && (
+              {(!inr || upiOrder) && (
                 <div>
-                  <span className="block text-xs text-muted-foreground">Pay exactly</span>
+                  <span className="block text-xs text-muted-foreground">{inr ? 'Pay exactly' : 'Pay'}</span>
                   <span className="block font-display text-3xl font-black tracking-tight text-foreground">
                     {currency} {amount}
                   </span>
+                </div>
+              )}
+
+              {/* eSewa and Khalti each have their own QR. */}
+              {methods.length > 1 && (
+                <div role="group" aria-label="Pay with" className="grid w-full max-w-[232px] grid-cols-2 gap-1 rounded-xl bg-muted p-1">
+                  {methods.map(m => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setMethodId(m.id)}
+                      aria-pressed={m.id === method.id}
+                      className={`rounded-lg py-1.5 text-sm font-bold transition-colors ${
+                        m.id === method.id ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
                 </div>
               )}
 
@@ -345,67 +336,140 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
                 {qrReady ? (
                   <img
                     src={qrSource}
-                    alt={`UPI QR code for ${currency} ${amount}`}
+                    alt={`${method.label} QR code for ${currency} ${amount}`}
                     className="h-auto w-full select-none object-contain"
                     onError={() => setBrokenQr(prev => ({ ...prev, [method.id]: true }))}
                   />
                 ) : (
                   <div className="flex aspect-square items-center justify-center px-3 text-xs font-semibold text-neutral-500">
-                    {upiOrder ? 'QR unavailable right now' : 'Preparing your QR…'}
+                    {inr && !upiOrder ? 'Preparing your QR…' : 'QR unavailable right now'}
                   </div>
                 )}
               </div>
 
-              {/* A phone cannot scan its own screen: it opens the UPI app instead. */}
-              {upiLink && (
+              {/* A phone cannot scan its own screen: UPI opens the app, eSewa and Khalti scan the saved QR from the gallery. */}
+              {upiLink ? (
                 <Button asChild size="lg" className="w-full font-bold sm:hidden">
                   <a href={upiLink}>Open UPI app</a>
                 </Button>
+              ) : (
+                !inr &&
+                qrReady && (
+                  <Button asChild variant="outline" className="w-full font-bold sm:hidden">
+                    <a href={qrSource} download={`prepyo-${method.id}-qr.png`}>
+                      Save QR to scan from gallery
+                    </a>
+                  </Button>
+                )
               )}
 
-              <p aria-live="polite" className="flex items-center gap-2 text-xs text-muted-foreground">
-                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                Waiting for your payment
-              </p>
+              {inr && (
+                <p aria-live="polite" className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                  Waiting for your payment
+                </p>
+              )}
             </div>
 
-            {canReport && (
+            {/* UPI pays itself, so its form waits five minutes; eSewa and Khalti are always told by hand. */}
+            {(!inr || canReport) && (
               <div className="border-t border-border/70 px-5 py-4 sm:px-6">
                 {reportOpen ? (
                   <div className="space-y-3">
-                    <Field id="payer-name" label="Name on your UPI account">
-                      <Input
-                        id="payer-name"
-                        value={payerName}
-                        onChange={e => setPayerName(e.target.value)}
-                        maxLength={100}
-                        className={FIELD_CLASS}
-                        autoComplete="name"
-                      />
-                    </Field>
+                    {inr && (
+                      <Field id="payer-name" label="Name on your UPI account">
+                        <Input
+                          id="payer-name"
+                          value={payerName}
+                          onChange={e => setPayerName(e.target.value)}
+                          maxLength={100}
+                          className={FIELD_CLASS}
+                          autoComplete="name"
+                        />
+                      </Field>
+                    )}
                     <Field id="phone-input" label="Phone number">
                       <Input
                         id="phone-input"
                         type="tel"
                         inputMode="tel"
                         value={phoneNumber}
+                        // Autofill offers "+977…" or "+91…"; the country code is dropped as it lands.
                         onChange={e => setPhoneNumber(localPhone(e.target.value))}
                         className={FIELD_CLASS}
                         autoComplete="tel-national"
                       />
                     </Field>
-                    <Field id="txn-input" label="Transaction number (UTR)">
-                      <Input
-                        id="txn-input"
-                        inputMode="numeric"
-                        value={transactionId}
-                        // The UTR is 12 digits; pasted spaces and dashes are dropped.
-                        onChange={e => setTransactionId(e.target.value.replace(/\D/g, '').slice(0, 12))}
-                        placeholder="12 digits"
-                        className={`${FIELD_CLASS} font-mono`}
-                        autoComplete="off"
-                      />
-                    </Field>
+                    {inr ? (
+                      <Field id="txn-input" label="Transaction number (UTR)">
+                        <Input
+                          id="txn-input"
+                          inputMode="numeric"
+                          value={transactionId}
+                          // The UTR is 12 digits; pasted spaces and dashes are dropped.
+                          onChange={e => setTransactionId(e.target.value.replace(/\D/g, '').slice(0, 12))}
+                          placeholder="12 digits"
+                          className={`${FIELD_CLASS} font-mono`}
+                          autoComplete="off"
+                        />
+                      </Field>
+                    ) : (
+                      <Field id="txn-input" label={`${method.label} transaction ID`}>
+                        <Input
+                          id="txn-input"
+                          value={transactionId}
+                          onChange={e => setTransactionId(e.target.value)}
+                          className={`${FIELD_CLASS} font-mono`}
+                          autoComplete="off"
+                          autoCapitalize="characters"
+                          spellCheck={false}
+                        />
+                      </Field>
+                    )}
+                    {!inr && (
+                      <div>
+                        <span className="mb-1.5 block text-xs font-bold text-foreground sm:text-[13px]">
+                          Payment screenshot
+                        </span>
+                        {proofImage ? (
+                          <div className="flex items-center gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/5 p-2">
+                            <img
+                              src={proofImage}
+                              alt="Payment screenshot preview"
+                              className="h-10 w-10 shrink-0 rounded-lg border border-border object-cover"
+                            />
+                            <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{proofName}</span>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={clearProof}
+                              className="h-9 w-9 shrink-0 p-0 text-muted-foreground hover:text-foreground"
+                              aria-label="Remove screenshot"
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <>
+                            <label
+                              htmlFor="paymentProof"
+                              className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border text-sm font-bold text-foreground transition-colors hover:border-primary/60 hover:bg-primary/5 sm:h-10"
+                            >
+                              <ImagePlus className="h-4 w-4 text-primary" />
+                              Attach screenshot
+                            </label>
+                            <input
+                              id="paymentProof"
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp,image/gif"
+                              onChange={pickProof}
+                              className="sr-only"
+                            />
+                          </>
+                        )}
+                      </div>
+                    )}
                     <Button onClick={handleProcessPayment} disabled={processing} size="lg" className="w-full font-bold">
                       {processing ? (
                         <>
@@ -418,284 +482,21 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
                     </Button>
                   </div>
                 ) : (
-                  <Button variant="outline" onClick={() => setReportOpen(true)} className="w-full font-bold">
-                    Already paid?
+                  <Button
+                    variant={inr ? 'outline' : 'default'}
+                    size={inr ? 'default' : 'lg'}
+                    onClick={() => setReportOpen(true)}
+                    className="w-full font-bold"
+                  >
+                    {inr ? 'Already paid?' : 'I have paid'}
                   </Button>
                 )}
               </div>
             )}
           </div>
-        ) : (
-          // Header and action bar stay put; only the middle scrolls.
-          <div className="flex max-h-[calc(100dvh-1.5rem)] flex-col sm:max-h-[calc(100dvh-2rem)]">
-            <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border/70 bg-muted/20 px-4 py-3 pr-14 sm:items-start sm:gap-4 sm:px-6 sm:py-5 sm:pr-16">
-              <div className="min-w-0">
-                <DialogTitle className="font-display text-base font-black tracking-tight sm:text-xl">
-                  Complete your payment
-                </DialogTitle>
-                {/* A phone has no room for the plan's feature list; the name and length are what matter here. */}
-                <DialogDescription className="mt-0.5 text-xs leading-relaxed text-muted-foreground sm:mt-1 sm:text-sm">
-                  <span className="font-semibold text-foreground">{planTitle}</span> · {totalDays} days
-                  <span className="max-sm:hidden">
-                    {' '}
-                    · {selectedPlan.unlimited ? 'unlimited sub-tests' : `${tier} practice`}
-                    {/* The EPS-TOPIK & JLPT plan has neither: those exams are marked without AI. */}
-                    {selectedPlan.aiGradingsPerPeriod ? ` · ${formatGradings(selectedPlan.aiGradingsPerPeriod)} AI gradings` : ''}
-                    {selectedPlan.mockTestsIncluded ? ` · ${selectedPlan.mockTestsIncluded} full mocks` : ''}
-                  </span>
-                </DialogDescription>
-              </div>
-              <div className="shrink-0 text-right">
-                <span className="block text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  To pay
-                </span>
-                <span className="block whitespace-nowrap font-display text-xl font-black leading-tight text-primary sm:text-3xl">
-                  {currency} {amount}
-                </span>
-              </div>
-            </header>
-
-            <div className="grid flex-1 overflow-y-auto overscroll-contain sm:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] sm:divide-x sm:divide-border/70">
-              <section aria-labelledby="pay-step" className="space-y-4 p-4 sm:p-6">
-                <StepHeading id="pay-step" n={1} title={`Pay ${currency} ${amount}`} />
-
-                <div className="grid grid-cols-2 gap-2">
-                  {methods.map(m => (
-                    <MethodTab
-                      key={m.id}
-                      method={m}
-                      active={m.id === method.id}
-                      onSelect={() => setMethodId(m.id)}
-                    />
-                  ))}
-                </div>
-
-                <div className="flex flex-col items-center gap-3 rounded-2xl border border-border/70 bg-muted/20 p-3 sm:p-4">
-                  <div className="w-full max-w-[168px] rounded-2xl border border-border bg-white p-2.5 shadow-sm sm:max-w-[220px] sm:p-3">
-                    {qrReady ? (
-                      <img
-                        src={qrSource}
-                        alt={`${method.label} payment QR code`}
-                        className="h-auto w-full select-none object-contain"
-                        onError={() => setBrokenQr(prev => ({ ...prev, [method.id]: true }))}
-                      />
-                    ) : (
-                      <div className="flex aspect-square flex-col items-center justify-center gap-1.5 px-3 text-center text-neutral-500">
-                        <ImageOff className="h-6 w-6" />
-                        <span className="text-xs font-semibold leading-tight">
-                          {method.label} QR unavailable right now
-                        </span>
-                      </div>
-                    )}
-                  </div>
-
-                  <p className="text-center text-xs leading-relaxed text-muted-foreground">{method.hint}</p>
-
-                  {qrReady && (
-                    <Button asChild variant="outline" className="h-10 w-full gap-2 text-xs font-bold sm:h-9">
-                      <a href={qrSource} download={`prepyo-${method.id}-qr.png`}>
-                        <Download className="h-4 w-4" />
-                        Save QR to scan from your gallery
-                      </a>
-                    </Button>
-                  )}
-                </div>
-
-                {payToId && (
-                  <div className="flex items-center justify-between gap-3 rounded-xl border border-border/70 px-3 py-2.5">
-                    <div className="min-w-0">
-                      <span className="block text-[11px] text-muted-foreground">
-                        Or send to this {method.label} ID
-                      </span>
-                      <span className="block font-mono text-sm font-bold text-foreground">{payToId}</span>
-                      {method.payTo?.name && (
-                        <span className="block truncate text-[11px] text-muted-foreground">{method.payTo.name}</span>
-                      )}
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={copyPayToId}
-                      className="h-9 shrink-0 gap-1.5 text-xs font-bold"
-                      aria-label={`Copy ${method.label} ID`}
-                    >
-                      {copied ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />}
-                      {copied ? 'Copied' : 'Copy'}
-                    </Button>
-                  </div>
-                )}
-              </section>
-
-              <section
-                aria-labelledby="confirm-step"
-                className="space-y-4 border-t border-border/70 p-4 sm:border-t-0 sm:p-6"
-              >
-                <StepHeading id="confirm-step" n={2} title="Tell us you paid" />
-
-                <Field id="phone-input" label="Your phone number" hint="The number on your wallet, or one we can reach you on.">
-                  <Input
-                    id="phone-input"
-                    type="tel"
-                    inputMode="tel"
-                    value={phoneNumber}
-                    // Autofill offers "+977…" or "+91…"; the country code is dropped as it lands.
-                    onChange={e => setPhoneNumber(localPhone(e.target.value))}
-                    placeholder="98XXXXXXXX"
-                    className={FIELD_CLASS}
-                    autoComplete="tel-national"
-                  />
-                </Field>
-
-                <Field
-                  id="txn-input"
-                  label="Transaction ID"
-                  hint={`Shown on your ${method.label} receipt after you pay.`}
-                >
-                  <Input
-                    id="txn-input"
-                    value={transactionId}
-                    onChange={e => setTransactionId(e.target.value)}
-                    placeholder="e.g. 0A1B2C3"
-                    className={`${FIELD_CLASS} font-mono`}
-                    autoComplete="off"
-                    autoCapitalize="characters"
-                    spellCheck={false}
-                  />
-                </Field>
-
-                <div>
-                  <span className="mb-1.5 block text-xs font-bold text-foreground sm:text-[13px]">
-                    Payment screenshot
-                  </span>
-                  {proofImage ? (
-                    <div className="flex items-center gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/5 p-2.5">
-                      <img
-                        src={proofImage}
-                        alt="Payment screenshot preview"
-                        className="h-14 w-14 shrink-0 rounded-lg border border-border object-cover"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <span className="flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                          <Check className="h-3.5 w-3.5" strokeWidth={3} /> Attached
-                        </span>
-                        <span className="block truncate text-xs text-muted-foreground">{proofName}</span>
-                      </div>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={clearProof}
-                        className="h-9 w-9 shrink-0 p-0 text-muted-foreground hover:text-foreground"
-                        aria-label="Remove screenshot"
-                      >
-                        <X className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  ) : (
-                    <>
-                      <label
-                        htmlFor="paymentProof"
-                        className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-border bg-muted/20 px-4 py-5 text-center transition-colors hover:border-primary/60 hover:bg-primary/5"
-                      >
-                        <ImagePlus className="h-6 w-6 text-primary" />
-                        <span className="text-sm font-bold text-foreground">Attach payment screenshot</span>
-                        <span className="text-xs text-muted-foreground">
-                          The success screen from {method.label} · up to 4 MB
-                        </span>
-                      </label>
-                      <input
-                        id="paymentProof"
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp,image/gif"
-                        onChange={pickProof}
-                        className="sr-only"
-                      />
-                    </>
-                  )}
-                </div>
-              </section>
-            </div>
-
-            <footer className="shrink-0 border-t border-border/70 bg-card px-4 py-3 sm:flex sm:items-center sm:justify-between sm:gap-4 sm:px-6 sm:py-4">
-              <p className="mb-2 flex items-start gap-1.5 text-xs leading-snug text-muted-foreground sm:mb-0">
-                <ShieldCheck className="mt-px h-4 w-4 shrink-0 text-emerald-500" />
-                <span aria-live="polite">
-                  {missing.length > 0
-                    ? `Still needed: ${missingText}.`
-                    : `Your plan starts once we match the payment, ${REVIEW_TIME}.`}
-                </span>
-              </p>
-              <Button
-                onClick={handleProcessPayment}
-                disabled={processing}
-                aria-disabled={missing.length > 0}
-                size="lg"
-                className={`w-full shrink-0 font-bold shadow-md disabled:opacity-50 sm:w-auto sm:min-w-[13rem] ${
-                  missing.length > 0 ? 'opacity-60' : ''
-                }`}
-              >
-                {processing ? (
-                  <>
-                    <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-                    Submitting…
-                  </>
-                ) : (
-                  `I have paid ${currency} ${amount}`
-                )}
-              </Button>
-            </footer>
-          </div>
         )}
       </DialogContent>
     </Dialog>
-  );
-}
-
-function MethodTab({
-  method,
-  active,
-  onSelect,
-}: {
-  method: PaymentMethod;
-  active: boolean;
-  onSelect: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onSelect}
-      aria-pressed={active}
-      className={`relative flex min-h-[3.25rem] items-center gap-2.5 rounded-xl border-2 p-2.5 text-left transition-all ${
-        active
-          ? 'border-primary bg-primary/10 shadow-sm'
-          : 'border-border/60 bg-card hover:border-border hover:bg-muted/40'
-      }`}
-    >
-      <span
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[11px] font-black text-white"
-        style={{ backgroundColor: method.accent }}
-      >
-        {method.short}
-      </span>
-      <span className="min-w-0 truncate text-sm font-bold text-foreground">{method.label}</span>
-      {active && (
-        <span className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground">
-          <Check className="h-3 w-3" strokeWidth={3} />
-        </span>
-      )}
-    </button>
-  );
-}
-
-function StepHeading({ id, n, title }: { id: string; n: number; title: string }) {
-  return (
-    <h3 id={id} className="flex items-center gap-2.5 text-sm font-black text-foreground sm:text-base">
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
-        {n}
-      </span>
-      {title}
-    </h3>
   );
 }
 
