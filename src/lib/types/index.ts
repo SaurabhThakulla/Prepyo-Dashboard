@@ -18,7 +18,7 @@ export const EXAM_LABELS: Record<ExamType, string> = {
   EPS_TOPIK: 'EPS-TOPIK',
   // N5 or N4 (NAT-TEST 5Q or 4Q), the learner's own pick: see jlptLevelOf.
   JLPT: 'JLPT',
-  CDS: 'UPSC CDS',
+  CDS: 'CDS',
   // The NCC 'B' and 'C' certificate written paper (Army Wing).
   NCC: 'NCC',
 };

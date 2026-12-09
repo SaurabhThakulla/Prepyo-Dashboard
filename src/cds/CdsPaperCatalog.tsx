@@ -50,12 +50,12 @@ export default function CdsPaperCatalog({ tabs, papers, attempts, plan, paperTyp
           </span>
           <div className="space-y-1">
             <h1 className="font-display text-xl font-extrabold leading-tight sm:text-2xl">
-              {ncc ? "NCC 'B' & 'C' Certificate Mock Tests" : paperType ? `CDS ${cdsPaperName(paperType)} tests` : 'UPSC CDS Mock Tests'}
+              {ncc ? "NCC 'B' & 'C' Certificate Mock Tests" : paperType ? `CDS ${cdsPaperName(paperType)} tests` : 'CDS Mock Tests'}
             </h1>
             <p className="text-xs text-white/85 sm:text-sm">
               {ncc
                 ? 'The written paper, 175 questions in 3 hours: 2 marks a right answer, half a mark off a wrong one. The practical is assessed at camp.'
-                : 'Timed papers marked as UPSC marks them: a wrong answer costs a third of a right one.'}
+                : 'Timed papers with negative marking: a wrong answer costs a third of a right one.'}
             </p>
           </div>
         </div>

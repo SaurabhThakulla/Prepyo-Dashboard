@@ -79,13 +79,13 @@ export function buildSubscriptionCards(
       {
         plan: freePlan,
         title: formatPlanName(freePlan.name),
-        blurb: 'Everything you need to start UPSC CDS prep',
+        blurb: 'Everything you need to start CDS prep',
         price: 'Free',
         note: 'Included with every account, forever. Nothing to buy.',
         features: [
           'Topic-wise practice across English, GK & Maths',
           '1 free CDS full mock test',
-          'Authentic UPSC 1/3 negative marking & 2-hour timer',
+          '1/3 negative marking & 2-hour timer',
           'Detailed answer keys & explanations',
           'Automatic Mistake Notebook',
         ],
@@ -104,7 +104,7 @@ export function buildSubscriptionCards(
           'Unlimited full CDS mock tests (English, GK & Maths)',
           'Unlimited practice sets across every subject',
           'Full score reports & sectional breakdown',
-          'UPSC CDS access only',
+          'CDS access only',
         ],
       },
       {
@@ -118,9 +118,9 @@ export function buildSubscriptionCards(
         features: [
           'Everything in CDS Monthly',
           '365 days unlimited CDS practice & mock tests',
-          'Covers both annual UPSC CDS exam cycles',
+          'Covers both annual CDS exam cycles',
           'Save 50% compared to monthly billing',
-          'UPSC CDS access only',
+          'CDS access only',
         ],
       },
     ];
@@ -138,7 +138,7 @@ export function buildSubscriptionCards(
         features: [
           'Practice sets across Common & Wing subjects',
           "1 free 'B' or 'C' certificate mock test",
-          'DG NCC marking (+2 right, -0.5 wrong) & 3-hour timer',
+          'NCC marking (+2 right, -0.5 wrong) & 3-hour timer',
           'Army, Naval & Air Wing specialised syllabi',
           'Answer keys & Mistake Notebook',
         ],
@@ -262,7 +262,7 @@ export const DEFAULT_PLANS: SubscriptionPlan[] = [
     durationMonths: 1,
     durationDays: 30,
     bonusDays: 0,
-    features: ['Complete UPSC CDS test bank', 'Full 2-hour official exam simulation', 'Detailed answer keys', 'Mistake Notebook'],
+    features: ['Complete CDS test bank', 'Full 2-hour exam simulation', 'Detailed answer keys', 'Mistake Notebook'],
     subTestsPerDay: 100,
     mockTestsIncluded: 20,
     isPopular: true,

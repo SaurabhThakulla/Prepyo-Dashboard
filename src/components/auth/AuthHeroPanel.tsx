@@ -13,7 +13,7 @@ export default function AuthHeroPanel({ freePlan }: { freePlan: SubscriptionPlan
       <div className="absolute inset-0 z-0 pointer-events-none">
         <img
           src="/images/auth-hero.jpg"
-          alt={india ? 'Student preparing for UPSC CDS' : 'Student preparing for PTE and IELTS in Kathmandu'}
+          alt={india ? 'Student preparing for CDS' : 'Student preparing for PTE and IELTS in Kathmandu'}
           loading="eager"
           fetchPriority="high"
           className="absolute inset-0 object-cover object-center w-full h-full brightness-[0.85]"
@@ -46,11 +46,11 @@ export default function AuthHeroPanel({ freePlan }: { freePlan: SubscriptionPlan
 
         <div className="space-y-2 max-w-lg pt-2">
           <h2 className="font-display text-2xl xl:text-3xl font-black text-white leading-tight tracking-tight drop-shadow-md">
-            {india ? 'Crack UPSC CDS & NCC exams' : <>Master PTE 79+ &amp; IELTS 8.0 with AI</>}
+            {india ? 'Crack CDS & NCC exams' : <>Master PTE 79+ &amp; IELTS 8.0 with AI</>}
           </h2>
           <p className="text-sm text-slate-300 leading-relaxed font-normal">
             {india
-              ? 'CDS English, General Knowledge and Elementary Maths, timed and marked the UPSC way, plus NCC B and C certificate exam practice.'
+              ? 'CDS English, General Knowledge and Elementary Maths, timed and negatively marked, plus NCC B and C certificate exam practice.'
               : 'Nepal’s premier realistic exam simulator tuned with authentic Pearson & Cambridge scoring rubrics.'}
           </p>
         </div>
@@ -62,7 +62,7 @@ export default function AuthHeroPanel({ freePlan }: { freePlan: SubscriptionPlan
             <HeroCard
               icon={<Gift className="w-4 h-4" />}
               iconClass="bg-amber-500/20 text-amber-400"
-              title="UPSC CDS & NCC"
+              title="CDS & NCC"
               badge={<Badge variant="secondary" className="text-xs py-0 font-bold shrink-0">Free start</Badge>}
               tickClass="text-primary"
               points={['IMA · INA · AFA · OTA papers', 'Full 2-hour mock tests', 'NCC B & C certificate exams']}
@@ -91,7 +91,7 @@ export default function AuthHeroPanel({ freePlan }: { freePlan: SubscriptionPlan
           {india ? (
             <>
               <span>🇮🇳 Defence exam practice for India</span>
-              <span className="text-primary font-semibold">UPSC CDS · NCC</span>
+              <span className="text-primary font-semibold">CDS · NCC</span>
             </>
           ) : (
             <>

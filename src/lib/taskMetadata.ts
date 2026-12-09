@@ -442,7 +442,7 @@ const TASK_META: Record<ExamType, Record<string, TaskMeta>> = {
       skill: 'reading' as SkillType,
       color: 'bg-emerald-700 text-white',
       bgLight: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400',
-      scoreWeight: `UPSC CDS ${paper.name} · ${task.weight} a paper`,
+      scoreWeight: `CDS ${paper.name} · ${task.weight} a paper`,
     },
   ]))),
   // NCC question types, keyed as their ?type= links are.
@@ -506,6 +506,6 @@ export function getTaskMetadata(
     skill,
     color: skillInfo.color,
     bgLight: skillInfo.bgLight,
-    scoreWeight: `Official ${exam} ${skill.charAt(0).toUpperCase() + skill.slice(1)} Practice`,
+    scoreWeight: `${exam === 'CDS' || exam === 'NCC' ? '' : 'Official '}${exam} ${skill.charAt(0).toUpperCase() + skill.slice(1)} Practice`,
   };
 }

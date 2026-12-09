@@ -81,7 +81,7 @@ function SubscriptionPlans() {
             <ShieldCheck className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />
             <span>
               {coveredByGlobalPremium
-                ? `Your active Premium plan already unlocks all ${exam === 'CDS' ? 'UPSC CDS' : 'NCC'} practice and mock tests.`
+                ? `Your active Premium plan already unlocks all ${exam === 'CDS' ? 'CDS' : 'NCC'} practice and mock tests.`
                 : 'Priced in Indian Rupees (INR). Online UPI & card checkout is coming soon — passes are currently activated by a Prepyo admin.'}
             </span>
           </div>

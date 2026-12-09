@@ -98,7 +98,7 @@ const EXAMS: { id: ExamType; name: string; scale: string; blurb: string }[] = [
   },
   {
     id: 'CDS',
-    name: 'UPSC CDS',
+    name: 'CDS',
     scale: 'Scores 0–300',
     blurb: 'English, General Knowledge and Maths.',
   },
@@ -158,7 +158,7 @@ const EXAM_STYLE: Record<
     bar: 'bg-red-600',
   },
   CDS: {
-    facts: ['UPSC marking'],
+    facts: ['Negative marking'],
     tile: 'bg-emerald-600 text-white',
     soft: 'bg-emerald-50 text-emerald-700',
     ring: 'border-emerald-600 ring-emerald-600/20',
@@ -267,7 +267,7 @@ export default function OnboardingFlow({
       durationMonths: 0,
       durationDays: 0,
       bonusDays: 0,
-      features: ['Official 2024 sample tests', 'Authentic UPSC 1/3 negative marking', 'Standard timer simulation'],
+      features: ['Sample tests', '1/3 negative marking', 'Standard timer simulation'],
       subTestsPerDay: 5,
       mockTestsIncluded: 1,
       isPopular: false,
@@ -280,8 +280,8 @@ export default function OnboardingFlow({
       durationDays: 30,
       bonusDays: 0,
       features: [
-        'Complete UPSC CDS test bank (English, GK, Maths)',
-        'Full 2-hour official exam simulation',
+        'Complete CDS test bank (English, GK, Maths)',
+        'Full 2-hour exam simulation',
         'Detailed answer keys & explanations',
         'Automatic Mistake Notebook tracking',
       ],
@@ -526,7 +526,7 @@ export default function OnboardingFlow({
                       {[
                         { icon: GraduationCap, title: 'Pick your exam', text: exams.map(option => option.name).join(', ') + '.' },
                         { icon: Globe, title: 'Tell us how you found us', text: 'YouTube, Instagram, TikTok, friends or search.' },
-                        { icon: Zap, title: 'Start your practice', text: 'Unlock daily sub-tests, official mocks and instant feedback.' },
+                        { icon: Zap, title: 'Start your practice', text: 'Unlock daily sub-tests, full mocks and instant feedback.' },
                       ].map((item, index, all) => (
                         <li key={item.title} className="relative flex gap-3.5">
                           {index < all.length - 1 && (

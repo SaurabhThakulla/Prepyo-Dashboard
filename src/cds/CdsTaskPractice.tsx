@@ -223,7 +223,7 @@ export default function CdsTaskPractice() {
             }
           >
             <p className="text-sm text-muted-foreground leading-relaxed">
-              {exam === 'NCC' ? 'NCC' : 'UPSC CDS'} · {found?.subtask.group ?? cdsPaperName(paperType)}
+              {exam === 'NCC' ? 'NCC' : 'CDS'} · {found?.subtask.group ?? cdsPaperName(paperType)}
               {found ? ` · ${found.subtask.weight} a paper · ${found.subtask.detail}` : ''}
             </p>
           </QuestionHeader>
@@ -323,10 +323,10 @@ function SetScoreCard({ set, checked, maths, ncc }: { set: Question[]; checked: 
         fraction={fraction}
         tone={toneFor(fraction)}
         verdict={right === set.length ? 'All correct' : right > 0 ? 'Partly right' : 'Not quite'}
-        meta={[`${wrong} wrong`, `${skipped} skipped`, `${ncc ? 'NCC' : 'UPSC'} marks ${net.toFixed(2)} of ${(set.length * mark).toFixed(2)}`]}
+        meta={[`${wrong} wrong`, `${skipped} skipped`, `${ncc ? 'NCC' : 'CDS'} marks ${net.toFixed(2)} of ${(set.length * mark).toFixed(2)}`]}
         summary={ncc
           ? 'Each answer is marked below. As in the NCC written paper, a right answer earns 2 marks, a wrong one loses half a mark and a skipped question costs nothing.'
-          : 'Each answer is marked below. As in the UPSC paper, a wrong answer costs a third of a right one and a skipped question costs nothing.'}
+          : 'Each answer is marked below. As in the CDS paper, a wrong answer costs a third of a right one and a skipped question costs nothing.'}
         notes={wrong > 0 ? ['Wrong answers are saved to your Mistake Bank.'] : []}
       />
     </Card>
