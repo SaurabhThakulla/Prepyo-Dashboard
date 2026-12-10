@@ -48,6 +48,7 @@ function SubscriptionPlans() {
   const isServerOnSale = (plan: SubscriptionPlan) => !isDefenceExam || plans.some(p => p.id === plan.id);
   const coveredByGlobalPremium = isDefenceExam && hasActivePaidPlan && currentPlanId === 'elite';
   const coveredByAnnualPass = hasActivePaidPlan && currentPlanId === 'cds_annual';
+  const coveredByNccPass = hasActivePaidPlan && currentPlanId === 'ncc_pass';
 
   // Everyone has the free plan without paying, so it is never bought.
   // Defence plans (CDS & NCC) are priced in INR and only open checkout when listed on sale by the server.
@@ -56,6 +57,7 @@ function SubscriptionPlans() {
     if (plan.id === 'free') return 'Continue for free';
     if (coveredByGlobalPremium) return 'Included with Premium';
     if (plan.id === 'cds_monthly' && coveredByAnnualPass) return 'Included with 1-Year Pass';
+    if (plan.id === 'ncc_monthly' && coveredByNccPass) return 'Included with 3-Year Pass';
     if (!isServerOnSale(plan)) return 'INR checkout coming soon';
     return `Get ${formatPlanName(plan.name)}`;
   };
@@ -64,6 +66,7 @@ function SubscriptionPlans() {
     currentPlanId === plan.id ||
     coveredByGlobalPremium ||
     (plan.id === 'cds_monthly' && coveredByAnnualPass) ||
+    (plan.id === 'ncc_monthly' && coveredByNccPass) ||
     !isServerOnSale(plan);
 
   if (loading && plans.length === 0) {

@@ -37,7 +37,7 @@ export const listeningPlays = (question: { exam: ExamType; skill: SkillType }): 
   question.exam === 'EPS_TOPIK' && question.skill === 'listening' ? 2 : 1;
 
 /** elite_asia is Premium on EPS-TOPIK and JLPT only; elite covers every exam. */
-export type SubscriptionTier = 'free' | 'weekly' | 'pro' | 'elite' | 'elite_asia' | 'cds_monthly' | 'cds_annual' | 'ncc_monthly';
+export type SubscriptionTier = 'free' | 'weekly' | 'pro' | 'elite' | 'elite_asia' | 'cds_monthly' | 'cds_annual' | 'ncc_monthly' | 'ncc_pass';
 
 export type UserRole = 'admin' | 'suru' | 'abhyas' | 'taiyari' | 'udaan';
 
@@ -50,6 +50,7 @@ export const ROLE_FOR_PLAN: Record<SubscriptionTier, Exclude<UserRole, 'admin'>>
   cds_monthly: 'udaan',
   cds_annual: 'udaan',
   ncc_monthly: 'udaan',
+  ncc_pass: 'udaan',
 };
 
 export const ROLE_LABELS: Record<UserRole, string> = {

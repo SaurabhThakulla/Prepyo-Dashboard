@@ -310,13 +310,13 @@ export default function OnboardingFlow({
     },
   ];
 
-  // NCC: free, or NCC Monthly at INR 199 (000226).
+  // NCC: free, NCC Monthly at INR 119 (000325), or the NCC 3-Year Pass at INR 199 (000329).
   const nccPlans: SubscriptionPlan[] = [
-    { ...cdsPlans[0], features: ['Practice sets in every subject', '1 full mock test', 'Answer keys'] },
+    { ...cdsPlans[0], features: ['Unlimited practice in every subject', '1 full mock test', 'Answer keys'] },
     {
       id: 'ncc_monthly',
       name: 'NCC Monthly',
-      priceNPR: 199,
+      priceNPR: 119,
       durationMonths: 1,
       durationDays: 30,
       bonusDays: 0,
@@ -329,6 +329,23 @@ export default function OnboardingFlow({
       subTestsPerDay: 100,
       mockTestsIncluded: 20,
       isPopular: true,
+      unlimited: true,
+    },
+    {
+      id: 'ncc_pass',
+      name: 'NCC 3-Year Pass',
+      priceNPR: 199,
+      durationMonths: 36,
+      durationDays: 1095,
+      bonusDays: 0,
+      features: [
+        "One payment from your 'B' to your 'C' certificate",
+        'Everything in NCC Monthly',
+        'Save over 90% compared to monthly',
+      ],
+      subTestsPerDay: 100,
+      mockTestsIncluded: 100,
+      isPopular: false,
       unlimited: true,
     },
   ];
@@ -732,7 +749,9 @@ export default function OnboardingFlow({
                       const period = isCds || isNcc
                         ? plan.id === 'cds_annual'
                           ? 'per year · 365 days access'
-                          : free
+                          : plan.id === 'ncc_pass'
+                            ? 'for 3 years · paid once'
+                            : free
                             ? 'No payment needed'
                             : 'per month · 30 days access'
                         : free
@@ -756,7 +775,7 @@ export default function OnboardingFlow({
                             <div className="flex items-start justify-between gap-2">
                               <div>
                                 <span className="block text-[11px] font-bold uppercase tracking-widest text-blue-600">
-                                  {free ? 'Free Starter' : isCds || isNcc ? (plan.id === 'cds_annual' ? 'Best Value' : 'Monthly Pass') : 'Premium'}
+                                  {free ? 'Free Starter' : isCds || isNcc ? (plan.id === 'cds_annual' || plan.id === 'ncc_pass' ? 'Best Value' : 'Monthly Pass') : 'Premium'}
                                 </span>
                                 <span className="mt-1 block font-display text-lg font-bold text-slate-900">{plan.name}</span>
                               </div>
