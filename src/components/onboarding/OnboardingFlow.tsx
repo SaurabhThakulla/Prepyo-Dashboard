@@ -625,6 +625,8 @@ export default function OnboardingFlow({
                     <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3 sm:p-4">
                       <ChoiceRow
                         label="Academy"
+                        hint="Sets which papers you practise."
+                        tone="emerald"
                         value={cdsTrack}
                         onChange={setCdsTrack}
                         options={CDS_TRACKS.map(track => ({ id: track.id, label: track.label, note: track.detail }))}
@@ -636,6 +638,8 @@ export default function OnboardingFlow({
                     <div className="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-3 sm:p-4">
                       <ChoiceRow
                         label="Wing"
+                        hint="Adds your wing's own subjects."
+                        tone="indigo"
                         value={nccWing}
                         onChange={setNccWing}
                         options={NCC_WINGS.map(wing => ({ id: wing.id, label: wing.label, note: wing.detail }))}
@@ -894,35 +898,56 @@ export default function OnboardingFlow({
 }
 
 /** One labelled row of pill choices, as the CDS academy is asked. */
-function ChoiceRow<T extends string>({ label, value, onChange, options }: {
+/** Full class strings per accent, so Tailwind keeps them. */
+const ROW_TONE = {
+  emerald: { on: 'border-emerald-600 ring-2 ring-emerald-600/15', dot: 'border-transparent bg-emerald-600 text-white', hover: 'hover:border-emerald-300' },
+  indigo: { on: 'border-indigo-600 ring-2 ring-indigo-600/15', dot: 'border-transparent bg-indigo-600 text-white', hover: 'hover:border-indigo-300' },
+};
+
+/** A small set of option cards (name, note, check), two or three across. */
+function ChoiceRow<T extends string>({ label, hint, value, onChange, options, tone }: {
   label: string;
+  hint?: string;
   value: T;
   onChange: (value: T) => void;
   options: { id: T; label: string; note?: string }[];
+  tone: keyof typeof ROW_TONE;
 }) {
+  const accent = ROW_TONE[tone];
   return (
-    <div role="group" aria-label={label} className="space-y-2">
-      <p className="text-sm font-bold text-slate-900">{label}</p>
-      <div className="flex flex-wrap gap-2">
-        {options.map(option => (
-          <button
-            key={option.id}
-            type="button"
-            aria-pressed={value === option.id}
-            onClick={() => onChange(option.id)}
-            className={`rounded-full border-2 px-3.5 py-1.5 text-sm font-semibold transition-colors sm:px-4 sm:py-2 ${
-              value === option.id
-                ? 'border-emerald-600 bg-emerald-600 text-white'
-                : 'border-slate-200 bg-white text-slate-800 hover:border-emerald-400'
-            }`}
-          >
-            {option.label}
-            {option.note && <span className={`ml-1.5 hidden font-normal sm:inline ${value === option.id ? 'text-white/85' : 'text-slate-500'}`}>· {option.note}</span>}
-          </button>
-        ))}
+    <div role="group" aria-label={label} className="space-y-2.5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+        <p className="text-sm font-bold text-slate-900">{label}</p>
+        {hint && <p className="text-xs text-slate-500">{hint}</p>}
       </div>
-      {/* Phones show only the chosen option's note, under the pills. */}
-      <p className="text-xs text-slate-600 sm:hidden">{options.find(option => option.id === value)?.note}</p>
+      <div className={`grid gap-2 ${options.length > 2 ? 'sm:grid-cols-3' : 'grid-cols-2'}`}>
+        {options.map(option => {
+          const selected = value === option.id;
+          return (
+            <button
+              key={option.id}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => onChange(option.id)}
+              className={`flex items-center gap-3 rounded-xl border bg-white px-3 py-2.5 text-left transition-all duration-200 sm:px-3.5 sm:py-3 ${
+                selected ? accent.on : `border-slate-200 ${accent.hover}`
+              }`}
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-bold text-slate-900">{option.label}</span>
+                {option.note && <span className="mt-0.5 block text-xs leading-snug text-slate-500">{option.note}</span>}
+              </span>
+              <span
+                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-all duration-200 ${
+                  selected ? accent.dot : 'border-slate-200 bg-white'
+                }`}
+              >
+                {selected && <Check className="h-3 w-3" strokeWidth={3} />}
+              </span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
