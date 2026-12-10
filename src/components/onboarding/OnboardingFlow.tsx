@@ -17,10 +17,8 @@ import {
   Video,
   Zap,
 } from 'lucide-react';
-import DE from 'country-flag-icons/react/3x2/DE';
 import { Button } from '@/components/ui/button';
 import {
-  ChoiceCard,
   OnboardingNavigation,
   OnboardingLayout,
   OnboardingProgress,
@@ -123,13 +121,12 @@ const SCALE_ENDS: Record<ExamType, [string, string]> = {
 /** Exam-step look, and what Prepyo gives you for each exam. */
 const EXAM_STYLE: Record<
   ExamType,
-  { facts: string[]; tile: string; soft: string; ring: string; wash: string; bar: string }
+  { facts: string[]; tile: string; soft: string; wash: string; bar: string }
 > = {
   IELTS: {
     facts: ['All 4 skills', 'Band feedback in seconds'],
     tile: 'bg-rose-600 text-white',
     soft: 'bg-rose-50 text-rose-700',
-    ring: 'border-rose-600 ring-rose-600/20',
     wash: 'from-rose-50',
     bar: 'bg-rose-500',
   },
@@ -137,7 +134,6 @@ const EXAM_STYLE: Record<
     facts: ['Every task type', 'Scored in seconds'],
     tile: 'bg-blue-600 text-white',
     soft: 'bg-blue-50 text-blue-700',
-    ring: 'border-blue-600 ring-blue-600/20',
     wash: 'from-blue-50',
     bar: 'bg-blue-600',
   },
@@ -145,7 +141,6 @@ const EXAM_STYLE: Record<
     facts: ['All 16 official task types', 'Reading & listening'],
     tile: 'bg-emerald-600 text-white',
     soft: 'bg-emerald-50 text-emerald-700',
-    ring: 'border-emerald-600 ring-emerald-600/20',
     wash: 'from-emerald-50',
     bar: 'bg-emerald-600',
   },
@@ -153,7 +148,6 @@ const EXAM_STYLE: Record<
     facts: ['Every N5 and N4 task type', 'Learn Japanese from kana'],
     tile: 'bg-red-600 text-white',
     soft: 'bg-red-50 text-red-700',
-    ring: 'border-red-600 ring-red-600/20',
     wash: 'from-red-50',
     bar: 'bg-red-600',
   },
@@ -161,7 +155,6 @@ const EXAM_STYLE: Record<
     facts: ['Negative marking'],
     tile: 'bg-emerald-600 text-white',
     soft: 'bg-emerald-50 text-emerald-700',
-    ring: 'border-emerald-600 ring-emerald-600/20',
     wash: 'from-emerald-50',
     bar: 'bg-emerald-600',
   },
@@ -169,27 +162,10 @@ const EXAM_STYLE: Record<
     facts: ['Written paper'],
     tile: 'bg-indigo-600 text-white',
     soft: 'bg-indigo-50 text-indigo-700',
-    ring: 'border-indigo-600 ring-indigo-600/20',
     wash: 'from-indigo-50',
     bar: 'bg-indigo-600',
   },
 };
-
-const UPCOMING_PREPARATIONS: {
-  id: string;
-  name: string;
-  scale: string;
-  blurb: string;
-  flagCode: 'DE';
-}[] = [
-  {
-    id: 'germany',
-    name: 'Germany',
-    scale: 'Goethe · TestDaF',
-    blurb: 'German language training for Ausbildung & university study in Germany.',
-    flagCode: 'DE',
-  },
-];
 
 const REFERRAL_OPTIONS: { id: string; label: string; icon: LucideIcon; blurb: string }[] = [
   { id: 'youtube', label: 'YouTube', icon: Video, blurb: 'Videos, tutorials, or student reviews' },
@@ -491,35 +467,37 @@ export default function OnboardingFlow({
         />
 
         {/* Content Body: Centered Container */}
-        <main className="mx-auto flex w-full max-w-5xl flex-1 justify-center px-4 py-8 sm:px-8 lg:px-12">
-          <div className="my-auto flex w-full flex-col items-center justify-center py-4">
+        {/* Phones start at the top: centring a short step on a tall screen leaves a gap above it. */}
+        <main className="mx-auto flex w-full max-w-5xl flex-1 justify-center px-4 py-5 sm:px-8 sm:py-8 lg:px-12">
+          <div className="flex w-full flex-col items-center justify-start sm:my-auto sm:justify-center sm:py-4">
             <div
               key={step.id}
               className={`flex w-full justify-center motion-safe:animate-in motion-safe:fade-in duration-300 ${slide}`}
             >
               {/* Step 1: Welcome Screen */}
               {step.id === 'welcome' && (
-                <div className="grid w-full max-w-4xl items-center gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-12">
+                <div className="grid w-full max-w-4xl items-center gap-5 sm:gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-12">
                   <div>
-                    <span className="mb-5 grid h-16 w-16 place-items-center rounded-3xl bg-white shadow-[0_18px_40px_-20px_rgba(37,99,235,0.6)] ring-1 ring-blue-100 motion-safe:animate-onboarding-pop">
-                      <img src="/prepyo-mark.webp" alt="" className="h-9 w-9 object-contain" />
+                    <span className="mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-white sm:mb-5 sm:h-16 sm:w-16 sm:rounded-3xl shadow-[0_18px_40px_-20px_rgba(37,99,235,0.6)] ring-1 ring-blue-100 motion-safe:animate-onboarding-pop">
+                      <img src="/prepyo-mark.webp" alt="" className="h-7 w-7 object-contain sm:h-9 sm:w-9" />
                     </span>
                     <h2
                       ref={headingRef}
                       id="onboarding-title"
                       tabIndex={-1}
-                      className="font-display text-4xl font-extrabold tracking-tight text-slate-900 outline-none sm:text-5xl"
+                      className="font-display text-[2rem] font-extrabold leading-tight tracking-tight text-slate-900 outline-none sm:text-5xl"
                     >
                       Namaste,{' '}
                       <span className="text-blue-600">
                         {firstName}!
                       </span>
                     </h2>
-                    <p className="mt-3 max-w-md text-sm leading-relaxed text-slate-500 sm:text-base">
+                    <p className="mt-2 max-w-md text-sm leading-relaxed text-slate-500 sm:mt-3 sm:text-base">
                       Welcome to Prepyo. Just 3 quick questions and your personalized study workspace and practice hub will be ready.
                     </p>
 
-                    <div className="mt-6 flex flex-wrap gap-2">
+                    {/* The same three steps as the card beside it, so phones skip them. */}
+                    <div className="mt-6 hidden flex-wrap gap-2 sm:flex">
                       {[
                         { icon: GraduationCap, label: 'Choose exam' },
                         { icon: Globe, label: 'Where you found us' },
@@ -536,10 +514,10 @@ export default function OnboardingFlow({
                     </div>
                   </div>
 
-                  <div className="relative overflow-hidden rounded-[2rem] bg-blue-800 bg-gradient-to-br from-[#2a56cf] via-blue-700 to-[#132e7d] p-7 text-white shadow-[0_30px_60px_-30px_rgba(29,78,216,0.8)]">
+                  <div className="relative overflow-hidden rounded-3xl bg-blue-800 bg-gradient-to-br from-[#2a56cf] via-blue-700 to-[#132e7d] p-5 text-white sm:rounded-[2rem] sm:p-7 shadow-[0_30px_60px_-30px_rgba(29,78,216,0.8)]">
                     <span aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full border-[26px] border-white/10" />
                     <span className="relative text-[11px] font-bold uppercase tracking-wider text-sky-200">How it works</span>
-                    <ol className="relative mt-5 space-y-5">
+                    <ol className="relative mt-4 space-y-4 sm:mt-5 sm:space-y-5">
                       {[
                         { icon: GraduationCap, title: 'Pick your exam', text: exams.map(option => option.name).join(', ') + '.' },
                         { icon: Globe, title: 'Tell us how you found us', text: 'YouTube, Instagram, TikTok, friends or search.' },
@@ -568,7 +546,7 @@ export default function OnboardingFlow({
 
               {/* Step 2: Choose Exam */}
               {step.id === 'exam' && (
-                <div className="w-full max-w-4xl space-y-6">
+                <div className="w-full max-w-4xl space-y-4 sm:space-y-5">
                   <QuestionHeader
                     badge={step.label}
                     icon={STEP_ICONS[step.id]}
@@ -577,45 +555,74 @@ export default function OnboardingFlow({
                     subtitle="Your practice, mock tests and scoring are all built around it."
                   />
 
-                  <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {/* One long row per exam, on phones and desktop: name and scale, the blurb and tags (sm up), the score scale (lg up). */}
+                  <div className="grid gap-2.5 sm:gap-3">
                     {exams.map(option => {
                       const style = EXAM_STYLE[option.id];
                       const selected = option.id === exam;
                       const ielts = option.id === 'IELTS';
                       return (
-                        <ChoiceCard
+                        <OptionCard
                           key={option.id}
                           selected={selected}
-                          onSelect={() => chooseExam(option.id)}
-                          tone={style}
-                          title={option.name}
-                          titleClassName="pr-8 font-display text-2xl"
-                          detail={option.blurb}
-                          chips={style.facts}
+                          onClick={() => chooseExam(option.id)}
+                          className="overflow-hidden rounded-2xl p-3.5 sm:rounded-3xl sm:px-5 sm:py-4"
                         >
-                          <span aria-hidden className="mt-5 block">
-                            <span className="flex items-end gap-[3px]">
-                              {(ielts ? Array.from({ length: 11 }) : Array.from({ length: 17 })).map((_, i, all) => (
-                                <span
-                                  key={i}
-                                  style={{ height: `${6 + (i / (all.length - 1)) * 14}px` }}
-                                  className={`flex-1 rounded-sm transition-colors ${selected ? style.bar : 'bg-slate-200 group-hover:bg-slate-300'}`}
-                                />
-                              ))}
+                          <span
+                            aria-hidden
+                            className={`pointer-events-none absolute inset-0 bg-gradient-to-r ${style.wash} via-transparent to-transparent transition-opacity duration-300 ${
+                              selected ? 'opacity-100' : 'opacity-0 group-hover:opacity-70'
+                            }`}
+                          />
+                          <span className="relative flex items-center gap-3 sm:gap-5">
+                            <span className="min-w-0 flex-1 sm:w-48 sm:flex-none">
+                              <span className="block font-display text-lg font-bold leading-tight text-slate-900 sm:text-xl">{option.name}</span>
+                              <span className="mt-0.5 block text-xs font-semibold text-slate-500">{option.scale}</span>
+                              <span className="mt-1 block truncate text-[11px] text-slate-400 sm:hidden">{style.facts.join(' · ')}</span>
                             </span>
-                            <span className="mt-1.5 flex justify-between text-xs font-bold text-slate-400">
-                              <span>{SCALE_ENDS[option.id][0]}</span>
-                              <span className={selected ? 'text-slate-700' : ''}>{option.scale}</span>
-                              <span>{SCALE_ENDS[option.id][1]}</span>
+                            <span className="hidden min-w-0 flex-1 sm:block">
+                              <span className="block text-xs leading-relaxed text-slate-500">{option.blurb}</span>
+                              <span className="mt-2 flex flex-wrap gap-1.5">
+                                {style.facts.map(fact => (
+                                  <span
+                                    key={fact}
+                                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${selected ? style.soft : 'bg-slate-100 text-slate-500'}`}
+                                  >
+                                    {fact}
+                                  </span>
+                                ))}
+                              </span>
+                            </span>
+                            <span aria-hidden className="hidden w-32 shrink-0 lg:block">
+                              <span className="flex items-end gap-[2px]">
+                                {Array.from({ length: ielts ? 11 : 17 }).map((_, i, all) => (
+                                  <span
+                                    key={i}
+                                    style={{ height: `${5 + (i / (all.length - 1)) * 13}px` }}
+                                    className={`flex-1 rounded-sm transition-colors ${selected ? style.bar : 'bg-slate-200 group-hover:bg-slate-300'}`}
+                                  />
+                                ))}
+                              </span>
+                              <span className="mt-1 flex justify-between text-[11px] font-bold text-slate-400">
+                                <span>{SCALE_ENDS[option.id][0]}</span>
+                                <span>{SCALE_ENDS[option.id][1]}</span>
+                              </span>
+                            </span>
+                            <span
+                              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-all duration-200 ${
+                                selected ? `${style.tile} border-transparent` : 'border-slate-200 bg-white'
+                              }`}
+                            >
+                              {selected && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
                             </span>
                           </span>
-                        </ChoiceCard>
+                        </OptionCard>
                       );
                     })}
                   </div>
 
                   {exam === 'CDS' && (
-                    <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4">
+                    <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3 sm:p-4">
                       <ChoiceRow
                         label="Academy"
                         value={cdsTrack}
@@ -626,7 +633,7 @@ export default function OnboardingFlow({
                   )}
 
                   {exam === 'NCC' && (
-                    <div className="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-4">
+                    <div className="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-3 sm:p-4">
                       <ChoiceRow
                         label="Wing"
                         value={nccWing}
@@ -642,29 +649,6 @@ export default function OnboardingFlow({
                     </p>
                   )}
 
-                  {/* Coming soon: not for India, where the onboarding offers UPSC CDS alone. */}
-                  {!exams.some(option => option.id === 'CDS') && (
-                  <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-dashed border-slate-200 px-4 py-3">
-                    <span className="mr-1 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-                      Coming soon
-                    </span>
-                    {UPCOMING_PREPARATIONS.map(option => (
-                      <span
-                        key={option.id}
-                        title={option.blurb}
-                        className="inline-flex items-center gap-2 rounded-full border border-slate-200/80 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600"
-                      >
-                        <span className="flex h-3.5 w-5 overflow-hidden rounded-[3px] ring-1 ring-black/5">
-                          <DE className="h-full w-full object-cover" />
-                        </span>
-                        {option.name}
-                        <span className="text-xs font-medium text-slate-400">{option.scale}</span>
-                      </span>
-                    ))}
-                  </div>
-                  )}
-
                   <div className="flex items-center gap-3 rounded-2xl border border-amber-200/70 bg-amber-50/60 px-4 py-3 text-xs text-amber-900">
                     <Lock className="h-4 w-4 shrink-0 text-amber-600" />
                     <p>
@@ -676,7 +660,7 @@ export default function OnboardingFlow({
 
               {/* Step 3: Referral / How you found us */}
               {step.id === 'referral' && (
-                <div className="w-full max-w-2xl space-y-6">
+                <div className="w-full max-w-3xl space-y-4 sm:space-y-5">
                   <QuestionHeader
                     badge={step.label}
                     icon={STEP_ICONS[step.id]}
@@ -685,7 +669,8 @@ export default function OnboardingFlow({
                     subtitle="Help us understand how students and aspirants discover Prepyo."
                   />
 
-                  <div className="grid gap-3.5 sm:grid-cols-2">
+                  {/* One long row per source, on phones and desktop: icon, name and blurb, the check on the right. */}
+                  <div className="grid gap-2.5 sm:gap-3">
                     {REFERRAL_OPTIONS.map(option => {
                       const Icon = option.icon;
                       const selected = referralSource === option.id;
@@ -695,22 +680,22 @@ export default function OnboardingFlow({
                           type="button"
                           aria-pressed={selected}
                           onClick={() => setReferralSource(option.id)}
-                          className={`group relative flex items-start gap-4 rounded-2xl border p-4 text-left transition-all duration-200 ${
+                          className={`group flex items-center gap-3 rounded-2xl border p-3 text-left transition-all duration-200 sm:gap-4 sm:px-4 sm:py-3.5 ${
                             selected
                               ? 'border-blue-600 bg-blue-50/50 shadow-sm ring-1 ring-blue-600/20'
                               : 'border-slate-200/80 bg-white hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md'
                           }`}
                         >
                           <span
-                            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors ${
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors sm:h-10 sm:w-10 ${
                               selected ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 group-hover:bg-blue-50 group-hover:text-blue-600'
                             }`}
                           >
-                            <Icon className="h-5 w-5" />
+                            <Icon className="h-[18px] w-[18px] sm:h-5 sm:w-5" />
                           </span>
                           <div className="min-w-0 flex-1">
-                            <span className="block font-display text-base font-bold text-slate-900">{option.label}</span>
-                            <span className="mt-0.5 block text-xs text-slate-500">{option.blurb}</span>
+                            <span className="block font-display text-sm font-bold leading-snug text-slate-900 sm:text-base">{option.label}</span>
+                            <span className="mt-0.5 block truncate text-xs text-slate-500">{option.blurb}</span>
                           </div>
                           <span
                             className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-all ${
@@ -728,7 +713,7 @@ export default function OnboardingFlow({
 
               {/* Step 4: Plan Selection & Pricing */}
               {step.id === 'plan' && (
-                <div className="w-full max-w-5xl space-y-6">
+                <div className="w-full max-w-5xl space-y-4 sm:space-y-5">
                   <QuestionHeader
                     badge={step.label}
                     icon={STEP_ICONS[step.id]}
@@ -741,7 +726,8 @@ export default function OnboardingFlow({
                     }
                   />
 
-                  <div className={`grid gap-4 sm:grid-cols-2 ${displayPlans.length >= 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2'}`}>
+                  {/* Phones get a radio list (features only under the chosen plan); md and up, cards side by side. */}
+                  <div className={`grid gap-3 md:gap-4 ${displayPlans.length >= 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
                     {displayPlans.map((plan, index) => {
                       const free = plan.priceNPR === 0;
                       const isSelected = planId === plan.id;
@@ -757,6 +743,7 @@ export default function OnboardingFlow({
                         : free
                           ? 'No payment needed'
                           : `per month · ${planAccessDays(plan)} days access`;
+                      const price = free ? 'Free' : `${currency} ${plan.priceNPR.toLocaleString('en-US')}`;
 
                       return (
                         <OptionCard
@@ -764,37 +751,39 @@ export default function OnboardingFlow({
                           selected={isSelected}
                           onClick={() => setPlanId(plan.id)}
                           style={{ animationDelay: `${index * 50}ms` }}
-                          className="relative flex flex-col justify-between p-5 sm:p-6 min-h-[340px]"
+                          className="relative flex flex-col rounded-2xl p-3.5 sm:p-4 md:rounded-3xl md:p-5"
                         >
                           {plan.isPopular && (
-                            <span className="absolute -top-3 left-5 rounded-full bg-blue-600 px-3 py-0.5 text-xs font-bold uppercase tracking-wider text-white shadow-sm">
+                            <span className="absolute -top-2.5 right-4 rounded-full bg-blue-600 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm md:left-5 md:right-auto md:text-[11px]">
                               Most popular
                             </span>
                           )}
-                          <div>
-                            <div className="flex items-start justify-between gap-2">
-                              <div>
-                                <span className="block text-[11px] font-bold uppercase tracking-widest text-blue-600">
-                                  {free ? 'Free Starter' : isCds || isNcc ? (plan.id === 'cds_annual' || plan.id === 'ncc_pass' ? 'Best Value' : 'Monthly Pass') : 'Premium'}
-                                </span>
-                                <span className="mt-1 block font-display text-lg font-bold text-slate-900">{plan.name}</span>
-                              </div>
-                              <span
-                                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-all ${
-                                  isSelected ? 'border-blue-600 bg-blue-600' : 'border-slate-300 bg-white'
-                                }`}
-                              >
-                                {isSelected && <div className="h-2 w-2 rounded-full bg-white" />}
-                              </span>
-                            </div>
-
-                            <span className="mt-4 block font-display text-3xl font-black text-slate-900">
-                              {free ? 'Free' : `${currency} ${plan.priceNPR.toLocaleString('en-US')}`}
+                          <div className="flex items-center gap-3 md:items-start">
+                            <span
+                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-all md:order-last ${
+                                isSelected ? 'border-blue-600 bg-blue-600' : 'border-slate-300 bg-white'
+                              }`}
+                            >
+                              {isSelected && <div className="h-2 w-2 rounded-full bg-white" />}
                             </span>
+                            <div className="min-w-0 flex-1">
+                              <span className="block text-[10px] font-bold uppercase tracking-widest text-blue-600 md:text-[11px]">
+                                {free ? 'Free Starter' : isCds || isNcc ? (plan.id === 'cds_annual' || plan.id === 'ncc_pass' ? 'Best Value' : 'Monthly Pass') : 'Premium'}
+                              </span>
+                              <span className="mt-0.5 block truncate font-display text-base font-bold text-slate-900 md:mt-1 md:text-lg">{plan.name}</span>
+                            </div>
+                            <div className="shrink-0 text-right md:hidden">
+                              <span className="block font-display text-lg font-black leading-tight text-slate-900">{price}</span>
+                              <span className="block text-[10px] font-semibold text-slate-400">{period.split(' · ')[0]}</span>
+                            </div>
+                          </div>
+
+                          <div className="hidden md:block">
+                            <span className="mt-3 block font-display text-3xl font-black text-slate-900">{price}</span>
                             <span className="mt-0.5 block text-xs font-semibold text-slate-400">{period}</span>
                           </div>
 
-                          <div className="mt-4 space-y-2 border-t border-slate-100 pt-4">
+                          <div className={`${isSelected ? 'grid' : 'hidden'} mt-3 gap-1.5 border-t border-slate-100 pt-3 md:mt-4 md:grid md:gap-2 md:pt-4`}>
                             {plan.features.map(perk => (
                               <div key={perk} className="flex items-start gap-2 text-xs text-slate-600">
                                 <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-600" />
@@ -814,22 +803,26 @@ export default function OnboardingFlow({
                     </div>
                   )}
 
-                  {needsPayment && selectedPlan && !isCds && !isNcc && (
-                    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-5 rounded-2xl border border-blue-200 bg-blue-50/60 max-w-5xl">
-                      <div className="flex items-center gap-3.5">
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
+                  {needsPayment && selectedPlan && (
+                    <div className="flex flex-col gap-3 rounded-2xl border border-blue-200 bg-blue-50/60 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+                      <div className="flex items-center gap-3">
+                        <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm sm:flex">
                           <Crown className="h-6 w-6" />
                         </div>
                         <div>
                           <p className="text-sm font-bold text-slate-900">
                             {paymentSubmitted
-                              ? `Payment proof submitted for ${formatPlanName(selectedPlan.id)} · NPR ${selectedPlan.priceNPR.toLocaleString('en-US')}`
-                              : `Pay with QR for ${formatPlanName(selectedPlan.id)} · NPR ${selectedPlan.priceNPR.toLocaleString('en-US')}`}
+                              ? `Payment ${isCds || isNcc ? 'sent' : 'proof submitted'} for ${formatPlanName(selectedPlan.id)} · ${isCds || isNcc ? 'INR' : 'NPR'} ${selectedPlan.priceNPR.toLocaleString('en-US')}`
+                              : `Pay ${isCds || isNcc ? 'by UPI' : 'with QR'} for ${formatPlanName(selectedPlan.id)} · ${isCds || isNcc ? 'INR' : 'NPR'} ${selectedPlan.priceNPR.toLocaleString('en-US')}`}
                           </p>
                           <p className="text-xs text-slate-500">
-                            {paymentSubmitted
-                              ? 'Your screenshot was received. Verification is in progress.'
-                              : 'Scan with eSewa, Khalti, or your bank app right here.'}
+                            {isCds || isNcc
+                              ? paymentSubmitted
+                                ? 'Your pass starts as soon as the payment is confirmed.'
+                                : 'Scan the QR or open your UPI app right here.'
+                              : paymentSubmitted
+                                ? 'Your screenshot was received. Verification is in progress.'
+                                : 'Scan with eSewa, Khalti, or your bank app right here.'}
                           </p>
                         </div>
                       </div>
@@ -838,16 +831,17 @@ export default function OnboardingFlow({
                         <Button
                           type="button"
                           onClick={() => setCheckoutModalOpen(true)}
-                          className="h-10 rounded-full bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700"
+                          className="h-10 w-full rounded-full bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700 sm:w-auto"
                         >
                           <Crown className="mr-1.5 h-4 w-4" />
-                          Pay with QR
+                          {isCds || isNcc ? 'Pay by UPI' : 'Pay with QR'}
                         </Button>
                       </div>
                     </div>
                   )}
 
-                  <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+                  {/* Phones finish from the footer's button, so this row starts at md. */}
+                  <div className="hidden flex-wrap items-center justify-between gap-4 md:flex">
                     <span className="flex items-center gap-2 text-slate-500 text-xs font-medium">
                       <ShieldCheck className="h-4 w-4 text-blue-600" />
                       Instant activation · No hidden fees
@@ -890,7 +884,7 @@ export default function OnboardingFlow({
             selectedPlan={selectedPlan}
             onSuccess={() => {
               setPaymentSubmitted(true);
-              toast.success('Payment submitted', 'Your proof has been received.');
+              toast.success('Payment submitted', isCds || isNcc ? 'Your pass starts as soon as the payment is confirmed.' : 'Your proof has been received.');
             }}
           />
         )}
@@ -916,17 +910,19 @@ function ChoiceRow<T extends string>({ label, value, onChange, options }: {
             type="button"
             aria-pressed={value === option.id}
             onClick={() => onChange(option.id)}
-            className={`rounded-full border-2 px-4 py-2 text-sm font-semibold transition-colors ${
+            className={`rounded-full border-2 px-3.5 py-1.5 text-sm font-semibold transition-colors sm:px-4 sm:py-2 ${
               value === option.id
                 ? 'border-emerald-600 bg-emerald-600 text-white'
                 : 'border-slate-200 bg-white text-slate-800 hover:border-emerald-400'
             }`}
           >
             {option.label}
-            {option.note && <span className={`ml-1.5 font-normal ${value === option.id ? 'text-white/85' : 'text-slate-500'}`}>· {option.note}</span>}
+            {option.note && <span className={`ml-1.5 hidden font-normal sm:inline ${value === option.id ? 'text-white/85' : 'text-slate-500'}`}>· {option.note}</span>}
           </button>
         ))}
       </div>
+      {/* Phones show only the chosen option's note, under the pills. */}
+      <p className="text-xs text-slate-600 sm:hidden">{options.find(option => option.id === value)?.note}</p>
     </div>
   );
 }
