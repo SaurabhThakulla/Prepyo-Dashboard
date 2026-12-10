@@ -85,7 +85,7 @@ function SubscriptionPlans() {
             <span>
               {coveredByGlobalPremium
                 ? `Your active Premium plan already unlocks all ${exam === 'CDS' ? 'CDS' : 'NCC'} practice and mock tests.`
-                : 'Priced in Indian Rupees (INR). Online UPI & card checkout is coming soon — passes are currently activated by a Prepyo admin.'}
+                : 'Priced in Indian Rupees (INR). Pay by UPI: scan the QR or open your UPI app, and your pass starts as soon as the payment is confirmed.'}
             </span>
           </div>
         </div>
