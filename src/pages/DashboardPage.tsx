@@ -72,7 +72,7 @@ export default function DashboardPage() {
     <div className="p-4 sm:p-6 lg:p-8 space-y-4 sm:space-y-6">
       {/* Greeting hero in the sidebar's blue; CDS and NCC get the tricolour, with navy (chakra blue) text */}
       <div
-        className={`relative overflow-hidden rounded-3xl p-5 sm:p-7 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+        className={`relative overflow-clip rounded-3xl p-5 sm:p-7 shadow-xl flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-4 ${
           isCds
             ? 'bg-gradient-to-b from-[#FF9933] via-white to-[#138808] dark:from-[#8a4300] dark:via-slate-900 dark:to-[#0b5205] text-[#000080] dark:text-white shadow-[#138808]/20'
             : 'bg-gradient-to-br from-[color:var(--brand-from,#2a56cf)] via-primary to-[color:var(--brand-to,#132e7d)] dark:from-blue-900 dark:via-blue-950 dark:to-slate-950 text-white shadow-primary/20'
@@ -95,7 +95,7 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        <div className="relative flex flex-col sm:flex-row sm:items-center gap-3">
+        <div className="relative flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
           {activeExam === 'JLPT' && <JLPTLevelSwitch />}
           {(activeExam === 'EPS_TOPIK' || activeExam === 'JLPT') && <WorkFieldSelect exam={activeExam} />}
           {activeExam === 'CDS' && <CdsTrackSwitch />}

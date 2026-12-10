@@ -100,11 +100,11 @@ function FilterSelect({ label, allLabel, options, value, onChange, total: allCou
         aria-label={label}
         className="flex h-10 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-xl bg-white px-3 text-left text-sm shadow-lg shadow-black/10 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-white/30 sm:w-52 sm:flex-none dark:bg-white/10 dark:hover:bg-white/15"
       >
-        <span className="shrink-0 text-xs font-medium text-slate-400 dark:text-slate-300">{label}</span>
+        <span className="shrink-0 text-xs font-semibold text-slate-600 dark:text-slate-300">{label}</span>
         <span className="min-w-0 flex-1 truncate font-semibold text-slate-800 dark:text-white">
           {value === 'all' ? 'All' : nameOf(value)}
         </span>
-        <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+        <ChevronDown className="h-4 w-4 shrink-0 text-slate-600 dark:text-slate-300" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-h-96 w-[min(22rem,calc(100vw-2rem))] overflow-y-auto">
         <DropdownMenuRadioGroup value={value} onValueChange={onChange}>

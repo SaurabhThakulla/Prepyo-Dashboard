@@ -247,12 +247,13 @@ function LessonRun({ unitId, lessonId }: { unitId: string; lessonId: string }) {
 
       <footer
         data-lesson-keys
-        className={`sticky bottom-0 border-t-2 ${
+        // Frosted glass over the lesson's scene, not a solid slab; tinted green or red once checked.
+        className={`sticky bottom-0 border-t backdrop-blur-md ${
           phase === 'checked'
             ? correct
-              ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/60'
-              : 'border-rose-200 bg-rose-50 dark:border-rose-900 dark:bg-rose-950/60'
-            : 'border-border bg-background'
+              ? 'border-emerald-300/60 bg-emerald-50/80 dark:border-emerald-800/60 dark:bg-emerald-950/60'
+              : 'border-rose-300/60 bg-rose-50/80 dark:border-rose-800/60 dark:bg-rose-950/60'
+            : 'border-white/40 bg-white/20 dark:border-white/10 dark:bg-black/25'
         }`}
       >
         <div className="mx-auto flex max-w-2xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">

@@ -275,9 +275,16 @@ export default function CdsTaskPractice() {
               </div>
             }
             actions={
-              <Button variant="ghost" disabled={page === 0} onClick={() => goTo(page - 1)} aria-label="Previous set" className={`${PILL} text-white hover:bg-white/15 hover:text-white dark:text-foreground dark:hover:bg-accent dark:hover:text-foreground disabled:opacity-40`}>
-                <ArrowLeft className="h-3.5 w-3.5" /> <span>Prev<span className="hidden sm:inline">ious set</span></span>
-              </Button>
+              setDone ? (
+                // A finished set: the way back to the list sits beside Next, so stopping here is as plain as going on.
+                <Button variant="ghost" onClick={() => goTo(-1)} className={`${PILL} gap-2 border border-white/50 text-white hover:bg-white/15 hover:text-white dark:border-border dark:text-foreground dark:hover:bg-accent dark:hover:text-foreground`}>
+                  <ArrowLeft className="h-3.5 w-3.5" /> <span>Back to sets</span>
+                </Button>
+              ) : (
+                <Button variant="ghost" disabled={page === 0} onClick={() => goTo(page - 1)} aria-label="Previous set" className={`${PILL} text-white hover:bg-white/15 hover:text-white dark:text-foreground dark:hover:bg-accent dark:hover:text-foreground disabled:opacity-40`}>
+                  <ArrowLeft className="h-3.5 w-3.5" /> <span>Prev<span className="hidden sm:inline">ious set</span></span>
+                </Button>
+              )
             }
             // Where Next sits on the other exams' bar: this set's one action.
             end={

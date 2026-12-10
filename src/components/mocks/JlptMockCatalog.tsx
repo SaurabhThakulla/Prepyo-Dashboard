@@ -116,9 +116,9 @@ export default function JlptMockCatalog({
 
         {sswVersions.map(version => (
           <section key={version} className="space-y-3 pt-4">
-            <div>
-              <h2 className="font-display text-lg font-bold text-foreground">SSW skill test: {SSW_TESTS[version].name}</h2>
-              <p className="text-sm text-muted-foreground">
+            <div className="rounded-2xl bg-gradient-to-r from-primary to-indigo-600 px-4 py-4 text-white shadow-sm sm:px-5">
+              <h2 className="font-display text-lg font-bold">SSW skill test: {SSW_TESTS[version].name}</h2>
+              <p className="text-sm text-white/85">
                 For your SSW field. In Japanese with furigana; pass mark {SSW_TESTS[version].pass} of {SSW_TESTS[version].max}.
               </p>
             </div>

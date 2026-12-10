@@ -26,7 +26,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import ReportIssueDialog from '@/components/support/ReportIssueDialog';
 import { ExamSwitcher } from '@/components/layout/ExamSwitchers';
 import { accountLines } from '@/lib/account';
-import { EXAM_LABELS, examLabel, isAdmin, isInstitutionStudent, isPremiumUser } from '@/lib/types';
+import { EXAM_LABELS, examLabel, isAdmin, isCdsSchemaExam, isInstitutionStudent, isPremiumUser } from '@/lib/types';
 import { hasMaterials } from '@/data/materials';
 import { signedOutPath } from '@/lib/signOutPath';
 import { upgradeSummaryFor } from '@/lib/subscriptions';
@@ -98,7 +98,10 @@ export default function MePage() {
 
   const study: Row[] = [
     { label: 'Practice history', sublabel: 'All questions you have practiced', icon: History, tint: 'text-orange-600 bg-orange-500/10', href: '/history' },
-    { label: 'Ask the AI tutor', sublabel: 'Ask anything about the exam', icon: Bot, tint: 'text-emerald-600 bg-emerald-500/10', onClick: () => setIsTutorOpen(true) },
+    // No AI coach on CDS and NCC.
+    ...(isCdsSchemaExam(activeExam)
+      ? []
+      : [{ label: 'Ask the AI tutor', sublabel: 'Ask anything about the exam', icon: Bot, tint: 'text-emerald-600 bg-emerald-500/10', onClick: () => setIsTutorOpen(true) }]),
     // The Learn tab holds the videos for every exam but EPS-TOPIK, where it
     // holds the Korean course instead.
     ...(activeExam === 'EPS_TOPIK'

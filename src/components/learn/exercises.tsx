@@ -43,7 +43,7 @@ export function TeachCard({ ex, voice }: { ex: TeachExercise; voice: LearnVoice 
         <Sparkles className="h-3.5 w-3.5" aria-hidden />
         {letter ? 'New letter' : 'New word'}
       </p>
-      <div className="relative overflow-hidden rounded-3xl border border-border bg-card shadow-sm text-center">
+      <div className="relative overflow-hidden rounded-3xl border border-white/60 bg-card/55 shadow-sm backdrop-blur-md dark:border-white/10 text-center">
         <div className="absolute right-4 top-4">
           <SpeakButton text={ex.speak ?? ex.ko} voice={voice} autoPlay />
         </div>
@@ -54,10 +54,10 @@ export function TeachCard({ ex, voice }: { ex: TeachExercise; voice: LearnVoice 
           </p>
           <p className="mt-3 text-2xl font-bold tracking-wide text-sky-600 dark:text-sky-400">{ex.roman}</p>
         </div>
-        <p className="bg-muted/50 px-6 py-4 text-base text-muted-foreground">{ex.en}</p>
+        <p className="bg-muted/30 px-6 py-4 text-base text-muted-foreground">{ex.en}</p>
       </div>
       {ex.note && (
-        <div className="flex gap-3 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 p-4 text-sm text-amber-900 dark:text-amber-100">
+        <div className="flex gap-3 rounded-2xl bg-amber-50/55 backdrop-blur-md dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/60 p-4 text-sm text-amber-900 dark:text-amber-100">
           <Lightbulb className="h-5 w-5 shrink-0 text-amber-500" />
           <p className="leading-relaxed">{ex.note}</p>
         </div>
@@ -90,7 +90,7 @@ export function ChoiceCard({ ex, voice, selected, checked, onSelect }: ChoicePro
     return selected === i ? 'wrong' : 'idle';
   };
   const tileClass: Record<string, string> = {
-    idle: 'border-border bg-card hover:bg-muted/60',
+    idle: 'border-white/60 bg-card/60 backdrop-blur-md hover:bg-card/80 dark:border-white/10',
     selected: 'border-sky-400 bg-sky-50 dark:bg-sky-950/40 text-sky-900 dark:text-sky-100',
     right: 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-100',
     wrong: 'border-rose-400 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-100',
@@ -107,7 +107,7 @@ export function ChoiceCard({ ex, voice, selected, checked, onSelect }: ChoicePro
       <h2 className="font-display text-xl sm:text-2xl font-bold text-foreground">{ex.prompt}</h2>
 
       {hasStimulus && (
-        <div className={`relative flex min-h-[9rem] flex-col items-center justify-center gap-4 rounded-3xl border border-border bg-card px-6 text-center shadow-sm ${ex.speak && !ex.listenOnly && showKo ? "pt-16 pb-7" : "py-7"}`}>
+        <div className={`relative flex min-h-[9rem] flex-col items-center justify-center gap-4 rounded-3xl border border-white/60 bg-card/55 backdrop-blur-md dark:border-white/10 px-6 text-center shadow-sm ${ex.speak && !ex.listenOnly && showKo ? "pt-16 pb-7" : "py-7"}`}>
           {ex.speak && !ex.listenOnly && showKo ? (
             <div className="absolute right-4 top-4">
               <SpeakButton text={ex.speak} voice={voice} autoPlay />
@@ -218,7 +218,7 @@ export function MatchCard({ ex, onDone }: { ex: MatchExercise; onDone: (mistakes
                     ? 'border-rose-400 bg-rose-50 dark:bg-rose-950/40'
                     : picked === i
                       ? 'border-sky-400 bg-sky-50 dark:bg-sky-950/40'
-                      : 'border-border bg-card hover:bg-muted/60'
+                      : 'border-white/60 bg-card/60 backdrop-blur-md hover:bg-card/80 dark:border-white/10'
               }`}
             >
               {left}
@@ -238,7 +238,7 @@ export function MatchCard({ ex, onDone }: { ex: MatchExercise; onDone: (mistakes
                   ? 'border-border bg-muted/40 text-muted-foreground/50'
                   : wrong?.right === value
                     ? 'border-rose-400 bg-rose-50 dark:bg-rose-950/40'
-                    : 'border-border bg-card hover:bg-muted/60'
+                    : 'border-white/60 bg-card/60 backdrop-blur-md hover:bg-card/80 dark:border-white/10'
               }`}
             >
               {value}
@@ -299,7 +299,7 @@ export function TaskIntroCard({
       <p className="text-base text-foreground leading-relaxed">{ex.what}</p>
 
       {instruction && (
-        <div className="rounded-2xl border-2 border-border bg-card p-4 space-y-2">
+        <div className="rounded-2xl border-2 border-white/60 bg-card/55 backdrop-blur-md dark:border-white/10 p-4 space-y-2">
           <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">The instruction you will see</p>
           <div className="flex items-start gap-3">
             <p lang={course.lang} className="flex-1 text-lg font-semibold text-foreground break-keep">{instruction}</p>
@@ -317,7 +317,7 @@ export function TaskIntroCard({
         </div>
       )}
 
-      <div className="rounded-2xl border-2 border-border bg-card p-4 space-y-2">
+      <div className="rounded-2xl border-2 border-white/60 bg-card/55 backdrop-blur-md dark:border-white/10 p-4 space-y-2">
         <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
           <ListOrdered className="h-3.5 w-3.5" /> How to answer
         </p>
@@ -331,7 +331,7 @@ export function TaskIntroCard({
         </ol>
       </div>
 
-      <div className="flex gap-3 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 p-4 text-sm text-amber-900 dark:text-amber-100">
+      <div className="flex gap-3 rounded-2xl bg-amber-50/55 backdrop-blur-md dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/60 p-4 text-sm text-amber-900 dark:text-amber-100">
         <Lightbulb className="h-5 w-5 shrink-0 text-amber-500" />
         <p className="leading-relaxed">
           {ex.tip}

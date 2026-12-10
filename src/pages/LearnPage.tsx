@@ -5,7 +5,8 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { lessonHref, type Unit } from '@/data/learnKorean';
 import { useLearnProgress } from '@/lib/hooks/useLearnProgress';
 import { useLearnCourse } from '@/lib/learn/course';
-import { CLOUD_PUFFS, sceneImage, SKY_CLOUDS, windAt } from '@/lib/learn/scenes';
+import { CLOUD_PUFFS, sceneImage, SKY_CLOUDS, UNIT_SCENE_KIND, windAt } from '@/lib/learn/scenes';
+import type { SceneKind } from '@/lib/learn/scenes';
 import { lessonStars, levelNumber, lessonState, nextLesson, unitDoneCount } from '@/lib/learn/progress';
 
 /** Each unit's colours. Written out in full so Tailwind keeps every class. */
@@ -525,34 +526,168 @@ function GlobeBend({ children }: { children: React.ReactNode }) {
  * Drawn at one scale, 2400 wide and centred, with its y 78 on the horizon (globeArc's top, 9%).
  */
 const WORLD_SKY = (() => {
-  const puffs = (shape: number, dy: number, dr: number) =>
-    CLOUD_PUFFS[shape].map(([x, y, r]) => `<circle cx="${x}" cy="${y + dy}" r="${r + dr}"/>`).join('');
-  // A blue-grey underside showing below a white top: a round cloud with some depth, no flat base.
-  const cloud = ([x, y, s, shape]: [number, number, number, number]) =>
-    // Placed by the outer group: the drift animation's CSS transform would replace a transform on its own group.
-    `<g transform="translate(${x} ${y}) scale(${s})"><g class="scene-cloud"><g fill="#c5dcf3">${puffs(shape, 0, 0)}</g><g fill="#fff">${puffs(shape, -3, -1)}</g></g></g>`;
-  const bank = Array.from({ length: 72 }, (_, i) => {
-    const r = 15 + 6 * Math.sin(i * 1.3) + 4 * Math.sin(i * 0.7);
-    return `<circle cx="${-1200 + i * 34}" cy="${(84 - r * 0.35).toFixed(1)}" r="${r.toFixed(1)}"/>`;
-  }).join('');
-  const bird = (x: number, y: number, s: number) =>
-    `<path transform="translate(${x} ${y}) scale(${s})" d="M-6 0Q-3-4 0 0Q3-4 6 0"/>`;
   return (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1200 0 2400 100" width="2400" height="100">' +
     '<defs><radialGradient id="sun"><stop offset=".5" stop-color="#ffe066"/><stop offset=".65" stop-color="#ffd43b" stop-opacity=".45"/><stop offset="1" stop-color="#ffd43b" stop-opacity="0"/></radialGradient>' +
-    '<linearGradient id="bank" gradientUnits="userSpaceOnUse" x1="0" y1="56" x2="0" y2="90"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".55" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>' +
-    `<g class="sky-bank" fill="url(#bank)">${bank}</g>` +
-    '<circle cx="120" cy="40" r="40" fill="url(#sun)"/><circle cx="120" cy="40" r="19" fill="#ffe066"/><circle cx="114" cy="34" r="6" fill="#fff" opacity=".55"/>' +
-    SKY_CLOUDS.map(cloud).join('') +
-    `<g class="scene-cloud" fill="none" stroke="#4a6a8a" stroke-width="1.4" stroke-linecap="round">${bird(-30, 30, 1)}${bird(-16, 36, 0.8)}${bird(-44, 37, 0.7)}${bird(470, 34, 0.9)}</g>` +
+    '</defs>' +
+
     '</svg>'
   );
 })();
-function WorldSky() {
+/** The clouds and birds, apart from the sun so they alone move with the map (see WorldSky). */
+/**
+ * The far mist along the horizon: puffs repeating every 816px (24 x 34), three periods wide plus
+ * the screen, so sliding it by up to one period with the scroll never shows an end.
+ */
+const MIST_PERIOD = 816;
+const HORIZON_MIST = (() => {
+  const puffs = Array.from({ length: 24 * 6 }, (_, i) => {
+    const k = i % 24;
+    const r = 15 + 6 * Math.sin(k * 1.3) + 4 * Math.sin(k * 0.7 * Math.PI / 2.2);
+    return `<circle cx="${i * 34}" cy="${(84 - r * 0.35).toFixed(1)}" r="${r.toFixed(1)}"/>`;
+  }).join('');
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 dark:opacity-40">
-      <div className="absolute left-1/2 -translate-x-1/2" style={{ top: 'calc(9% - 78px)' }} dangerouslySetInnerHTML={{ __html: WORLD_SKY }} />
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${24 * 6 * 34} 100" width="${24 * 6 * 34}" height="100" style="display:block">` +
+    '<defs><linearGradient id="mist" gradientUnits="userSpaceOnUse" x1="0" y1="56" x2="0" y2="100"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".6" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>' +
+    `<g class="sky-bank" fill="url(#mist)">${puffs}</g></svg>`
+  );
+})();
+/** The sun and the moon, 80x80 round their middle: they take turns crossing the sky as you climb. */
+const SUN_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 -40 80 80" width="80" height="80"><defs><radialGradient id="sun-g"><stop offset=".5" stop-color="#ffe066"/><stop offset=".65" stop-color="#ffd43b" stop-opacity=".45"/><stop offset="1" stop-color="#ffd43b" stop-opacity="0"/></radialGradient></defs>' +
+  '<circle r="40" fill="url(#sun-g)"/><circle r="19" fill="#ffe066"/><circle cx="-6" cy="-6" r="6" fill="#fff" opacity=".55"/></svg>';
+const MOON_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 -40 80 80" width="80" height="80"><defs><radialGradient id="moon-g"><stop offset=".45" stop-color="#e9ecef" stop-opacity=".7"/><stop offset="1" stop-color="#dee2e6" stop-opacity="0"/></radialGradient><mask id="moon-m"><circle r="17" fill="#fff"/><circle cx="9" cy="-6" r="15" fill="#000"/></mask></defs>' +
+  '<circle r="34" fill="url(#moon-g)"/><g mask="url(#moon-m)"><circle r="17" fill="#fff9db"/><circle cx="-8" cy="4" r="3" fill="#e9dfb0"/><circle cx="-4" cy="-8" r="2" fill="#e9dfb0"/></g></svg>';
+/** Pixels of scrolling for one crossing: about one unit's height. */
+const SKY_DAY = 1500;
+/** The sky's weather, from the theme of the unit up at the horizon. */
+type Weather = 'clear' | 'snow' | 'rain' | 'dust' | 'night';
+const WEATHER: Partial<Record<SceneKind, Weather>> = { snow: 'snow', forest: 'rain', sea: 'rain', autumn: 'dust', night: 'night' };
+/** Clouds' underside and top for each weather: grey snow clouds, dark rain clouds, sandy dust. */
+const CLOUD_TINT: Record<Weather, [string, string]> = {
+  clear: ['#c5dcf3', '#fff'],
+  snow: ['#cfd8e3', '#f4f7fb'],
+  rain: ['#7f8fa1', '#b4c0cc'],
+  dust: ['#e2b98a', '#f6e3c6'],
+  night: ['#4c5a8f', '#8391c4'],
+};
+/** The clouds and birds, apart from the sun so they alone move with the map (see WorldSky). */
+const skyFlyers = (weather: Weather) => {
+  const [under, top] = CLOUD_TINT[weather];
+  const puffs = (shape: number, dy: number, dr: number) =>
+    CLOUD_PUFFS[shape].map(([x, y, r]) => `<circle cx="${x}" cy="${y + dy}" r="${r + dr}"/>`).join('');
+  const cloud = ([x, y, s, shape]: [number, number, number, number]) =>
+    `<g transform="translate(${x} ${y}) scale(${s})"><g class="scene-cloud"><g fill="${under}">${puffs(shape, 0, 0)}</g><g fill="${top}">${puffs(shape, -3, -1)}</g></g></g>`;
+  const bird = (x: number, y: number, s: number) =>
+    `<path transform="translate(${x} ${y}) scale(${s})" d="M-6 0Q-3-4 0 0Q3-4 6 0"/>`;
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1200 0 2400 100" width="2400" height="100" style="display:block">' +
+    SKY_CLOUDS.map(cloud).join('') +
+    // Birds stay in only on clear days.
+    (weather === 'clear' ? `<g class="scene-cloud" fill="none" stroke="#4a6a8a" stroke-width="1.4" stroke-linecap="round">${bird(-30, 30, 1)}${bird(-16, 36, 0.8)}${bird(-44, 37, 0.7)}${bird(470, 34, 0.9)}</g>` : '') +
+    '</svg>';
+  return svg + svg;
+};
+/** Fixed pseudo-random spots for the particles, so they do not jump on every render. */
+const PARTICLES = Array.from({ length: 40 }, (_, i) => ({
+  left: (i * 37.7) % 100,
+  delay: -((i * 1.37) % 6),
+  speed: 0.75 + ((i * 7) % 10) / 20,
+  size: 0.6 + ((i * 13) % 10) / 12,
+  top: (i * 23.3) % 90,
+}));
+/** Snowflakes, rain or a dust gust over the world: decoration only, off for reduced motion. */
+function WeatherLayer({ weather }: { weather: Weather }) {
+  if (weather === 'clear' || weather === 'night') return null;
+  return (
+    <div aria-hidden className={`learn-weather wx-${weather} pointer-events-none absolute inset-0 z-[2] overflow-hidden`}>
+      {weather === 'dust' && <span className="wx-dust-haze" />}
+      {PARTICLES.slice(0, weather === 'dust' ? 28 : weather === 'rain' ? 40 : 32).map((p, i) => (
+        <span
+          key={i}
+          className="wx-p"
+          style={{
+            left: `${p.left}%`,
+            top: weather === 'dust' ? `${p.top}%` : undefined,
+            animationDelay: weather === 'dust' ? `${(p.speed - 0.75) * 0.6}s` : `${p.delay * p.speed}s`,
+            animationDuration: weather === 'dust' ? undefined : `${(weather === 'rain' ? 0.9 : 7) * p.speed}s`,
+            ['--s' as string]: p.size,
+          }}
+        />
+      ))}
     </div>
+  );
+}
+function WorldSky() {
+  const flyers = useRef<HTMLDivElement>(null);
+  const mist = useRef<HTMLDivElement>(null);
+  const orb = useRef<HTMLDivElement>(null);
+  const [weather, setWeather] = useState<Weather>('clear');
+  useEffect(() => {
+    const scroller = document.querySelector<HTMLElement>('.learn-globe-scroll');
+    const el = flyers.current;
+    if (!scroller || !el) return;
+    const top = (node: HTMLElement) => {
+      let y = 0;
+      for (let n: HTMLElement | null = node; n && n !== scroller; n = n.offsetParent as HTMLElement | null) y += n.offsetTop;
+      return y;
+    };
+    const move = () => {
+      // The unit at the top of the map, by layout offsets (the globe's bend distorts on-screen boxes).
+      const at = scroller.scrollTop + 40;
+      const unit = [...scroller.querySelectorAll<HTMLElement>('section[id^="unit-"]')].find(u => {
+        const y = top(u);
+        return y <= at && at < y + u.offsetHeight;
+      });
+      const kind = unit && UNIT_SCENE_KIND[unit.id.slice(5)];
+      setWeather((kind && WEATHER[kind]) || 'clear');
+      // Climbing the path (scrolling up) carries you forward, so the far clouds sink a little.
+      const shift = ((scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop) * 0.05) % 100;
+      el.style.transform = `translateY(${shift.toFixed(1)}px)`;
+      // Sun, then moon, then sun: each rises from the left of the horizon and sets on the right.
+      const climbed = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop;
+      const turn = Math.floor(climbed / SKY_DAY), t = (climbed / SKY_DAY) % 1;
+      if (orb.current) {
+        const isMoon = turn % 2 === 1;
+        if (orb.current.dataset.body !== (isMoon ? 'moon' : 'sun')) {
+          orb.current.dataset.body = isMoon ? 'moon' : 'sun';
+          orb.current.innerHTML = isMoon ? MOON_SVG : SUN_SVG;
+        }
+        orb.current.style.transform = `translate(${(t * 110 - 5).toFixed(2)}vw, ${(-Math.sin(Math.PI * t) * 56).toFixed(1)}px)`;
+      }
+      // The mist slides sideways as the world turns under you.
+      if (mist.current) mist.current.style.transform = `translateX(${-((scroller.scrollTop * 0.25) % MIST_PERIOD + MIST_PERIOD).toFixed(1)}px)`;
+    };
+    move();
+    scroller.addEventListener('scroll', move, { passive: true });
+    return () => scroller.removeEventListener('scroll', move);
+  }, []);
+  return (
+    <>
+    <WeatherLayer weather={weather} />
+    {/* Over the land's edge: no sharp line, a blurred band under drifting mist. */}
+    <div aria-hidden className="horizon-fog pointer-events-none absolute inset-x-0 z-[1]" style={{ top: 'calc(9% - 22px)', height: 64 }} />
+    <div aria-hidden className="pointer-events-none absolute inset-x-0 z-[1] overflow-hidden dark:opacity-40" style={{ top: 'calc(9% - 78px)', height: 100 }}>
+      <div ref={mist} className="will-change-transform blur-[3px]" dangerouslySetInnerHTML={{ __html: HORIZON_MIST }} />
+    </div>
+    <div aria-hidden className="pointer-events-none absolute inset-0 dark:opacity-40">
+      {/* The sky's own colour for each weather, faded in over the clear blue. */}
+      {(['snow', 'rain', 'dust', 'night'] as const).map(w => (
+        <div key={w} className={`wx-sky-${w} absolute inset-0 transition-opacity duration-1000 ${weather === w ? 'opacity-100' : 'opacity-0'}`} />
+      ))}
+      <div className="absolute left-1/2 -translate-x-1/2" style={{ top: 'calc(9% - 78px)' }} dangerouslySetInnerHTML={{ __html: WORLD_SKY }} />
+      {/* Its middle on the horizon at the ends of its path, behind the mist, so it rises and sets. */}
+      <div className="absolute inset-x-0 overflow-hidden" style={{ top: 'calc(9% - 90px)', height: 98 }}>
+        <div ref={orb} className="absolute left-0 will-change-transform" style={{ top: 50, marginLeft: -40 }} />
+      </div>
+      {/* Far away, the clouds sink behind the horizon a twentieth as fast as the map moves; two copies loop. */}
+      {/* Faded out before the horizon (y 78), so a sinking cloud melts into the haze, never over the land's soft edge. */}
+      <div className="absolute left-1/2 h-[72px] -translate-x-1/2 overflow-hidden" style={{ top: 'calc(9% - 78px)', maskImage: 'linear-gradient(#000 50%, transparent 85%)', WebkitMaskImage: 'linear-gradient(#000 50%, transparent 85%)' }}>
+        <div ref={flyers} className="will-change-transform" style={{ marginTop: -100 }} dangerouslySetInnerHTML={{ __html: skyFlyers(weather) }} />
+      </div>
+    </div>
+    </>
   );
 }
 

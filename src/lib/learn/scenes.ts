@@ -162,7 +162,7 @@ const PALETTES: Record<SceneKind, Palette> = {
   meadow: { grass: '#8ce99a', light: '#d3f9d8', edge: '#69db7c', bush: '#37b24d', tree: '#51cf66' },
   autumn: { grass: '#ffc078', light: '#ffe8cc', edge: '#ffa94d', bush: '#e8590c', tree: '#f76707' },
   snow: { grass: '#e7f5ff', light: '#ffffff', edge: '#d0ebff', bush: '#a5d8ff', tree: '#74c0fc' },
-  forest: { grass: '#51cf66', light: '#8ce99a', edge: '#2f9e44', bush: '#2b8a3e', tree: '#237032' },
+  forest: { grass: '#69db7c', light: '#b2f2bb', edge: '#2f9e44', bush: '#2b8a3e', tree: '#237032' },
 };
 
 /**
@@ -213,7 +213,14 @@ export function sceneXml(kind: SceneKind, id: string, withRiver = true): string 
     `<defs><radialGradient id="m-${id}" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="${p.light}"/><stop offset="1" stop-color="${p.grass}"/></radialGradient></defs>` +
     // A lighter meadow down the middle, and soft mounds for depth.
     `<ellipse cx="300" cy="560" rx="210" ry="520" fill="url(#m-${id})"/>` +
-    [[60, 300, 90], [540, 520, 100], [70, 860, 110], [530, 120, 80]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r * 1.4}" ry="${r * 0.7}" fill="${p.edge}" opacity=".55"/><ellipse cx="${x}" cy="${y}" rx="${r * 1.4}" ry="${r * 0.7}" fill="url(#g3-mound)"/>`).join('') +
+    // Raised hills, not flat patches: a dome lit from above, a rim of light, and a soft shadow at its foot.
+    `<defs><linearGradient id="h-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.light}"/><stop offset="1" stop-color="${p.grass}"/></linearGradient></defs>` +
+    [[60, 300, 90], [540, 520, 100], [70, 860, 110], [530, 120, 80]].map(([x, y, r]) => {
+      const w = r * 1.4, h = r * 0.75;
+      return `<ellipse cx="${x}" cy="${y}" rx="${w * 1.05}" ry="${h * 0.22}" fill="#000" opacity=".12"/>` +
+        `<path d="M${x - w} ${y} A${w} ${h} 0 0 1 ${x + w} ${y} Z" fill="url(#h-${id})"/>` +
+        `<path d="M${x - w * 0.8} ${y - h * 0.55} A${w} ${h} 0 0 1 ${x + w * 0.3} ${y - h * 0.97}" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="6" stroke-linecap="round"/>`;
+    }).join('') +
     sideProps +
     flowers +
     landmarks(kind);
