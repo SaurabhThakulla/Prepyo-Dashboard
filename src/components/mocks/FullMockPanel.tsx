@@ -334,10 +334,10 @@ export default function FullMockPanel() {
                   ? `Uses ${IELTS_FULL_MOCK_CREDITS} of your AI credits. The sections do not use your daily sub-tests.`
                   : left > 0
                   ? `Uses one of your full mock tests (${limitLabel(left, !Number.isFinite(left))} left). The sections do not use your daily sub-tests.`
-                  : 'You have used the full mock tests in your plan.'}{' '}
+                  : 'You have used all your full mock tests.'}{' '}
                 {left <= 0 && !isInstitutionStudent(user) && (
                   <button type="button" className="font-semibold underline" onClick={() => navigate('/subscription')}>
-                    See plans
+                    Get more
                   </button>
                 )}
               </p>

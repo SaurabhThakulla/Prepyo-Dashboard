@@ -21,6 +21,8 @@ interface PaymentRequest {
   amountNpr: number;
   status: 'pending' | 'success' | 'failed' | 'cancelled';
   effectiveDays: number;
+  /** Full mocks in a pack; absent for a plan. */
+  mockCredits?: number;
   hasProof: boolean;
   reviewNote?: string;
   createdAt: string;
@@ -93,9 +95,9 @@ export default function AdminPaymentsPage() {
       });
 
       toast.success(
-        approve ? 'Subscription granted' : 'Request rejected',
+        approve ? (payment.mockCredits ? 'Mock pack added' : 'Subscription granted') : 'Request rejected',
         approve
-          ? `${payment.userName} now has ${payment.planName} for ${data.grantedDays} days.`
+          ? `${payment.userName} now has ${payment.planName}${payment.mockCredits ? '' : ` for ${data.grantedDays} days`}.`
           : `${payment.userName}'s request was marked failed.`,
       );
       setProofFor(null);
@@ -189,7 +191,8 @@ export default function AdminPaymentsPage() {
                   NPR {payment.amountNpr.toLocaleString('en-US')}
                 </div>
                 <p className="text-[11px] text-muted-foreground">
-                  {payment.planName} · {payment.effectiveDays} days
+                  {payment.planName}
+                  {!payment.mockCredits && ` · ${payment.effectiveDays} days`}
                 </p>
               </div>
             </div>

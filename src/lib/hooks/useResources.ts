@@ -122,7 +122,7 @@ export function useEvaluationHistory(limit = 5) {
 export function useSubscriptionPlans() {
   return useQuery({
     queryKey: queryKeys.subscriptionPlans(),
-    queryFn: () => api.get<{ plans: SubscriptionPlan[] }>('/subscriptions/plans'),
+    queryFn: () => api.get<{ plans: SubscriptionPlan[]; mockPacks?: SubscriptionPlan[] }>('/subscriptions/plans'),
     // Prices change rarely and are the same for everyone.
     staleTime: 10 * 60_000,
   });

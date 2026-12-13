@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { useApp } from '@/context/AppContext';
 import { SubscriptionPlan, SubscriptionState } from '@/lib/types';
 import { api, errorMessage } from '@/lib/api';
-import { formatPlanName, planCurrency } from '@/lib/subscriptions';
+import { formatPlanName, planAccessDays, planCurrency } from '@/lib/subscriptions';
 import { useToast } from '@/components/ui/toast';
 import { PAYMENT_METHODS, UPI_METHOD } from '@/lib/paymentMethods';
 import { localPhone } from '@/lib/phone';
@@ -163,7 +163,8 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
   const qrReady = !brokenQr[method.id] && Boolean(qrSource);
 
   const planTitle = formatPlanName(selectedPlan.name || selectedPlan.id);
-  const totalDays = (selectedPlan.durationDays || selectedPlan.durationMonths * 30) + selectedPlan.bonusDays;
+  const isPack = Boolean(selectedPlan.mockCredits);
+  const length = isPack ? 'no expiry' : `${planAccessDays(selectedPlan)} days`;
   const currency = planCurrency(selectedPlan.id);
   // Over UPI the exact amount, paise included, is what has to be paid.
   const amount = inr && upiOrder ? formatPaise(upiOrder.amountPaise) : selectedPlan.priceNPR.toLocaleString('en-US');
@@ -274,11 +275,11 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
               <DialogDescription className="text-sm leading-relaxed text-muted-foreground">
                 {autoPaid
                   ? `Your ${planTitle} plan is ready. Enjoy your practice!`
-                  : `We will activate your ${planTitle} plan as soon as we match the payment, ${REVIEW_TIME}. You will get a notification here.`}
+                  : `We will ${isPack ? `add your ${planTitle}` : `activate your ${planTitle} plan`} as soon as we match the payment, ${REVIEW_TIME}. You will get a notification here.`}
               </DialogDescription>
             </div>
             <div className="space-y-2.5 rounded-2xl border border-border/70 bg-muted/30 p-4 text-left">
-              <SummaryRow label="Plan" value={`${planTitle} · ${totalDays} days`} />
+              <SummaryRow label={isPack ? 'Pack' : 'Plan'} value={`${planTitle} · ${length}`} />
               <SummaryRow label="Paid with" value={`${method.label} · ${currency} ${amount}`} />
               {!autoPaid && inr && <SummaryRow label="Name" value={payerName.trim()} />}
               {!autoPaid && <SummaryRow label="Phone" value={localPhone(phoneNumber)} />}
@@ -300,7 +301,7 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
               <div>
                 <DialogTitle className="font-display text-lg font-black tracking-tight">Scan and pay</DialogTitle>
                 <DialogDescription className="mt-0.5 text-xs text-muted-foreground">
-                  {planTitle} · {totalDays} days
+                  {planTitle} · {length}
                 </DialogDescription>
               </div>
 

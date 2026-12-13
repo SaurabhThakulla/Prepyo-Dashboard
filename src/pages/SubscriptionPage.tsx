@@ -7,7 +7,7 @@ import { Card, CardTitle, CardDescription } from '@/components/ui/card';
 import { ExamType, isCdsSchemaExam, isInstitutionStudent, SubscriptionPlan } from '@/lib/types';
 import { errorMessage } from '@/lib/api';
 import { useSubscriptionPlans } from '@/lib/hooks/useResources';
-import { buildSubscriptionCards, formatPlanName } from '@/lib/subscriptions';
+import { buildSubscriptionCards, formatPlanName, formatPlanPrice } from '@/lib/subscriptions';
 import QRPaymentCheckoutDialog from '@/components/subscription/QRPaymentCheckoutDialog';
 import QueuedPlansCard from '@/components/subscription/QueuedPlansCard';
 
@@ -33,6 +33,9 @@ function SubscriptionPlans() {
 
   const plansQuery = useSubscriptionPlans();
   const plans = plansQuery.data?.plans ?? [];
+  // Sold for the two exams whose full mocks are counted.
+  const mockPacks = exam === 'IELTS' || exam === 'PTE' ? (plansQuery.data?.mockPacks ?? []) : [];
+  const packLeft = user?.subscription?.mockPackLeft ?? 0;
   const loading = plansQuery.isPending;
   const loadError = plansQuery.error
     ? errorMessage(plansQuery.error, 'Could not load plans.')
@@ -164,6 +167,36 @@ function SubscriptionPlans() {
           </div>
         )}
       </div>
+
+      {mockPacks.length > 0 && (
+        <section aria-labelledby="mock-packs" className="w-full px-3 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-4xl">
+            <h2 id="mock-packs" className="text-lg sm:text-xl font-extrabold text-foreground">Only need mock tests?</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Full IELTS or PTE mocks with AI scoring. Pay once, no expiry. They are used after the mocks in your plan.
+              {packLeft > 0 && <strong className="font-bold text-foreground"> You have {packLeft} left.</strong>}
+            </p>
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+              {mockPacks.map(pack => (
+                <Card key={pack.id} className="flex flex-col p-5">
+                  <h3 className="text-base font-extrabold text-foreground">{pack.name}</h3>
+                  <p className="mt-2 font-display text-3xl font-black text-foreground">{formatPlanPrice(pack, exam)}</p>
+                  <p className="mt-1 text-xs font-semibold text-muted-foreground">
+                    About NPR {Math.round(pack.priceNPR / (pack.mockCredits || 1))} a mock
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenCheckout(pack)}
+                    className="mt-4 w-full rounded-xl border border-primary px-4 py-2.5 text-sm font-bold text-primary transition-colors hover:bg-primary/10"
+                  >
+                    Buy {pack.mockCredits} mocks
+                  </button>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* QR Payment Checkout */}
       <QRPaymentCheckoutDialog

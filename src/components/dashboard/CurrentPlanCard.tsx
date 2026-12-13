@@ -68,7 +68,8 @@ export default function CurrentPlanCard({ user, aiGraded = true }: CurrentPlanCa
     sub.dailySubTestsUsed ?? sub.dailyEvaluationsUsed ?? 0,
     sub.dailySubTestsLimit ?? sub.dailyEvaluationsLimit ?? 0,
   );
-  const mocksPercent = usagePercent(sub.mockTestsUsed, sub.totalMockTestsAllowed);
+  const packLeft = sub.mockPackLeft ?? 0;
+  const mocksPercent = usagePercent(sub.mockTestsUsed, sub.totalMockTestsAllowed + packLeft);
   const gradingsPercent = usagePercent(sub.aiGradingsUsed ?? 0, sub.aiGradingsLimit ?? 0);
 
   return (
@@ -196,7 +197,7 @@ export default function CurrentPlanCard({ user, aiGraded = true }: CurrentPlanCa
               title="Full mock tests"
               percentUsed={mocksPercent}
               period={isFree ? 'in total' : 'this month'}
-              hint={isFree ? 'Included with your account' : 'Renews on the 1st'}
+              hint={packLeft > 0 ? `Includes ${packLeft} bought` : isFree ? 'Included with your account' : 'Renews on the 1st'}
               accent="text-violet-500"
               locked={notActivated ? lockedHint : undefined}
             />

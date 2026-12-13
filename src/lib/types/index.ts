@@ -64,6 +64,9 @@ export const ROLE_LABELS: Record<UserRole, string> = {
 /** Tiers that can actually be bought — 'free' is the default, not a purchase. */
 export type PaidTier = Exclude<SubscriptionTier, 'free'>;
 
+/** IELTS and PTE full mocks bought on their own. A pack is never a learner's plan. */
+export type MockPackId = 'mocks_5' | 'mocks_10' | 'mocks_25';
+
 export const ALL_SKILLS: SkillType[] = ['speaking', 'writing', 'reading', 'listening'];
 
 /**
@@ -138,6 +141,8 @@ export interface SubscriptionState {
   tutorAllowed?: boolean;
   /** An institution's student: full mocks are paid in AI credits, not counted. */
   fullMocksFromPool?: boolean;
+  /** IELTS and PTE full mocks left of the packs bought, spent after the plan's own. */
+  mockPackLeft?: number;
 }
 
 export type AIGradingsPeriod = 'day' | 'plan' | 'month';
@@ -804,7 +809,7 @@ export interface NotificationItem {
 // ---------------------------------------------------------------------------
 
 export interface SubscriptionPlan {
-  id: SubscriptionTier;
+  id: SubscriptionTier | MockPackId;
   name: string;
   priceNPR: number;
   durationMonths: number;
@@ -822,6 +827,8 @@ export interface SubscriptionPlan {
   aiGradingsPeriod?: AIGradingsPeriod;
   /** No daily sub-test or tutor limit. Full mocks and AI gradings are counted on every plan. */
   unlimited?: boolean;
+  /** A mock pack's full mocks; absent on a plan. */
+  mockCredits?: number;
 }
 
 export interface Pagination {
