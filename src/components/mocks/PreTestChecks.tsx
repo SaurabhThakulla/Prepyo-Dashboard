@@ -75,7 +75,7 @@ export default function PreTestChecks({
         <div className="mx-auto flex max-w-4xl items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-widest text-white/80">{exam} · Before you start</p>
-            <h1 className="mt-0.5 font-display text-xl font-extrabold sm:text-2xl">{title}</h1>
+            <h1 className="mt-0.5 font-display text-lg font-extrabold [text-wrap:balance] sm:text-2xl">{title}</h1>
           </div>
           <span className="flex shrink-0 items-center gap-2">
             <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
@@ -195,7 +195,7 @@ export function SignalBars({
         return (
           <span
             key={i}
-            className={`w-1 shrink-0 rounded-full bg-gradient-to-b from-primary to-indigo-500 transition-[height] duration-100 ${
+            className={`w-1 min-w-0 rounded-full bg-gradient-to-b from-primary to-indigo-500 transition-[height] duration-100 ${
               playing && !levels ? 'signal-live' : ''
             }`}
             style={{
@@ -217,20 +217,22 @@ function TestOverview({ sections, noun }: { sections: Props['sections']; noun: s
   const timed = sections.some(section => section.timing);
   return (
     <div className="overflow-hidden rounded-xl border border-border">
-      <table className="w-full border-collapse text-left text-base sm:text-lg">
+      {/* break-word: the body's `anywhere` lets a narrow column split "Listening" into letters. */}
+      <table className="w-full border-collapse [overflow-wrap:break-word] text-left text-base sm:text-lg">
         <thead>
           <tr className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-            <th scope="col" className="w-20 border-b border-border px-4 py-3">{noun}</th>
-            <th scope="col" className="border-b border-l border-border px-4 py-3">Content</th>
-            {timed && <th scope="col" className="border-b border-l border-border px-4 py-3">Time allowed</th>}
+            {/* Phones drop the number: the order says it, and the times need the room. */}
+            <th scope="col" className="hidden w-20 border-b border-border px-4 py-3 sm:table-cell">{noun}</th>
+            <th scope="col" className="border-b border-border px-3 py-3 sm:border-l sm:px-4">Content</th>
+            {timed && <th scope="col" className="border-b border-l border-border px-3 sm:px-4 py-3">Time allowed</th>}
           </tr>
         </thead>
         <tbody>
           {sections.map((section, i) => (
             <tr key={section.label} className="border-t border-border first:border-t-0">
-              <td className="px-4 py-3.5 tabular-nums text-muted-foreground">{i + 1}</td>
-              <td className="border-l border-border px-4 py-3.5 font-semibold text-foreground">{section.label}</td>
-              {timed && <td className="border-l border-border px-4 py-3.5 text-foreground">{section.timing ?? ''}</td>}
+              <td className="hidden px-4 py-3.5 tabular-nums text-muted-foreground sm:table-cell">{i + 1}</td>
+              <td className="border-border px-3 py-3.5 font-semibold text-foreground sm:border-l sm:px-4">{section.label}</td>
+              {timed && <td className="border-l border-border px-3 sm:px-4 py-3.5 text-foreground">{section.timing ?? ''}</td>}
             </tr>
           ))}
         </tbody>

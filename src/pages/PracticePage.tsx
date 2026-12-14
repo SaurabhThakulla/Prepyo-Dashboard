@@ -685,6 +685,8 @@ function PracticePageContent() {
           format: encoded.format,
           durationSeconds: encoded.durationSeconds,
           delivery,
+          // One word is easily misheard, so the browser's own hearing of it counts too.
+          heard: currentQuestion.typeId?.includes('answer-short-question') ? spokenTranscript : undefined,
         });
         showEvaluation(data);
         const scoreVal = data.evaluation.estimatedScore ?? (data.evaluation as any)?.overallScore ?? (data.evaluation as any)?.score ?? (activeExam === 'PTE' ? 79 : 7);
@@ -888,7 +890,7 @@ function PracticePageContent() {
       className={`w-full ${isReading && !isAdminUser && !listPage && !searchParams.get('mock')
           ? 'min-h-[calc(100dvh-var(--app-header-h,4rem))] lg:h-[calc(100dvh-var(--app-header-h,4rem))] lg:max-h-[calc(100dvh-var(--app-header-h,4rem))] lg:overflow-hidden'
           : 'min-h-[calc(100vh-4rem)]'
-        } p-0 m-0 max-sm:pb-20 flex flex-col bg-card`}
+        } p-0 m-0 ${isMockMode ? '' : 'max-sm:pb-20'} flex flex-col bg-card`}
     >
       {/* An admin has no reason to sit the paper. They add questions/passages instead. */}
       {user?.subscription?.aiBlocked && (selectedSkill === 'speaking' || selectedSkill === 'writing') ? (
@@ -1333,6 +1335,7 @@ function PracticePageContent() {
                       maxSeconds={currentQuestion.timeLimitSeconds}
                       // PTE's microphone closes after 3 seconds of silence; an IELTS examiner waits.
                       stopAfterSilence={currentQuestion.exam === 'PTE'}
+                      waitForVoice={currentQuestion.typeId?.includes('answer-short-question')}
                       disabled={submitting || result !== null}
                       onRecorded={(blob, transcript, measured) => {
                         setRecording(blob);

@@ -271,7 +271,9 @@ function WritingMockRunner({ session, drafts, active, submitting, onSelect, onCh
           >
             {tab.label}
             <span className="block font-medium text-xs opacity-70">
-              {tab.hint} · {writingWordCount(drafts[tab.key])} written
+              {/* Phones: the task itself says the time, so only the words show here. */}
+              <span className="hidden sm:inline">{tab.hint} · </span>
+              {writingWordCount(drafts[tab.key])}<span className="sm:hidden"> / {tab.hint.split(' · ')[1]}</span><span className="hidden sm:inline"> written</span>
             </span>
           </button>
         ))}
@@ -281,7 +283,7 @@ function WritingMockRunner({ session, drafts, active, submitting, onSelect, onCh
         <Card className="border-0 p-4 space-y-3">
           <h2 className="font-display font-bold text-base text-foreground">{task.title}</h2>
           <QuestionSource questions={[task]} />
-          <p className="text-xs sm:text-[13px] text-foreground leading-relaxed whitespace-pre-line">{task.prompt}</p>
+          <p className="text-sm sm:text-[13px] text-foreground leading-relaxed whitespace-pre-line">{task.prompt}</p>
           {task.imageUrl && (
             <div className="mx-auto w-full overflow-x-auto overscroll-x-contain rounded-xl bg-white p-3">
               {/* Squeezed to a phone's width the labels are too small to read,

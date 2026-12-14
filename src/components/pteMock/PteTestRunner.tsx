@@ -110,6 +110,9 @@ export default function PteTestRunner({ initial, mic, onFinished, onLeave }: Pro
     if (!item) return;
     setConfirmNext({ position: item.position, answered: Boolean(itemRef.current?.hasAnswer()) });
   };
+  // Each item starts at its top, wherever the last one was scrolled to.
+  useEffect(() => { window.scrollTo({ top: 0 }); }, [item?.position]);
+
   const confirmOpen = confirmNext != null && confirmNext.position === item?.position;
 
   // The clock ran out: the item goes as it stands, as it does in the test.
@@ -147,25 +150,27 @@ export default function PteTestRunner({ initial, mic, onFinished, onLeave }: Pro
     <div data-practice-workspace className="w-full min-h-dvh flex flex-col bg-card">
       {/* The test bar, the same blue as the IELTS mocks': where the learner is, and the clock */}
       <div className="dark test-bar sticky top-0 z-30 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.35)]">
-        <div className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
+        <div className="flex w-full items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="inline-flex h-10 min-w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary/70 px-2 text-xs font-bold text-primary-foreground shadow-md sm:h-11 sm:min-w-11 sm:text-sm">
+            <span className="hidden h-10 min-w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary/70 px-2 text-xs font-bold text-primary-foreground shadow-md sm:inline-flex sm:h-11 sm:min-w-11 sm:text-sm">
               {/* Two letters fit the badge; the full task code is on hover. */}
               <span title={item?.task.code}>{item ? item.task.code.slice(0, 2) : 'PTE'}</span>
             </span>
             <div className="min-w-0">
-              <h1 className="truncate font-display text-base font-bold leading-tight text-primary sm:text-lg">{session.title}</h1>
+              <h1 className="line-clamp-2 font-display text-sm font-bold leading-tight text-primary sm:line-clamp-1 sm:text-lg">{session.title}</h1>
               {part && (
                 <p className="truncate text-xs text-muted-foreground">
-                  Part {partIndex + 1} of {session.parts.length}: {part.label}
-                  {item && <> · item {item.partPosition} of {item.partItems}</>}
+                  {/* Phones have no Question box, so the count stands here. */}
+                  {item && <span className="sm:hidden">Question {item.position} of {session.totalItems}</span>}
+                  <span className="hidden sm:inline">Part {partIndex + 1} of {session.parts.length}: {part.label}</span>
+                  {item && <span className="hidden sm:inline"> · item {item.partPosition} of {item.partItems}</span>}
                 </p>
               )}
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {item && (
-              <div className="rounded-xl bg-muted px-3 py-1.5 text-center leading-tight">
+              <div className="hidden rounded-xl bg-muted px-3 py-1.5 text-center leading-tight sm:block">
                 <p className="text-[11px] text-muted-foreground">Question</p>
                 <p className="text-sm font-bold tabular-nums text-foreground">
                   {item.position} / {session.totalItems}
@@ -179,9 +184,9 @@ export default function PteTestRunner({ initial, mic, onFinished, onLeave }: Pro
                 }`}
                 aria-live={lowTime ? 'polite' : 'off'}
               >
-                <Clock className={`h-5 w-5 ${lowTime ? 'text-white' : 'text-primary'}`} aria-hidden />
+                <Clock className={`h-4 w-4 sm:h-5 sm:w-5 ${lowTime ? 'text-white' : 'text-primary'}`} aria-hidden />
                 <div className="leading-tight">
-                  <p className={`text-[11px] ${lowTime ? 'text-white/85' : 'text-muted-foreground'}`}>
+                  <p className={`sr-only text-[11px] sm:not-sr-only ${lowTime ? 'text-white/85' : 'text-muted-foreground'}`}>
                     {session.clock.scope === 'part' ? 'Part time left' : 'Time left'}
                   </p>
                   <p className={`font-mono text-sm font-bold ${lowTime ? 'text-white' : 'text-primary'}`}>{formatClock(secondsLeft)}</p>
@@ -205,7 +210,7 @@ export default function PteTestRunner({ initial, mic, onFinished, onLeave }: Pro
           <>
             {/* Task type and its instructions */}
             <div className="flex items-start gap-3 sm:gap-4">
-              <span className="inline-flex h-12 min-w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary/70 px-2 text-sm font-bold text-primary-foreground shadow-md sm:h-14 sm:min-w-14">
+              <span className="hidden h-12 min-w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary/70 px-2 text-sm font-bold text-primary-foreground shadow-md sm:inline-flex sm:h-14 sm:min-w-14">
                 <span title={item.task.code}>{item.task.code.slice(0, 2)}</span>
               </span>
               <div className="min-w-0 space-y-1 pt-0.5">
@@ -259,7 +264,7 @@ export default function PteTestRunner({ initial, mic, onFinished, onLeave }: Pro
             <Button variant="ghost" onClick={onLeave} className={`test-leave ${PILL}`}>
               <LogOut className="h-4 w-4" /> <span>Save and Exit</span>
             </Button>
-            <Button variant="ghost" onClick={() => setConfirmEnd(true)} className={`test-end ${PILL}`}>
+            <Button variant="ghost" onClick={() => setConfirmEnd(true)} aria-label="End test" className={`test-end ${PILL}`}>
               <Flag className="h-4 w-4" /> <span className="hidden sm:inline">End test</span>
             </Button>
           </div>

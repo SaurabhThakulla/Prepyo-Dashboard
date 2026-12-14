@@ -17,7 +17,7 @@ const cache = new Map<string, Promise<DictionaryEntry | null>>();
 
 /** A single English word worth looking up, without punctuation, or null. */
 export function cleanWord(raw: string): string | null {
-  const word = raw.trim().replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, '');
+  const word = raw.trim().replace(/’/g, "'").replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, '');
   return /^[A-Za-z][A-Za-z'-]{1,29}$/.test(word) ? word : null;
 }
 
@@ -63,7 +63,9 @@ async function fetchPage(word: string): Promise<DictionaryEntry | null> {
 // Page names are case-sensitive: "Monday" lives under its capital, "Driving" under "driving".
 async function fetchEntry(word: string): Promise<DictionaryEntry | null> {
   const lower = word.toLowerCase();
-  return (await fetchPage(lower)) ?? (lower !== word ? fetchPage(word) : null);
+  const entry = (await fetchPage(lower)) ?? (lower !== word ? await fetchPage(word) : null);
+  // "library's" has no page of its own; "it's" does, so the owner is only the fallback.
+  return entry ?? (/'s$/i.test(word) ? lookUp(word.slice(0, -2)) : null);
 }
 
 /** Looks a word up once per page load (its own meanings only, so it shows fast). */

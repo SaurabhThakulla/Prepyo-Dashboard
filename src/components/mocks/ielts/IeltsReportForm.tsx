@@ -53,7 +53,7 @@ export default function IeltsReportForm({
       {/* A watermark, so a screenshot cannot pass for an official report. */}
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-0 flex items-center justify-center select-none text-6xl font-bold uppercase tracking-widest text-trf-ink/[0.03] -rotate-12 sm:text-7xl"
+        className="pointer-events-none absolute inset-0 flex items-center justify-center whitespace-nowrap select-none text-5xl font-bold uppercase tracking-widest text-trf-ink/[0.03] -rotate-12 sm:text-7xl"
       >
         Practice
       </span>
@@ -178,7 +178,7 @@ function Field({
         className={cn(
           'font-semibold uppercase',
           // The test type is the one value worth wrapping rather than cutting off.
-          accent ? 'text-trf-accent leading-snug' : 'truncate',
+          accent ? 'text-trf-accent leading-snug' : 'leading-snug [overflow-wrap:break-word]',
           
           big ? 'text-base' : 'text-sm',
         )}

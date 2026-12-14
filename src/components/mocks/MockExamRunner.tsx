@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Flag, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import ConfirmSubmit from '@/components/mocks/ConfirmSubmit';
@@ -66,6 +66,9 @@ export default function MockExamRunner({
     : undefined;
   const isJapanese = currentQuestion?.exam === 'JLPT';
 
+  // The test and each question start at the top, wherever the last one was scrolled to.
+  useEffect(() => { window.scrollTo({ top: 0 }); }, [currentIndex]);
+
   return (
     <div data-practice-workspace className="w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6 pb-10">
       {section && (
@@ -83,12 +86,12 @@ export default function MockExamRunner({
         className="-mx-4 -mt-6 sm:-mx-6 lg:-mx-8"
         code={`${currentIndex - first + 1}`}
         title={mock.title}
-        subtitle={`${mock.exam.replace('_', '-')}${currentSection ? ` • ${currentSection.name}` : ''} • question ${currentIndex - first + 1} of ${shown.length}`}
+        subtitle={`Question ${currentIndex - first + 1} of ${shown.length}${currentSection ? ` • ${currentSection.name}` : ''} • ${mock.exam.replace('_', '-')}`}
         secondsLeft={secondsLeft}
         answered={{ done: shown.filter(question => answers[question.id]).length, total: shown.length }}
         actions={
-          <Button onClick={end} disabled={isSubmitting} className="h-9 rounded-full px-4 text-xs font-bold">
-            {isSubmitting ? 'Scoring…' : endLabel}
+          <Button onClick={end} disabled={isSubmitting} aria-label={endLabel} className="h-9 rounded-full px-4 text-xs font-bold">
+            {isSubmitting ? 'Scoring…' : <><span className="sm:hidden">{endsSection ? 'End' : 'Submit'}</span><span className="hidden sm:inline">{endLabel}</span></>}
           </Button>
         }
       />
@@ -102,7 +105,7 @@ export default function MockExamRunner({
         </Card>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <Card className="lg:col-span-8 p-6 space-y-6">
+          <Card className="lg:col-span-8 p-4 space-y-6 sm:p-6">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-2">
                 <Badge variant="default">{currentQuestion.typeName}</Badge>
@@ -123,7 +126,7 @@ export default function MockExamRunner({
               <h4 className="font-display font-bold text-base text-foreground">{currentQuestion.title}</h4>
               <div
                 lang={isJapanese ? 'ja' : undefined}
-                className="p-4 rounded-xl bg-background border border-border text-xs sm:text-sm text-foreground leading-relaxed whitespace-pre-line"
+                className="p-4 rounded-xl bg-background border border-border text-sm text-foreground leading-relaxed whitespace-pre-line"
               >
                 {/* CDS and JLPT underline the asked-about word, as the test paper does. */}
                 {isCdsSchemaExam(currentQuestion.exam) || isJapanese ? <MarkedText text={choicesAreSpoken(currentQuestion) ? currentQuestion.prompt.split('\n\n')[0] : currentQuestion.prompt} /> : currentQuestion.prompt}
@@ -140,7 +143,7 @@ export default function MockExamRunner({
                 ) : (
                   <div
                     lang={isJapanese ? 'ja' : undefined}
-                    className="p-4 rounded-xl bg-background border border-border text-xs sm:text-sm text-foreground leading-relaxed max-h-56 overflow-y-auto"
+                    className="p-4 rounded-xl bg-background border border-border text-sm text-foreground leading-relaxed max-h-56 overflow-y-auto"
                   >
                     {isCdsSchemaExam(currentQuestion.exam) || isJapanese
                       ? <span className="whitespace-pre-line"><MarkedText text={passageText(currentQuestion)} /></span>
@@ -198,7 +201,7 @@ export default function MockExamRunner({
 
           <Card className="lg:col-span-4 p-5 space-y-4">
             <CardTitle className="text-xs uppercase">Question palette</CardTitle>
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-6 gap-2 sm:grid-cols-10 lg:grid-cols-4">
               {shown.map((question, position) => {
                 const index = first + position;
                 const isCurrent = currentIndex === index;

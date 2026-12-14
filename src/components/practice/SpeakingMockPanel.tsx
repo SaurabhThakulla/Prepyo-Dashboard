@@ -473,7 +473,7 @@ export function SpeakingMockRunner({ session, onDone, onLeave, onClosed }: Runne
       <MockHeader
         code={step ? `P${step.part}` : 'S'}
         title={`IELTS Speaking Mock: ${session.title}`}
-        subtitle={`${partLabel} • question ${Math.min(index + 1, session.steps.length)} of ${session.steps.length}`}
+        subtitle={`${partLabel} · question ${Math.min(index + 1, session.steps.length)} of ${session.steps.length}`}
         secondsLeft={phase === 'finished' || phase === 'submitting' ? undefined : secondsLeft}
       />
       <div className="flex w-full flex-1 flex-col space-y-4 px-4 py-5 sm:px-6 lg:px-8">

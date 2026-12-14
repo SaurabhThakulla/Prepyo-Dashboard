@@ -51,7 +51,7 @@ export default function PteReportForm({ candidateName, testDate, reportId, testT
     >
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-0 flex items-center justify-center select-none text-6xl font-bold uppercase tracking-widest text-trf-ink/[0.03] -rotate-12 sm:text-7xl"
+        className="pointer-events-none absolute inset-0 flex items-center justify-center whitespace-nowrap select-none text-5xl font-bold uppercase tracking-widest text-trf-ink/[0.03] -rotate-12 sm:text-7xl"
       >
         Practice
       </span>
@@ -145,7 +145,7 @@ function Field({ label, value, big = false, accent = false, testId }: { label: s
       <p className="text-[10px] font-bold uppercase tracking-wide text-trf-ink/50">{label}</p>
       <p
         data-testid={testId}
-        className={cn('font-semibold uppercase', accent ? 'leading-snug text-trf-accent' : 'truncate', big ? 'text-base' : 'text-sm')}
+        className={cn('font-semibold uppercase', accent ? 'leading-snug text-trf-accent' : 'leading-snug [overflow-wrap:break-word]', big ? 'text-base' : 'text-sm')}
       >
         {value}
       </p>

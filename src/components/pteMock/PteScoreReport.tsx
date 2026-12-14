@@ -189,8 +189,8 @@ export default function PteScoreReport({ report, onBack, onRetake }: Props) {
                         <Icon className="h-4 w-4" /> {tone.label}{item.percent != null && item.percent > 0 && item.percent < 100 ? ` · ${item.percent}%` : ''}
                       </span>
                       <Icon className={cn('h-4 w-4 shrink-0 sm:hidden', tone.text)} aria-label={tone.label} />
-                      <Button size="sm" variant="outline" tabIndex={-1} className={DETAILS}>
-                        View details
+                      <Button size="sm" aria-label="View details" variant="outline" tabIndex={-1} className={DETAILS}>
+                        View<span className="max-sm:hidden"> details</span>
                       </Button>
                     </li>
                   );

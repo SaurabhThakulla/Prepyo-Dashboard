@@ -310,11 +310,11 @@ export default function FullMockPanel() {
             </div>
           </div>
           <section className="w-full overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-            <ol className="grid grid-cols-2 gap-3 p-4 sm:p-5 lg:grid-cols-4">
+            <ol className="grid gap-2 p-3 sm:grid-cols-2 sm:gap-3 sm:p-5 lg:grid-cols-4">
               {FULL_MOCK_SECTIONS.map((section, i) => {
                 const Icon = SECTION_ICONS[section.skill];
                 return (
-                  <li key={section.skill} className="flex items-start gap-3 rounded-xl border border-border bg-background p-3">
+                  <li key={section.skill} className="flex items-start gap-3 rounded-xl border border-border bg-background p-2.5 max-sm:items-center sm:p-3">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                       <Icon className="h-4 w-4" />
                     </span>
