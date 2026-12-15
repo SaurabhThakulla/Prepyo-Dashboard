@@ -40,8 +40,9 @@ const WritingItem = forwardRef<ItemHandle, ItemProps>(function WritingItem({ ite
           {passageText(question)}
         </div>
       ) : null}
-      {question.prompt && (
-        <div className={isEssay ? 'rounded-xl border border-primary/20 bg-primary/5 p-4' : ''}>
+      {/* Summarize Written Text's prompt is its instruction, which the page header already shows. */}
+      {isEssay && question.prompt && (
+        <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
           <p className="text-base font-semibold text-foreground leading-relaxed whitespace-pre-line">{question.prompt}</p>
         </div>
       )}

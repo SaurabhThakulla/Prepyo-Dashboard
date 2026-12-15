@@ -258,7 +258,7 @@ const STATUS_LABELS: Record<PteReviewItem['status'], string> = {
 export const pteRecordingUrl = (sessionId: string, position: number) =>
   `/api/v1/pte/mocks/${encodeURIComponent(sessionId)}/items/${position}/recording`;
 
-/** The key the practice card marks against, from what the report shows ("A, B" or "b1: word, b2: word"). */
+/** The key the practice card marks against, from what the report shows ("A, B", "p1 → p2" or "b1: word, b2: word"). */
 function answerKey(item: PteReviewItem): Pick<Question, 'correctAnswers' | 'blanks'> {
   const shown = item.correctDisplay ?? '';
   const pairs = shown.split(',').map(p => p.trim().match(/^(\w+):\s*(.*)$/)).filter((m): m is RegExpMatchArray => m != null);
@@ -266,7 +266,7 @@ function answerKey(item: PteReviewItem): Pick<Question, 'correctAnswers' | 'blan
     const key = new Map(pairs.map(m => [m[1], m[2]]));
     return { blanks: (item.question.blanks ?? pairs.map(m => ({ id: m[1] }))).map(b => ({ ...b, correctAnswer: key.get(b.id) })) };
   }
-  return item.question.options?.length ? { correctAnswers: shown.split(',').map(s => s.trim()).filter(Boolean) } : {};
+  return item.question.options?.length ? { correctAnswers: shown.split(/[,→]/).map(s => s.trim()).filter(Boolean) } : {};
 }
 
 /** An item as a practice result: its rating, its mark with the question as the key, or not rated. */
@@ -288,7 +288,8 @@ function itemResult(item: PteReviewItem): PracticeResult {
     };
   }
   const percent = item.percent ?? 0;
-  const key = percent < 100 && item.correctDisplay ? `Correct answer: ${item.correctDisplay}.` : '';
+  // A re-order key is box ids the learner never saw; the card shows the order in box letters.
+  const key = percent < 100 && item.correctDisplay && item.task !== 'RO' ? `Correct answer: ${item.correctDisplay}.` : '';
   return {
     xpAwarded: 0,
     review: { ...item.question, exam: 'PTE', explanation: item.explanation ?? item.question.explanation, ...answerKey(item) },

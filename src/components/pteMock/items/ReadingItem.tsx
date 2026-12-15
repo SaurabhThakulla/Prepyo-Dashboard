@@ -57,7 +57,8 @@ const ReadingItem = forwardRef<ItemHandle, ItemProps>(function ReadingItem({ ite
       : null;
   const control = (
     <div className="space-y-4">
-      {question.prompt && !gapped && (
+      {/* Re-order Paragraphs' prompt is its instruction, which the page header already shows. */}
+      {question.prompt && !gapped && item.task.code !== 'RO' && (
         <p className="text-base font-semibold text-foreground leading-relaxed whitespace-pre-line">{question.prompt}</p>
       )}
       <Renderer
