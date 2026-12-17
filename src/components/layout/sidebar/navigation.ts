@@ -28,6 +28,7 @@ import {
   BookCopy,
   FileDown,
   Languages,
+  Layers,
   LucideIcon,
 } from 'lucide-react';
 import { lessonHref } from '@/data/learnKorean';
@@ -40,7 +41,7 @@ const JLPT_SECTION_ICON: Record<JlptSection, LucideIcon> = { vocabulary: Languag
 import { hasMaterials, providersFor } from '@/data/materials';
 import { courseForLearner, hasLearnCourse, LearnCourse, lessonCount } from '@/data/learnCourses';
 import { dueCount, EMPTY_PROGRESS, LearnProgress, learnedWords, lessonState, lockedReason, unitDoneCount } from '@/lib/learn/progress';
-import { SYLLABUS, syllabusFor, taskSummary, typeKey } from '@/lib/syllabus';
+import { forFrenchLevel, SYLLABUS, syllabusFor, taskSummary, typeKey } from '@/lib/syllabus';
 import { typeIdsFor } from '@/lib/readingTypes';
 import { getTaskMetadata } from '@/lib/taskMetadata';
 import { EXAM_LABELS, examLabel, ExamType, FIELD_TASK, ieltsModuleOf, isAdmin, jlptLevelOf, SkillType, skillsFor, UserProfile } from '@/lib/types';
@@ -177,6 +178,8 @@ export function buildSections(
   cdsTrack: CdsTrack = 'ima',
   adminCounts: AdminHubCounts = {},
   nccWing: NccWing = 'army',
+  frenchAllLevels = false,
+  onToggleFrenchLevels?: () => void,
 ): PrimarySectionConfig[] {
   const isPTE = activeExam === 'PTE';
   // EPS-TOPIK papers are only for Institute Mocks; JLPT has full-length mocks for each level.
@@ -227,7 +230,7 @@ export function buildSections(
         const rawNames = isAdmin(user ?? null)
           ? SYLLABUS[activeExam][skill] ?? []
           : [
-              ...syllabusFor(activeExam, skill, ieltsModuleOf(user), jlptLevelOf(user)),
+              ...syllabusFor(activeExam, skill, ieltsModuleOf(user), jlptLevelOf(user), user?.frenchTest),
               ...(skill === 'reading' && ((activeExam === 'EPS_TOPIK' && user?.epsField) || (activeExam === 'JLPT' && user?.sswField)) ? [FIELD_TASK] : []),
             ];
         const isRepeatedEssay = (n: string) => /repeated\s*essay/i.test(n);
@@ -237,12 +240,17 @@ export function buildSections(
           skill === 'writing' || skill === 'speaking' || (skill === 'listening' && /summari[sz]e spoken text/i.test(name))
             ? 'AI'
             : undefined;
-        const names = rawNames.filter(name => {
+        const allNames = rawNames.filter(name => {
           if (isRepeatedEssay(name)) {
             return hasMistake;
           }
           return true;
         });
+        // A French learner's topics follow their level (forFrenchLevel); admins author them all.
+        const isFrenchLearner = activeExam === 'FRENCH' && !isAdmin(user ?? null);
+        const frenchLevel = user?.frenchLevel ?? 'beginner';
+        const frenchHidden = isFrenchLearner ? forFrenchLevel(skill, allNames, frenchLevel, false).hidden : 0;
+        const names = isFrenchLearner ? forFrenchLevel(skill, allNames, frenchLevel, frenchAllLevels).names : allNames;
 
         if (isAdmin(user ?? null)) {
           return names.map(name => {
@@ -285,17 +293,19 @@ export function buildSections(
           const w = getTaskMetadata(activeExam, skill, typeKey(name)).scoreWeight ?? '';
           return /^JFT · (.+)$/.exec(w)?.[1] ?? /^(Vocabulary|Grammar|Reading|Listening) · /.exec(w)?.[1];
         };
-        const links: SecondaryNavItem[] = offered.map(name => {
+        const links: SecondaryNavItem[] = offered.map((name, i) => {
           const pteWeight = isPTE ? getPteTaskWeight(pteVariant, name) : undefined;
           const pteAvailable = isPTE ? isPteTaskAvailable(pteVariant, name) : true;
           const pteLockedReason = isPTE && !pteAvailable ? getPteTaskLockedReason(pteVariant, name) : undefined;
+          // The French task nearest the learner's level comes first: the one to start on.
+          const startHere = isFrenchLearner && i === 0 && (skill === 'writing' || skill === 'speaking');
           return {
             href: `/practice?skill=${skill}&type=${typeKey(name)}`,
             label: name,
             icon,
             sublabel: pteLockedReason ?? sublabel,
             description: taskSummary(activeExam, skill, name),
-            badge: !pteAvailable ? (pteVariant === 'core' ? 'PTEA' : 'CORE') : aiBadgeFor(name),
+            badge: startHere ? 'Start here' : !pteAvailable ? (pteVariant === 'core' ? 'PTEA' : 'CORE') : aiBadgeFor(name),
             group: (activeExam === 'JLPT' && jlptGroup(name)) || label,
             groupHref: `/practice?skill=${skill}`,
             weight: pteWeight,
@@ -304,6 +314,17 @@ export function buildSections(
             lockedReason: pteLockedReason,
           };
         });
+
+        if (frenchHidden > 0 && onToggleFrenchLevels) {
+          links.push({
+            onClick: onToggleFrenchLevels,
+            label: frenchAllLevels ? 'Show my level only' : `Show all levels (${frenchHidden} more)`,
+            icon: Layers,
+            description: frenchAllLevels ? 'Hide the topics set at other levels' : 'Also list the topics set at other levels',
+            group: label,
+            groupHref: `/practice?skill=${skill}`,
+          });
+        }
 
         // Sectional mock tests live only in the Mock sidebar.
         return links;

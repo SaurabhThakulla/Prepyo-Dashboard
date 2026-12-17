@@ -16,6 +16,8 @@ import { DashboardPageSkeleton } from '@/components/layout/PageSkeleton';
 import { BookOpen, Calculator, Globe, Headphones, MessageCircle, PenLine, Type } from 'lucide-react';
 import WorkFieldSelect from '@/components/dashboard/WorkFieldSelect';
 import JLPTLevelSwitch from '@/components/dashboard/JLPTLevelSwitch';
+import FrenchSwitch from '@/components/dashboard/FrenchSwitch';
+import FrenchLevelCheckCard from '@/components/dashboard/FrenchLevelCheckCard';
 import CdsTrackSwitch from '@/cds/CdsTrackSwitch';
 import NccWingSwitch from '@/cds/NccWingSwitch';
 import { cdsPapersFor, useCdsMocks, useCdsSets, useCdsTrack, useNccWing, cdsPaperName, cdsSubtask } from '@/cds/cdsShared';
@@ -100,6 +102,7 @@ export default function DashboardPage() {
           {(activeExam === 'EPS_TOPIK' || activeExam === 'JLPT') && <WorkFieldSelect exam={activeExam} />}
           {activeExam === 'CDS' && <CdsTrackSwitch />}
           {activeExam === 'NCC' && <NccWingSwitch />}
+          {activeExam === 'FRENCH' && <FrenchSwitch />}
           <ExamCountdown
             examDate={examDate}
             daysLeft={daysLeft}
@@ -221,7 +224,9 @@ export default function DashboardPage() {
         <CurrentPlanCard user={user} aiGraded={!isCds} />
       </div>
 
-      {!isCds && <SkillProfileCard progress={progress} />}
+      {/* French reports NCLC per skill from its mocks, not built yet (TCF_TEF_PLAN.md §5). */}
+      {activeExam === 'FRENCH' && <FrenchLevelCheckCard />}
+      {!isCds && activeExam !== 'FRENCH' && <SkillProfileCard progress={progress} />}
 
       <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-sm">
         <MistakesPage embedded />

@@ -12,6 +12,8 @@ const EXAMS: { exam: ExamType; target: string }[] = [
   { exam: 'CDS', target: '140+' },
   // NCC: an 'A' grade needs 70%, so 245 of the 350 written marks.
   { exam: 'NCC', target: '245+' },
+  // French aims at NCLC 7 in every skill, what Express Entry asks for.
+  { exam: 'FRENCH', target: 'NCLC 7' },
 ];
 
 /**

@@ -5,11 +5,11 @@
 // empty list means the learner has not generated that data yet, and the UI says
 // so rather than substituting a number.
 
-export type ExamType = 'PTE' | 'IELTS' | 'EPS_TOPIK' | 'JLPT' | 'CDS' | 'NCC';
+export type ExamType = 'PTE' | 'IELTS' | 'EPS_TOPIK' | 'JLPT' | 'CDS' | 'NCC' | 'FRENCH';
 export type SkillType = 'speaking' | 'writing' | 'reading' | 'listening';
 
 /** Every exam, in the order they are offered. */
-export const EXAM_TYPES: ExamType[] = ['IELTS', 'PTE', 'EPS_TOPIK', 'JLPT', 'CDS', 'NCC'];
+export const EXAM_TYPES: ExamType[] = ['IELTS', 'PTE', 'EPS_TOPIK', 'JLPT', 'CDS', 'NCC', 'FRENCH'];
 
 /** How an exam is named on screen. `EPS_TOPIK` is an identifier, not a name. */
 export const EXAM_LABELS: Record<ExamType, string> = {
@@ -21,6 +21,8 @@ export const EXAM_LABELS: Record<ExamType, string> = {
   CDS: 'CDS',
   // The NCC 'B' and 'C' certificate written paper (Army Wing).
   NCC: 'NCC',
+  // TCF Canada or TEF Canada, the learner's own pick: see frenchTestLabel.
+  FRENCH: 'TCF / TEF',
 };
 
 /** UPSC CDS and NCC keep their papers in the cds schema and are practised and sat the same way. */
@@ -30,14 +32,16 @@ export const isExamType = (value: unknown): value is ExamType =>
   typeof value === 'string' && (EXAM_TYPES as string[]).includes(value);
 
 /** The top of each exam's reporting scale. */
-export const EXAM_MAX_SCORE: Record<ExamType, number> = { IELTS: 9, PTE: 90, EPS_TOPIK: 100, JLPT: 180, CDS: 300, NCC: 350 };
+export const EXAM_MAX_SCORE: Record<ExamType, number> = { IELTS: 9, PTE: 90, EPS_TOPIK: 100, JLPT: 180, CDS: 300, NCC: 350, FRENCH: 12 };
 
 /** How many times a listening item's recording runs per play: EPS-TOPIK plays each one twice. */
 export const listeningPlays = (question: { exam: ExamType; skill: SkillType }): number =>
   question.exam === 'EPS_TOPIK' && question.skill === 'listening' ? 2 : 1;
 
-/** elite_asia is Premium on EPS-TOPIK and JLPT only; elite covers every exam. */
-export type SubscriptionTier = 'free' | 'weekly' | 'pro' | 'elite' | 'elite_asia' | 'cds_monthly' | 'cds_annual' | 'ncc_monthly' | 'ncc_pass';
+/** elite_asia is Premium on EPS-TOPIK and JLPT only; elite covers every exam; french_* cover French only. */
+export type SubscriptionTier =
+  | 'free' | 'weekly' | 'pro' | 'elite' | 'elite_asia' | 'cds_monthly' | 'cds_annual' | 'ncc_monthly' | 'ncc_pass'
+  | 'french_monthly' | 'french_annual';
 
 export type UserRole = 'admin' | 'suru' | 'abhyas' | 'taiyari' | 'udaan';
 
@@ -51,6 +55,8 @@ export const ROLE_FOR_PLAN: Record<SubscriptionTier, Exclude<UserRole, 'admin'>>
   cds_annual: 'udaan',
   ncc_monthly: 'udaan',
   ncc_pass: 'udaan',
+  french_monthly: 'udaan',
+  french_annual: 'udaan',
 };
 
 export const ROLE_LABELS: Record<UserRole, string> = {
@@ -188,6 +194,10 @@ export interface UserProfile {
   sswField?: SSWField | '';
   /** A JLPT learner who calls their level NAT-TEST 5Q or 4Q: a label only, the tests are the same. */
   natTest?: boolean;
+  /** The French test a FRENCH learner is preparing for. Absent on servers that predate it, which means TCF Canada. */
+  frenchTest?: FrenchTest;
+  /** A FRENCH learner's own level (the tests have none): where they start. */
+  frenchLevel?: FrenchLevel;
   targetScore: number | null;
   examDate?: string;
   nepalRegion: string;
@@ -233,9 +243,25 @@ export const EPS_FIELDS: { id: EPSField; label: string }[] = [
 
 export type SSWField = 'caregiving' | 'food' | 'agriculture' | 'cleaning' | 'foodmfg' | 'construction' | 'hotel';
 /** The SSW (特定技能) fields Prepyo has a Learn unit and My Field practice for. */
-/** The exam as the learner names it: NAT-TEST for a JLPT learner who picked 5Q or 4Q. */
-export const examLabel = (exam: ExamType, user?: Pick<UserProfile, 'natTest' | 'jlptLevel'> | null) =>
-  exam !== 'JLPT' ? EXAM_LABELS[exam] : user?.jlptLevel === 'JFT' ? 'JFT-Basic' : user?.natTest ? 'NAT-TEST' : EXAM_LABELS[exam];
+/** The exam as the learner names it: NAT-TEST for a JLPT learner who picked 5Q or 4Q; TCF or TEF Canada for French. */
+export const examLabel = (exam: ExamType, user?: Pick<UserProfile, 'natTest' | 'jlptLevel' | 'frenchTest'> | null) =>
+  exam === 'FRENCH'
+    ? frenchTestLabel(user?.frenchTest)
+    : exam !== 'JLPT' ? EXAM_LABELS[exam] : user?.jlptLevel === 'JFT' ? 'JFT-Basic' : user?.natTest ? 'NAT-TEST' : EXAM_LABELS[exam];
+
+/** French for Canada: the two tests, and the learner's own level (models.FrenchTCF …). */
+export type FrenchTest = 'TCF_CANADA' | 'TEF_CANADA';
+export type FrenchLevel = 'beginner' | 'intermediate' | 'advanced';
+export const FRENCH_TESTS: { id: FrenchTest; label: string; body: string }[] = [
+  { id: 'TCF_CANADA', label: 'TCF Canada', body: 'France Éducation international' },
+  { id: 'TEF_CANADA', label: 'TEF Canada', body: 'CCI Paris Île-de-France' },
+];
+export const FRENCH_LEVELS: { id: FrenchLevel; label: string; cefr: string; goal: string }[] = [
+  { id: 'beginner', label: 'Beginner', cefr: 'A1–A2', goal: 'NCLC 4–5' },
+  { id: 'intermediate', label: 'Intermediate', cefr: 'B1–B2', goal: 'NCLC 7' },
+  { id: 'advanced', label: 'Advanced', cefr: 'C1–C2', goal: 'NCLC 9+' },
+];
+export const frenchTestLabel = (test?: FrenchTest | null) => (test === 'TEF_CANADA' ? 'TEF Canada' : 'TCF Canada');
 /** The Japanese test a JLPT learner is preparing for: "JLPT N5", "NAT-TEST 4Q" or "JFT-Basic". */
 export const japaneseTest = (user?: Pick<UserProfile, 'natTest' | 'jlptLevel'> | null) =>
   user?.jlptLevel === 'JFT' ? 'JFT-Basic' : natTitle(`JLPT ${jlptLevelOf(user)}`, user?.natTest);
@@ -585,6 +611,8 @@ export interface AnswerSubmission {
   selectedOptions?: string[];
   blankResponses?: Record<string, string>;
   timeSpentSeconds?: number;
+  /** A spoken answer, held in the browser and sent on its own (the French level check). */
+  audio?: { base64: string; format: string; durationSeconds: number };
 }
 
 export interface PracticeAttempt {
@@ -639,6 +667,28 @@ export interface MockSubmitOutcome {
    * already graded and closed by the time it is sent.
    */
   review?: Question[];
+  /** The French level check's report (POST /french/level-check/submit). */
+  frenchLevel?: FrenchLevelResult;
+}
+
+/** The free TCF Canada level check (migration 000345): taken once, rated by level. */
+export const FRENCH_LEVEL_CHECK_ID = 'mock-french-mini';
+/** The level check stores each skill's level as its index here. */
+export const CEFR_LEVELS = ['Pre-A1', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
+
+export interface FrenchTaskFeedback {
+  level: string;
+  summary: string;
+  tips: string[];
+}
+
+export interface FrenchLevelResult {
+  skills: Partial<Record<SkillType, string>>;
+  overall: string;
+  frenchLevel: FrenchLevel;
+  feedback?: Partial<Record<SkillType, FrenchTaskFeedback>>;
+  /** Writing or speaking that could not be rated (no answer, or no AI). */
+  unrated?: SkillType[];
 }
 
 export interface Mistake {

@@ -1,10 +1,10 @@
 import { ExamType, PaidTier, SubscriptionPlan, SubscriptionState, SubscriptionTier } from './types';
 
-export const SUBSCRIPTION_TIERS: SubscriptionTier[] = ['free', 'weekly', 'pro', 'elite', 'elite_asia', 'cds_monthly', 'cds_annual', 'ncc_monthly', 'ncc_pass'];
+export const SUBSCRIPTION_TIERS: SubscriptionTier[] = ['free', 'weekly', 'pro', 'elite', 'elite_asia', 'cds_monthly', 'cds_annual', 'ncc_monthly', 'ncc_pass', 'french_monthly', 'french_annual'];
 
 /** Tiers checkout accepts. Kept in one place so routes can't drift apart —
  *  the weekly plan was previously rejected by one route and allowed by another. */
-export const PAID_TIERS: PaidTier[] = ['weekly', 'pro', 'elite', 'elite_asia', 'cds_monthly', 'cds_annual', 'ncc_monthly', 'ncc_pass'];
+export const PAID_TIERS: PaidTier[] = ['weekly', 'pro', 'elite', 'elite_asia', 'cds_monthly', 'cds_annual', 'ncc_monthly', 'ncc_pass', 'french_monthly', 'french_annual'];
 
 /** Plans a learner can pick: Basic (free), Premium (elite, every exam) and
  *  EPS-TOPIK & JLPT Premium (elite_asia). The others are no longer sold;
@@ -21,14 +21,18 @@ export const PLANS_ON_SALE: SubscriptionTier[] = ['free', 'elite', 'elite_asia',
 export function premiumPlanIdFor(exam: ExamType, currentPlanId?: string | null): PaidTier {
   if (exam === 'CDS') return currentPlanId === 'cds_annual' ? 'cds_annual' : 'cds_monthly';
   if (exam === 'NCC') return currentPlanId === 'ncc_pass' ? 'ncc_pass' : 'ncc_monthly';
+  if (exam === 'FRENCH') return currentPlanId === 'french_annual' ? 'french_annual' : 'french_monthly';
   if (currentPlanId === 'elite') return 'elite';
   return exam === 'EPS_TOPIK' || exam === 'JLPT' ? 'elite_asia' : 'elite';
 }
 
 const INR_TIERS = new Set<string>(['cds_monthly', 'cds_annual', 'ncc_monthly', 'ncc_pass']);
 
-/** Currency shown for an exam or plan tier: INR for CDS and NCC, NPR otherwise. */
-export function planCurrency(planIdOrExam?: string | null): 'INR' | 'NPR' {
+const USD_TIERS = new Set<string>(['french_monthly', 'french_annual']);
+
+/** Currency shown for an exam or plan tier: INR for CDS and NCC, USD for French, NPR otherwise. */
+export function planCurrency(planIdOrExam?: string | null): 'INR' | 'NPR' | 'USD' {
+  if (planIdOrExam === 'FRENCH' || (planIdOrExam && USD_TIERS.has(planIdOrExam))) return 'USD';
   if (planIdOrExam === 'CDS' || planIdOrExam === 'NCC' || (planIdOrExam && INR_TIERS.has(planIdOrExam))) {
     return 'INR';
   }
@@ -46,6 +50,7 @@ export function formatPlanPrice(plan: Pick<SubscriptionPlan, 'id' | 'priceNPR'>,
 export function upgradeSummaryFor(exam: ExamType): string {
   if (exam === 'CDS') return 'Unlimited CDS mock tests, full papers & analytics';
   if (exam === 'NCC') return "Unlimited NCC 'B' and 'C' mock tests";
+  if (exam === 'FRENCH') return 'Every level, full TCF and TEF mocks, writing and speaking marked by AI';
   if (exam === 'EPS_TOPIK' || exam === 'JLPT') return 'Unlimited practice, full mocks and Help in English';
   return 'More AI gradings, full mocks and Help in English';
 }
@@ -178,6 +183,47 @@ export function buildSubscriptionCards(
     ];
   }
 
+  if (exam === 'FRENCH') {
+    const monthly = planFor('french_monthly');
+    const annual = planFor('french_annual');
+    return [
+      {
+        plan: freePlan,
+        title: formatPlanName(freePlan.name),
+        blurb: 'Start TCF or TEF Canada preparation',
+        price: 'Free',
+        note: 'Included with every account. Nothing to buy.',
+        features: ['A free mini mock that checks your level', 'Sample lessons and practice', 'NCLC level in every skill'],
+      },
+      {
+        plan: monthly,
+        title: formatPlanName(monthly.name),
+        badge: 'Recommended',
+        highlight: true,
+        blurb: 'For TCF Canada and TEF Canada',
+        price: formatPlanPrice(monthly, 'FRENCH'),
+        per: '/ month',
+        note: `Paid monthly · ${planAccessDays(monthly)} days access`,
+        features: [
+          'Beginner, Intermediate and Advanced',
+          'Learn, Practice and full mocks at every level',
+          'Writing and speaking marked by AI',
+          'French access only',
+        ],
+      },
+      {
+        plan: annual,
+        title: formatPlanName(annual.name),
+        badge: 'Best Value',
+        blurb: 'A year to reach your NCLC target',
+        price: formatPlanPrice(annual, 'FRENCH'),
+        per: '/ year',
+        note: `Paid once · ${planAccessDays(annual)} days access`,
+        features: ['Everything in French Monthly', 'Save over 50% compared to monthly', 'French access only'],
+      },
+    ];
+  }
+
   const premiumPlan = planFor(premiumPlanIdFor(exam, currentPlanId));
   const examsOnly = premiumPlan.id === 'elite_asia';
   const gradings = (plan: SubscriptionPlan) =>
@@ -253,6 +299,8 @@ export function formatPlanName(nameOrTier?: string | null): string {
   if (key === 'cds_annual') return 'CDS 1-Year Pass';
   if (key === 'ncc_monthly') return 'NCC Monthly';
   if (key === 'ncc_pass') return 'NCC 3-Year Pass';
+  if (key === 'french_monthly') return 'French Monthly';
+  if (key === 'french_annual') return 'French 1-Year Pass';
   return nameOrTier;
 }
 
@@ -320,6 +368,33 @@ export const DEFAULT_PLANS: SubscriptionPlan[] = [
     features: ['3 years of NCC B and C certificate practice', "Full 'B' and 'C' mock tests", 'Detailed answer keys', 'Mistake Notebook'],
     subTestsPerDay: 100,
     mockTestsIncluded: 100,
+    isPopular: false,
+    unlimited: true,
+  },
+  // Not on sale until Paddle checkout is built, so the server does not list them yet (000344).
+  {
+    id: 'french_monthly',
+    name: 'French Monthly',
+    priceNPR: 18,
+    durationMonths: 1,
+    durationDays: 30,
+    bonusDays: 0,
+    features: ['TCF Canada and TEF Canada preparation', 'Learn, Practice and Mocks at every level', 'Writing and speaking marked by AI'],
+    subTestsPerDay: 60,
+    mockTestsIncluded: 12,
+    isPopular: true,
+    unlimited: true,
+  },
+  {
+    id: 'french_annual',
+    name: 'French 1-Year Pass',
+    priceNPR: 100,
+    durationMonths: 12,
+    durationDays: 365,
+    bonusDays: 0,
+    features: ['365 days of TCF Canada and TEF Canada preparation', 'Learn, Practice and Mocks at every level', 'Writing and speaking marked by AI'],
+    subTestsPerDay: 60,
+    mockTestsIncluded: 144,
     isPopular: false,
     unlimited: true,
   },
@@ -423,6 +498,8 @@ export const PLAN_USAGE_TIERS: Record<SubscriptionTier, string> = {
   cds_annual: 'Maximum',
   ncc_monthly: 'Maximum',
   ncc_pass: 'Maximum',
+  french_monthly: 'Maximum',
+  french_annual: 'Maximum',
 };
 
 export function planUsageTier(planId?: string | null): string {
@@ -445,6 +522,8 @@ export const PLAN_TAGLINES: Record<SubscriptionTier, string> = {
   cds_annual: 'Best Value',
   ncc_monthly: 'Monthly',
   ncc_pass: 'Best Value',
+  french_monthly: 'Monthly',
+  french_annual: 'Best Value',
 };
 
 /**

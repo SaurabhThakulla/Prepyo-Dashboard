@@ -48,7 +48,10 @@ function SubscriptionPlans() {
     setCheckoutModalOpen(true);
   };
 
-  const isServerOnSale = (plan: SubscriptionPlan) => !isDefenceExam || plans.some(p => p.id === plan.id);
+  const isFrench = exam === 'FRENCH';
+  // Defence and French plans open checkout only once the server lists them on sale.
+  const isServerOnSale = (plan: SubscriptionPlan) => !(isDefenceExam || isFrench) || plans.some(p => p.id === plan.id);
+  const coveredByFrenchPass = hasActivePaidPlan && currentPlanId === 'french_annual';
   const coveredByGlobalPremium = isDefenceExam && hasActivePaidPlan && currentPlanId === 'elite';
   const coveredByAnnualPass = hasActivePaidPlan && currentPlanId === 'cds_annual';
   const coveredByNccPass = hasActivePaidPlan && currentPlanId === 'ncc_pass';
@@ -61,7 +64,8 @@ function SubscriptionPlans() {
     if (coveredByGlobalPremium) return 'Included with Premium';
     if (plan.id === 'cds_monthly' && coveredByAnnualPass) return 'Included with 1-Year Pass';
     if (plan.id === 'ncc_monthly' && coveredByNccPass) return 'Included with 3-Year Pass';
-    if (!isServerOnSale(plan)) return 'INR checkout coming soon';
+    if (plan.id === 'french_monthly' && coveredByFrenchPass) return 'Included with 1-Year Pass';
+    if (!isServerOnSale(plan)) return isFrench ? 'Card payment coming soon' : 'INR checkout coming soon';
     return `Get ${formatPlanName(plan.name)}`;
   };
   const buttonDisabled = (plan: SubscriptionPlan) =>
@@ -70,6 +74,7 @@ function SubscriptionPlans() {
     coveredByGlobalPremium ||
     (plan.id === 'cds_monthly' && coveredByAnnualPass) ||
     (plan.id === 'ncc_monthly' && coveredByNccPass) ||
+    (plan.id === 'french_monthly' && coveredByFrenchPass) ||
     !isServerOnSale(plan);
 
   if (loading && plans.length === 0) {
@@ -81,7 +86,14 @@ function SubscriptionPlans() {
       <QueuedPlansCard />
 
       {/* Accepted payment methods / INR pricing note */}
-      {isDefenceExam ? (
+      {isFrench ? (
+        <div className="px-4 sm:px-6 lg:px-8 flex justify-center">
+          <div className="inline-flex max-w-2xl items-center gap-2.5 rounded-2xl border border-sky-200/80 bg-sky-50/70 px-4 py-2.5 text-xs sm:text-sm font-medium text-sky-950 dark:border-sky-800/60 dark:bg-sky-950/30 dark:text-sky-100">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
+            <span>Priced in US dollars. Card payment opens soon; until then, start free.</span>
+          </div>
+        </div>
+      ) : isDefenceExam ? (
         <div className="px-4 sm:px-6 lg:px-8 flex justify-center">
           <div className="inline-flex max-w-2xl items-center gap-2.5 rounded-2xl border border-blue-200/80 bg-blue-50/70 px-4 py-2.5 text-xs sm:text-sm font-medium text-blue-950 dark:border-blue-800/60 dark:bg-blue-950/30 dark:text-blue-100">
             <ShieldCheck className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />

@@ -1,5 +1,5 @@
 import syllabusData from '@/data/syllabus-topics.json';
-import { ExamType, IELTSModule, JLPTLevel, SkillType } from '@/lib/types';
+import { ExamType, FrenchLevel, FrenchTest, IELTSModule, JLPTLevel, SkillType } from '@/lib/types';
 
 export const SYLLABUS: Record<ExamType, Partial<Record<SkillType, string[]>>> = {
   IELTS: {
@@ -33,6 +33,13 @@ export const SYLLABUS: Record<ExamType, Partial<Record<SkillType, string[]>>> = 
     reading: [],
     listening: [],
   },
+  // Beginner grammar, a task per chapter of the McGraw-Hill book (000346); TCF/TEF tasks follow (TCF_TEF_PLAN.md).
+  FRENCH: {
+    reading: syllabusData.exams.FRENCH.skills.reading.topics.map(t => t.name),
+    listening: syllabusData.exams.FRENCH.skills.listening.topics.map(t => t.name),
+    writing: syllabusData.exams.FRENCH.skills.writing.topics.map(t => t.name),
+    speaking: syllabusData.exams.FRENCH.skills.speaking.topics.map(t => t.name),
+  },
 };
 
 /**
@@ -56,8 +63,32 @@ export function taskSummary(exam: ExamType, skill: SkillType, name: string): str
   );
 }
 
-/** level: the one JLPT level a task is set at, when it is not set at both. */
-type Topic = { name: string; module?: string; level?: JLPTLevel };
+/** level: the one JLPT level a task is set at, when it is not set at both. frenchLevel: a French topic's, beginner when unset. */
+type Topic = { name: string; module?: string; level?: JLPTLevel; test?: FrenchTest; frenchLevel?: FrenchLevel };
+
+const FRENCH_LEVEL_ORDER: FrenchLevel[] = ['beginner', 'intermediate', 'advanced'];
+
+/** A French topic's level, beginner when unset. */
+export const frenchLevelOf = (name: string): FrenchLevel =>
+  Object.values(syllabusData.exams.FRENCH.skills as Record<string, { topics: Topic[] }>).flatMap(s => s.topics).find(t => t.name === name)?.frenchLevel ?? 'beginner';
+
+/**
+ * French practice for the learner's level. Writing and speaking keep every task,
+ * since each candidate sits them all, with the nearest level first. Reading and
+ * listening keep only the nearest level there is, unless showAll. hidden counts
+ * the topics left out.
+ */
+export function forFrenchLevel(
+  skill: SkillType, names: string[], level: FrenchLevel, showAll: boolean,
+): { names: string[]; hidden: number } {
+  const rank = (l: FrenchLevel) => FRENCH_LEVEL_ORDER.indexOf(l);
+  const distance = (name: string) => Math.abs(rank(frenchLevelOf(name)) - rank(level));
+  const sorted = [...names].sort((a, b) => distance(a) - distance(b));
+  if (showAll || skill === 'writing' || skill === 'speaking') return { names: sorted, hidden: 0 };
+  const nearest = Math.min(...names.map(distance));
+  const kept = sorted.filter(name => distance(name) === nearest);
+  return { names: kept, hidden: names.length - kept.length };
+}
 
 /** The parts a learner picks a skill by (IELTS Writing's Task 1 and 2, Reading's Part 1-3), if any. */
 const partsOf = (exam: ExamType, skill: SkillType): { name: string; simpleDescription?: string }[] => {
@@ -73,13 +104,19 @@ const partsOf = (exam: ExamType, skill: SkillType): { name: string; simpleDescri
  * 1-3); the question list then filters by task type inside it. JLPT's Word
  * Usage is set from N4 up.
  */
-export function syllabusFor(exam: ExamType, skill: SkillType, module: IELTSModule = 'academic', level: JLPTLevel = 'N5'): string[] {
+export function syllabusFor(
+  exam: ExamType, skill: SkillType, module: IELTSModule = 'academic', level: JLPTLevel = 'N5', frenchTest: FrenchTest = 'TCF_CANADA',
+): string[] {
   const examData = (syllabusData.exams as Record<string, any>)[exam];
   const topics = (examData?.skills as Record<string, { topics: Topic[] }> | undefined)?.[skill]?.topics ?? [];
   const parts = partsOf(exam, skill);
   if (parts.length > 0) return parts.map(part => part.name);
   // A topic with no level is JLPT's, for N5 and N4; JFT-Basic has only its own.
-  return topics.filter(topic => (!topic.module || topic.module === module) && (topic.level ? topic.level === level : level !== 'JFT')).map(topic => topic.name);
+  // A French writing or speaking task is TCF's or TEF's: a learner sees their own test's.
+  return topics
+    .filter(topic => (!topic.module || topic.module === module) && (topic.level ? topic.level === level : level !== 'JFT'))
+    .filter(topic => !topic.test || topic.test === frenchTest)
+    .map(topic => topic.name);
 }
 
 export const typeKey = (name?: string | null) =>

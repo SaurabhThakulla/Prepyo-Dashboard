@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
@@ -21,7 +21,7 @@ export function useNavSections(): PrimarySectionConfig[] {
   // Reading headings are only worth showing when the bank has something behind
   // them, so the menu is checked against the same list the practice page deals
   // from. Left undefined until it arrives, which shows every heading.
-  const readingTypes = useReadingTypes(activeExam, Boolean(user) && activeExam !== 'EPS_TOPIK' && activeExam !== 'JLPT' && activeExam !== 'CDS' && activeExam !== 'NCC');
+  const readingTypes = useReadingTypes(activeExam, Boolean(user) && activeExam !== 'EPS_TOPIK' && activeExam !== 'JLPT' && activeExam !== 'CDS' && activeExam !== 'NCC' && activeExam !== 'FRENCH');
   // OTA candidates sit no Maths paper, so their menu leaves it out.
   const cdsTrack = useCdsTrack(Boolean(user) && activeExam === 'CDS');
   const availableReadingTypes = useMemo(
@@ -36,6 +36,12 @@ export function useNavSections(): PrimarySectionConfig[] {
   const { progress: learnProgress } = useLearnProgress();
   const adminCounts = useAdminHubCounts(isAdmin(user ?? null));
   const nccWing = useNccWing(Boolean(user) && activeExam === 'NCC');
+  // French reading and listening show the learner's level unless they asked for every level.
+  const [frenchAllLevels, setFrenchAllLevels] = useState(() => localStorage.getItem(FRENCH_ALL_LEVELS_KEY) === '1');
+  const toggleFrenchLevels = () => setFrenchAllLevels(on => {
+    localStorage.setItem(FRENCH_ALL_LEVELS_KEY, on ? '0' : '1');
+    return !on;
+  });
   return buildSections(
     activeExam,
     () => setIsTutorOpen(true),
@@ -48,8 +54,12 @@ export function useNavSections(): PrimarySectionConfig[] {
     cdsTrack,
     adminCounts,
     nccWing,
+    frenchAllLevels,
+    toggleFrenchLevels,
   );
 }
+
+const FRENCH_ALL_LEVELS_KEY = 'prepyo.french.allLevels';
 
 /** The Admin Hub's numbers: one row of each list is enough for its count. */
 function useAdminHubCounts(enabled: boolean): AdminHubCounts {

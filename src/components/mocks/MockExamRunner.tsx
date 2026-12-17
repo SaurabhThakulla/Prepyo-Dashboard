@@ -6,6 +6,7 @@ import MockHeader from '@/components/mocks/MockHeader';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardTitle, CardDescription } from '@/components/ui/card';
 import MockAnswerInput from '@/components/mocks/MockAnswerInput';
+import FrenchQuestion from '@/components/mocks/FrenchQuestion';
 import { MarkedText } from '@/components/practice/OptionContent';
 import PromptAudio from '@/components/practice/PromptAudio';
 import QuestionFigure from '@/components/practice/QuestionFigure';
@@ -86,7 +87,7 @@ export default function MockExamRunner({
         className="-mx-4 -mt-6 sm:-mx-6 lg:-mx-8"
         code={`${currentIndex - first + 1}`}
         title={mock.title}
-        subtitle={`Question ${currentIndex - first + 1} of ${shown.length}${currentSection ? ` • ${currentSection.name}` : ''} • ${mock.exam.replace('_', '-')}`}
+        subtitle={`Question ${currentIndex - first + 1} of ${shown.length}${currentSection ? ` • ${mock.exam === 'FRENCH' ? currentSection.skill.replace(/^./, c => c.toUpperCase()) : currentSection.name}` : ''} • ${mock.exam === 'FRENCH' ? (mock.examVersionId.startsWith('tef') ? 'TEF Canada' : 'TCF Canada') : mock.exam.replace('_', '-')}`}
         secondsLeft={secondsLeft}
         answered={{ done: shown.filter(question => answers[question.id]).length, total: shown.length }}
         actions={
@@ -106,6 +107,16 @@ export default function MockExamRunner({
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <Card className="lg:col-span-8 p-4 space-y-6 sm:p-6">
+            {currentQuestion.exam === 'FRENCH' ? (
+              <FrenchQuestion
+                question={currentQuestion}
+                number={currentIndex + 1}
+                answer={answers[currentQuestion.id]}
+                onChange={patch => onAnswer(currentQuestion, patch)}
+                flagged={flaggedIds.includes(currentQuestion.id)}
+                onToggleFlag={() => onToggleFlag(currentQuestion.id)}
+              />
+            ) : (<>
             <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-2">
                 <Badge variant="default">{currentQuestion.typeName}</Badge>
@@ -178,6 +189,7 @@ export default function MockExamRunner({
                 onChange={patch => onAnswer(currentQuestion, patch)}
               />
             </div>
+            </>)}
 
             <div className="flex justify-between items-center pt-4 border-t border-border">
               <Button

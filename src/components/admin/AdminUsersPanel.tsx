@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Loader2, Search, Users } from 'lucide-react';
+import { CalendarDays, Loader2, Search, Users, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle, CardDescription } from '@/components/ui/card';
@@ -18,6 +18,8 @@ interface AdminUser {
   planStartedAt: string;
   planValidUntil?: string;
   targetExam: string;
+  /** TCF_CANADA or TEF_CANADA; used when targetExam is FRENCH. */
+  frenchTest?: string;
   xp: number;
   streakDays: number;
   createdAt: string;
@@ -47,6 +49,26 @@ interface UsersResponse {
 }
 
 const PAGE_SIZE = 20;
+
+/** The exams a user can be on; French is split by test ("FRENCH:TCF_CANADA"). */
+const EXAM_OPTIONS: { value: string; label: string }[] = [
+  { value: 'PTE', label: 'PTE' },
+  { value: 'IELTS', label: 'IELTS' },
+  { value: 'EPS_TOPIK', label: 'EPS-TOPIK' },
+  { value: 'JLPT', label: 'JLPT' },
+  { value: 'CDS', label: 'CDS' },
+  { value: 'NCC', label: 'NCC' },
+  { value: 'FRENCH:TCF_CANADA', label: 'TCF Canada' },
+  { value: 'FRENCH:TEF_CANADA', label: 'TEF Canada' },
+];
+
+/** Signup windows, as the API's ?joined= takes them. */
+const JOINED_OPTIONS: { value: string; label: string }[] = [
+  { value: '', label: 'Any time' },
+  { value: 'week', label: 'Last week' },
+  { value: 'month', label: 'Last month' },
+  { value: '3months', label: 'Last 3 months' },
+];
 // Abhyas (weekly) and Taiyari (pro) are retired: not offered, and their card shows only while someone is still on one.
 const ROLES: UserRole[] = ['admin', 'suru', 'udaan'];
 
@@ -68,6 +90,8 @@ export default function AdminUsersPanel() {
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<UserRole | ''>('');
+  const [examFilter, setExamFilter] = useState('');
+  const [joinedFilter, setJoinedFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [unavailable, setUnavailable] = useState(false);
@@ -79,6 +103,9 @@ export default function AdminUsersPanel() {
       const params = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(offset) });
       if (query) params.set('q', query);
       if (roleFilter) params.set('role', roleFilter);
+      // The API takes the French test itself (TCF_CANADA) for French.
+      if (examFilter) params.set('exam', examFilter.replace('FRENCH:', ''));
+      if (joinedFilter) params.set('joined', joinedFilter);
 
       const data = await api.get<UsersResponse>(`/admin/users?${params}`);
       setUsers(data.users ?? []);
@@ -99,7 +126,7 @@ export default function AdminUsersPanel() {
     } finally {
       setLoading(false);
     }
-  }, [offset, query, roleFilter]);
+  }, [offset, query, roleFilter, examFilter, joinedFilter]);
 
   useEffect(() => {
     load();
@@ -122,14 +149,19 @@ export default function AdminUsersPanel() {
     }
   };
 
-  const changeExam = async (user: AdminUser, targetExam: ExamType) => {
-    if (targetExam === user.targetExam) return;
+  // French options carry the test: "FRENCH:TCF_CANADA" or "FRENCH:TEF_CANADA".
+  const changeExam = async (user: AdminUser, choice: string) => {
+    const [targetExam, frenchTest] = choice.split(':') as [ExamType, string | undefined];
+    if (targetExam === user.targetExam && (!frenchTest || frenchTest === user.frenchTest)) return;
 
     setSavingId(user.id);
     try {
-      const data = await api.patch<{ user: AdminUser }>(`/admin/users/${user.id}/exam`, { targetExam });
+      const data = await api.patch<{ user: AdminUser }>(`/admin/users/${user.id}/exam`, { targetExam, frenchTest });
       setUsers(current => current.map(u => (u.id === user.id ? data.user : u)));
-      toast.success('Exam updated', `${data.user.name} is now preparing for ${data.user.targetExam}. Their target scores were cleared because the exam scales differ.`);
+      const examName = data.user.targetExam === 'FRENCH'
+        ? (data.user.frenchTest === 'TEF_CANADA' ? 'TEF Canada' : 'TCF Canada')
+        : data.user.targetExam;
+      toast.success('Exam updated', `${data.user.name} is now preparing for ${examName}. Their target scores were cleared because the exam scales differ.`);
     } catch (err) {
       toast.error('Could not change that exam', errorMessage(err));
     } finally {
@@ -146,6 +178,26 @@ export default function AdminUsersPanel() {
   const pickRole = (role: UserRole | '') => {
     setOffset(0);
     setRoleFilter(role);
+  };
+
+  const pickExam = (exam: string) => {
+    setOffset(0);
+    setExamFilter(exam);
+  };
+
+  const pickJoined = (joined: string) => {
+    setOffset(0);
+    setJoinedFilter(joined);
+  };
+
+  const filtered = Boolean(query || roleFilter || examFilter || joinedFilter);
+  const clearFilters = () => {
+    setOffset(0);
+    setSearch('');
+    setQuery('');
+    setRoleFilter('');
+    setExamFilter('');
+    setJoinedFilter('');
   };
 
   if (unavailable) {
@@ -171,20 +223,16 @@ export default function AdminUsersPanel() {
           type="button"
           onClick={() => pickRole('')}
           aria-pressed={roleFilter === ''}
-          className={`p-4 rounded-xl border text-left space-y-1 transition-all ${
-            roleFilter === ''
-              ? 'border-primary bg-primary text-primary-foreground shadow-md'
-              : 'border-border bg-card hover:border-primary/50 hover:shadow-sm'
+          className={`p-4 rounded-2xl border bg-card text-left transition-all ${
+            roleFilter === '' ? 'border-primary ring-2 ring-primary/20' : 'border-border hover:border-primary/40'
           }`}
         >
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-bold">All users</span>
-            <Users className="w-4 h-4 opacity-80" />
+          <div className="flex items-center justify-between text-xs font-semibold text-foreground/60">
+            <span>All users</span>
+            <Users className="w-4 h-4 text-primary" />
           </div>
-          <div className="font-display text-3xl font-black">{totalUsers.toLocaleString('en-US')}</div>
-          <span className={`text-xs ${roleFilter === '' ? 'text-primary-foreground/75' : 'text-foreground/60'}`}>
-            every account
-          </span>
+          <div className="mt-2 font-display text-2xl font-bold text-foreground tabular-nums">{totalUsers.toLocaleString('en-US')}</div>
+          <span className="text-xs text-foreground/50">every account</span>
         </button>
 
         {counts.filter(entry => ROLES.includes(entry.role) || entry.count > 0).map(entry => {
@@ -195,13 +243,16 @@ export default function AdminUsersPanel() {
               type="button"
               onClick={() => pickRole(entry.role)}
               aria-pressed={active}
-              className={`p-4 rounded-xl border text-left space-y-1 transition-all ${
-                ROLE_STYLES[entry.role] ?? ROLE_STYLES.suru
-              } ${active ? 'ring-2 ring-offset-2 ring-offset-background ring-current shadow-md' : 'hover:shadow-sm'}`}
+              className={`p-4 rounded-2xl border bg-card text-left transition-all ${
+                active ? 'border-primary ring-2 ring-primary/20' : 'border-border hover:border-primary/40'
+              }`}
             >
-              <span className="text-sm font-bold block">{ROLE_LABELS[entry.role] ?? entry.role}</span>
-              <div className="font-display text-3xl font-black">{entry.count.toLocaleString('en-US')}</div>
-              <span className="text-xs capitalize opacity-80">{entry.plan ?? 'access level'}</span>
+              <div className="flex items-center justify-between text-xs font-semibold text-foreground/60">
+                <span>{ROLE_LABELS[entry.role] ?? entry.role}</span>
+                <span className={`h-2.5 w-2.5 rounded-full border ${ROLE_STYLES[entry.role] ?? ROLE_STYLES.suru}`} />
+              </div>
+              <div className="mt-2 font-display text-2xl font-bold text-foreground tabular-nums">{entry.count.toLocaleString('en-US')}</div>
+              <span className="text-xs capitalize text-foreground/50">{entry.plan ?? 'access level'}</span>
             </button>
           );
         })}
@@ -233,6 +284,49 @@ export default function AdminUsersPanel() {
               Search
             </Button>
           </form>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-muted/50 p-2">
+          <select
+            aria-label="Filter by exam"
+            value={examFilter}
+            onChange={e => pickExam(e.target.value)}
+            className={`h-9 rounded-lg border px-3 text-sm font-semibold ${
+              examFilter ? 'border-primary bg-primary/10 text-primary' : 'border-input bg-card text-foreground'
+            }`}
+          >
+            <option value="">All exams</option>
+            {EXAM_OPTIONS.map(option => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+
+          <div role="group" aria-label="Signed up" className="flex items-center gap-1 rounded-lg bg-card p-1 border border-input">
+            <CalendarDays className="ml-1.5 mr-0.5 h-4 w-4 text-foreground/50" aria-hidden />
+            {JOINED_OPTIONS.map(option => (
+              <button
+                key={option.value || 'any'}
+                type="button"
+                aria-pressed={joinedFilter === option.value}
+                onClick={() => pickJoined(option.value)}
+                className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
+                  joinedFilter === option.value ? 'bg-primary text-primary-foreground' : 'text-foreground/70 hover:bg-muted'
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+
+          {filtered && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="ml-auto inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-foreground/70 hover:bg-card hover:text-foreground"
+            >
+              <X className="h-3.5 w-3.5" /> Clear filters
+            </button>
+          )}
         </div>
 
         {error && (
@@ -292,17 +386,14 @@ export default function AdminUsersPanel() {
                   <td className="py-3 pr-3">
                     <select
                       aria-label={`Change ${user.name}'s exam`}
-                      value={user.targetExam}
+                      value={user.targetExam === 'FRENCH' ? `FRENCH:${user.frenchTest ?? 'TCF_CANADA'}` : user.targetExam}
                       disabled={savingId === user.id}
-                      onChange={e => changeExam(user, e.target.value as ExamType)}
+                      onChange={e => changeExam(user, e.target.value)}
                       className="h-9 rounded-lg border border-input bg-card px-2 text-sm font-semibold text-foreground disabled:opacity-50"
                     >
-                      <option value="PTE">PTE</option>
-                      <option value="IELTS">IELTS</option>
-                      <option value="EPS_TOPIK">EPS-TOPIK</option>
-                      <option value="JLPT">JLPT</option>
-                      <option value="CDS">CDS</option>
-                      <option value="NCC">NCC</option>
+                      {EXAM_OPTIONS.map(option => (
+                        <option key={option.value} value={option.value}>{option.label}</option>
+                      ))}
                     </select>
                   </td>
                   <td className="py-3 pr-3 text-right font-bold text-amber-600 dark:text-amber-400 tabular-nums whitespace-nowrap">
@@ -344,7 +435,7 @@ export default function AdminUsersPanel() {
         )}
 
         {!loading && users.length === 0 && !error && (
-          <p className="py-6 text-center text-sm text-foreground/60">No users match that search.</p>
+          <p className="py-6 text-center text-sm text-foreground/60">No users match these filters.</p>
         )}
 
         <div className="flex items-center justify-between pt-1">

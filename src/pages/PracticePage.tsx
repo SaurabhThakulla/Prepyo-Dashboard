@@ -137,7 +137,9 @@ export default function PracticePage() {
       </React.Suspense>
     );
   }
-  if ((activeExam === 'JLPT' || activeExam === 'EPS_TOPIK') && !mistakeId && !isMockMode && !isAdmin(user)) {
+  // French writing and speaking are single AI-rated tasks, practised like IELTS and PTE's, not in sets.
+  const frenchTask = activeExam === 'FRENCH' && (params.get('skill') === 'writing' || params.get('skill') === 'speaking');
+  if ((activeExam === 'JLPT' || activeExam === 'EPS_TOPIK' || activeExam === 'FRENCH') && !frenchTask && !mistakeId && !isMockMode && !isAdmin(user)) {
     const skillParam = params.get('skill') as SkillType | null;
     const validSkills = Object.keys(SYLLABUS[activeExam]) as SkillType[];
     const selectedSkill: SkillType =
@@ -563,6 +565,7 @@ function PracticePageContent() {
   const listeningDrawer = listeningPart ? (
     <QuestionDrawer
       exam={activeExam}
+      frenchLevel={user?.frenchLevel}
       skill={selectedSkill}
       typeKey={typeParam}
       isMock={false}
@@ -952,6 +955,7 @@ function PracticePageContent() {
           {listPage && (
             <QuestionDrawer
               exam={activeExam}
+              frenchLevel={user?.frenchLevel}
               skill={selectedSkill}
               typeKey={typeParam}
               isMock={false}
@@ -1010,6 +1014,7 @@ function PracticePageContent() {
       ) : listPage ? (
         <QuestionDrawer
           exam={activeExam}
+          frenchLevel={user?.frenchLevel}
           skill={selectedSkill}
           typeKey={typeParam}
           isMock={false}
@@ -1248,11 +1253,11 @@ function PracticePageContent() {
                   onFinished={() => setHeardPromptFor(currentQuestion.id)}
                 />}
 
-                {(currentQuestion.exam === 'EPS_TOPIK' || currentQuestion.exam === 'JLPT') && (currentQuestion.hasTranslation || result?.review?.audioTranslation) && (
+                {(currentQuestion.exam === 'EPS_TOPIK' || currentQuestion.exam === 'JLPT' || currentQuestion.exam === 'FRENCH') && (currentQuestion.hasTranslation || result?.review?.audioTranslation) && (
                   <KoreanHelp
                     key={`help-${currentQuestion.id}-${result?.review?.audioTranslation ? 'review' : 'question'}`}
                     questionId={currentQuestion.id}
-                    language={currentQuestion.exam === 'JLPT' ? 'Japanese' : 'Korean'}
+                    language={currentQuestion.exam === 'JLPT' ? 'Japanese' : currentQuestion.exam === 'FRENCH' ? 'French' : 'Korean'}
                     premium={isPremiumUser(user)}
                     institution={isInstitutionStudent(user)}
                     passage={passageText(currentQuestion)}

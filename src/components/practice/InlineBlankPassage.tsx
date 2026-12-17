@@ -1,9 +1,14 @@
 import React, { useMemo } from 'react';
 import { Blank } from '@/lib/types';
 import { Check, X } from 'lucide-react';
+import AnswerSelect from '@/components/ui/answer-select';
 
 // Note-style passages number their gaps as "____ (1)"; they become [[1]] markers.
 const numberedGaps = (passage: string) => passage.replace(/_{2,}\s*\((\d+)\)/g, '[[$1]]');
+
+// As the server marks (scoring.phrase): case, punctuation and spacing never cost a mark.
+const asWords = (s: string) =>
+  s.replace(/[’‘]/g, "'").toLowerCase().replace(/[^\p{L}\p{N}\s']+/gu, ' ').trim().split(/\s+/).join(' ');
 
 export function passageHasGaps(passage?: string | null): boolean {
   if (!passage) return false;
@@ -71,7 +76,7 @@ export default function InlineBlankPassage({
         const correctAnswer = reviewBlank?.correctAnswer?.trim();
         const isReviewed = Boolean(correctAnswer !== undefined && correctAnswer !== '');
         const isCorrect = isReviewed
-          ? currentVal.trim().toLowerCase() === correctAnswer!.toLowerCase()
+          ? [correctAnswer!, ...(reviewBlank?.acceptedAnswers ?? [])].some(a => asWords(a) === asWords(currentVal))
           : undefined;
 
         let tone =
@@ -93,6 +98,16 @@ export default function InlineBlankPassage({
             key={index}
             className="inline-flex items-center align-middle mx-1.5 my-0.5 whitespace-nowrap"
           >
+            {blank.options && blank.options.length > 0 ? (
+              <AnswerSelect
+                value={currentVal}
+                options={blank.options}
+                disabled={disabled}
+                onChange={value => onChange({ ...responses, [blankId]: value })}
+                aria-label={`Blank ${gapIndex + 1}`}
+                className={isReviewed ? tone : ''}
+              />
+            ) : (
             <input
               type="text"
               id={`blank-gap-${blankId}`}
@@ -108,6 +123,7 @@ export default function InlineBlankPassage({
               aria-label={`Blank ${gapIndex + 1}`}
               className={`inline-block w-32 sm:w-40 h-9 px-3 rounded-lg border text-sm sm:text-[15px] font-semibold shadow-2xs transition-all focus:outline-none ${tone}`}
             />
+            )}
             {isReviewed && (
               <span className="ml-1.5 inline-flex items-center gap-1 text-xs">
                 {isCorrect ? (

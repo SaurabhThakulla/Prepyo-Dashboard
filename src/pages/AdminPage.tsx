@@ -136,6 +136,7 @@ const EXAMS: { id: string; label: string; tone: Tone }[] = [
   { id: 'JLPT', label: 'JLPT', tone: 'rose' },
   { id: 'CDS', label: 'UPSC CDS', tone: 'amber' },
   { id: 'NCC', label: 'NCC', tone: 'green' },
+  { id: 'FRENCH', label: 'TCF / TEF', tone: 'blue' },
 ];
 
 const QUICK_LINKS: { to: string; label: string; hint: string; icon: LucideIcon }[] = [

@@ -64,6 +64,8 @@ export default function PracticeHubPage() {
   const selectedKey = searchParams.get('skill');
   const selectedIndex = Math.max(0, groups.findIndex(group => group.key === selectedKey));
   const selected = groups[selectedIndex];
+  // Action items (French's "Show all levels") are not tasks.
+  const taskCount = selected?.tasks.filter(task => task.href).length ?? 0;
   const tint = SKILL_TINT[selected?.key ?? ''] ?? FALLBACK_TINT;
 
   // The skill lives in the URL, so coming back from a task lands on the same tab.
@@ -171,7 +173,7 @@ export default function PracticeHubPage() {
           {selected.tasks.length > 0 && (
             <div className="flex items-center justify-between gap-3 px-1">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                {selected.tasks.length} {selected.name.toLowerCase()} {selected.tasks.length === 1 ? 'task' : 'tasks'}
+                {taskCount} {selected.name.toLowerCase()} {taskCount === 1 ? 'task' : 'tasks'}
               </h3>
               {selected.href && (
                 <Link to={activeExam === 'JLPT' || activeExam === 'EPS_TOPIK' ? `${selected.href}&drawer=open` : selected.href} className="flex items-center gap-0.5 text-xs font-semibold text-primary">
@@ -212,12 +214,9 @@ export default function PracticeHubPage() {
                 );
               }
 
-              return (
-                <li key={task.href ?? task.label} className="flex">
-                  <Link
-                    to={withQuestionList(task.href ?? '#')}
-                    className="flex w-full items-center gap-3.5 rounded-2xl border border-border bg-card p-3.5 shadow-sm transition-all active:scale-[0.98] hover:border-primary/40 [-webkit-tap-highlight-color:transparent]"
-                  >
+              const cardClass = 'flex w-full items-center gap-3.5 rounded-2xl border border-border bg-card p-3.5 text-left shadow-sm transition-all active:scale-[0.98] hover:border-primary/40 [-webkit-tap-highlight-color:transparent]';
+              const body = (
+                <>
                     <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl', tint.icon)}>
                       <Icon className="h-5 w-5" />
                     </span>
@@ -241,7 +240,17 @@ export default function PracticeHubPage() {
                       )}
                     </span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/70" />
-                  </Link>
+                </>
+              );
+
+              return (
+                <li key={task.href ?? task.label} className="flex">
+                  {/* An item with no page is an action, such as French's "Show all levels". */}
+                  {task.href ? (
+                    <Link to={withQuestionList(task.href)} className={cardClass}>{body}</Link>
+                  ) : (
+                    <button type="button" onClick={task.onClick} className={cardClass}>{body}</button>
+                  )}
                 </li>
               );
             })}

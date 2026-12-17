@@ -415,6 +415,7 @@ export default function LanguageSetPractice({
       <div data-practice-workspace className="w-full min-h-[calc(100vh-4rem)] p-0 m-0 flex flex-col bg-card">
         <QuestionDrawer
           exam={activeExam}
+          frenchLevel={user?.frenchLevel}
           natTest={user?.natTest}
           skill={selectedSkill}
           typeKey={typeParam}
@@ -480,7 +481,8 @@ export default function LanguageSetPractice({
 
   const head = set[0];
   const taskName = (typeParam && typeLabel(activeExam, selectedSkill, typeParam)) || head.typeName;
-  const taskCode = taskName.split(/[\s:&-]+/).filter(Boolean).slice(0, 3).map(w => w[0]).join('').toUpperCase();
+  // French task names spell other exams' names as initials ("Present Tense: -er" is PTE).
+  const taskCode = activeExam === 'FRENCH' ? 'FR' : taskName.split(/[\s:&-]+/).filter(Boolean).slice(0, 3).map(w => w[0]).join('').toUpperCase();
   const isJLPT = activeExam === 'JLPT';
   const sharedInstruction = typeParam
     ? isJLPT

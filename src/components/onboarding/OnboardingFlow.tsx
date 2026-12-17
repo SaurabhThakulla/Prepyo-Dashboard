@@ -46,7 +46,7 @@ import {
   planAccessDays,
   planUsageTier,
 } from '@/lib/subscriptions';
-import { EXAM_LABELS, ExamType, SubscriptionPlan, SubscriptionTier, UserProfile, IELTSModule, ieltsModuleOf, skillsFor } from '@/lib/types';
+import { EXAM_LABELS, ExamType, FRENCH_LEVELS, FRENCH_TESTS, FrenchLevel, FrenchTest, SubscriptionPlan, SubscriptionTier, UserProfile, IELTSModule, ieltsModuleOf, skillsFor } from '@/lib/types';
 import {
   SCORE_SCALE,
   formatExamDate,
@@ -106,6 +106,12 @@ const EXAMS: { id: ExamType; name: string; scale: string; blurb: string }[] = [
     scale: 'Written paper, 350 marks',
     blurb: "The NCC 'B' and 'C' certificate written paper (Army Wing): common and Army subjects. The practical is done at camp.",
   },
+  {
+    id: 'FRENCH',
+    name: 'TCF / TEF Canada',
+    scale: 'NCLC levels',
+    blurb: 'The French tests for moving to Canada. Pick TCF Canada or TEF Canada, and start at your level: Beginner, Intermediate or Advanced.',
+  },
 ];
 
 /** The ends of each exam's scale, drawn under its card. */
@@ -116,6 +122,7 @@ const SCALE_ENDS: Record<ExamType, [string, string]> = {
   JLPT: ['0', '180'],
   CDS: ['0', '300'],
   NCC: ['0', '350'],
+  FRENCH: ['A1', 'C2'],
 };
 
 /** Exam-step look, and what Prepyo gives you for each exam. */
@@ -165,6 +172,13 @@ const EXAM_STYLE: Record<
     wash: 'from-indigo-50',
     bar: 'bg-indigo-600',
   },
+  FRENCH: {
+    facts: ['All 4 skills', 'Beginner to advanced'],
+    tile: 'bg-sky-600 text-white',
+    soft: 'bg-sky-50 text-sky-700',
+    wash: 'from-sky-50',
+    bar: 'bg-sky-600',
+  },
 };
 
 const REFERRAL_OPTIONS: { id: string; label: string; icon: LucideIcon; blurb: string }[] = [
@@ -207,6 +221,9 @@ export default function OnboardingFlow({
   // IMA, INA and AFA sit three CDS papers; OTA two. Changeable later on Home.
   const [cdsTrack, setCdsTrack] = useState<CdsTrack>('ima');
   const [nccWing, setNccWing] = useState<NccWing>('army');
+  // The French test and the learner's own level; both changeable later.
+  const [frenchTest, setFrenchTest] = useState<FrenchTest>('TCF_CANADA');
+  const [frenchLevel, setFrenchLevel] = useState<FrenchLevel>('beginner');
   const ieltsModule: IELTSModule = ieltsModuleOf(user);
   const [referralSource, setReferralSource] = useState<string | null>(null);
   const [planId, setPlanId] = useState<string | null>(currentPaidPlan ?? 'free');
@@ -231,6 +248,7 @@ export default function OnboardingFlow({
   // Plans logic
   const isCds = chosen === 'CDS';
   const isNcc = chosen === 'NCC';
+  const isFrench = chosen === 'FRENCH';
   const premiumId = premiumPlanIdFor(chosen, currentPaidPlan);
   const standardExamPlans = plans.filter(plan => plan.id === 'free' || plan.id === premiumId);
 
@@ -326,7 +344,8 @@ export default function OnboardingFlow({
     },
   ];
 
-  const displayPlans = isCds ? cdsPlans : isNcc ? nccPlans : standardExamPlans;
+  // French plans (USD) are paid by card through Paddle, not built yet: French starts on the free plan.
+  const displayPlans = isCds ? cdsPlans : isNcc ? nccPlans : isFrench ? plans.filter(plan => plan.id === 'free') : standardExamPlans;
   const selectedPlan = displayPlans.find(plan => plan.id === planId) ?? null;
   const needsPayment = selectedPlan !== null && selectedPlan.priceNPR > 0 && selectedPlan.id !== currentPaidPlan;
 
@@ -387,6 +406,8 @@ export default function OnboardingFlow({
       setPlanId('cds_monthly');
     } else if (next === 'NCC') {
       setPlanId('ncc_monthly');
+    } else if (next === 'FRENCH') {
+      setPlanId('free');
     } else {
       setPlanId(premiumPlanIdFor(next, currentPaidPlan));
     }
@@ -408,9 +429,10 @@ export default function OnboardingFlow({
       await completeOnboarding({
         targetExam: exam,
         ...(exam === 'IELTS' ? { targetModule: ieltsModule } : {}),
+        ...(exam === 'FRENCH' ? { frenchTest, frenchLevel } : {}),
         targetScore: SCORE_SCALE[exam]?.fallback ?? 65,
         studyGoal: exam === 'CDS' || exam === 'NCC' ? 'work' : 'other',
-        destination: exam === 'EPS_TOPIK' ? 'south-korea' : exam === 'JLPT' ? 'japan' : 'other',
+        destination: exam === 'EPS_TOPIK' ? 'south-korea' : exam === 'JLPT' ? 'japan' : exam === 'FRENCH' ? 'canada' : 'other',
         priorAttempt: 'first',
         focusSkill: skillsFor(exam)[0] ?? 'reading',
         dailyMinutes: 30,
@@ -647,6 +669,27 @@ export default function OnboardingFlow({
                     </div>
                   )}
 
+                  {exam === 'FRENCH' && (
+                    <div className="space-y-4 rounded-2xl border border-sky-200 bg-sky-50/60 p-3 sm:p-4">
+                      <ChoiceRow
+                        label="Test"
+                        hint="Both are accepted for Canadian immigration."
+                        tone="sky"
+                        value={frenchTest}
+                        onChange={setFrenchTest}
+                        options={FRENCH_TESTS.map(test => ({ id: test.id, label: test.label, note: test.body }))}
+                      />
+                      <ChoiceRow
+                        label="Your level"
+                        hint="Where you start. You can change it later."
+                        tone="sky"
+                        value={frenchLevel}
+                        onChange={setFrenchLevel}
+                        options={FRENCH_LEVELS.map(level => ({ id: level.id, label: level.label, note: `${level.cefr} · aim ${level.goal}` }))}
+                      />
+                    </div>
+                  )}
+
                   {exam === 'IELTS' && (
                     <p className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
                       <span className="font-bold text-slate-900">IELTS Academic</span>: the test universities and student visas ask for.
@@ -726,7 +769,9 @@ export default function OnboardingFlow({
                     subtitle={
                       isCds || isNcc
                         ? 'Affordable passes for defence aspirants and cadets. Start free anytime.'
-                        : 'Start free, or unlock unlimited practice and full mock tests. Upgrade anytime.'
+                        : isFrench
+                          ? 'Start free. French Monthly (USD 18) and the 1-Year Pass (USD 100) open soon, paid by card.'
+                          : 'Start free, or unlock unlimited practice and full mock tests. Upgrade anytime.'
                     }
                   />
 
@@ -902,6 +947,7 @@ export default function OnboardingFlow({
 const ROW_TONE = {
   emerald: { on: 'border-emerald-600 ring-2 ring-emerald-600/15', dot: 'border-transparent bg-emerald-600 text-white', hover: 'hover:border-emerald-300' },
   indigo: { on: 'border-indigo-600 ring-2 ring-indigo-600/15', dot: 'border-transparent bg-indigo-600 text-white', hover: 'hover:border-indigo-300' },
+  sky: { on: 'border-sky-600 ring-2 ring-sky-600/15', dot: 'border-transparent bg-sky-600 text-white', hover: 'hover:border-sky-300' },
 };
 
 /** A small set of option cards (name, note, check), two or three across. */

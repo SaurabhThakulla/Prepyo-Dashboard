@@ -19,12 +19,14 @@ import { useCdsMocks } from '@/cds/cdsShared';
 
 const MockExamRunner = lazy(() => import('@/components/mocks/MockExamRunner'));
 const ScoreReport = lazy(() => import('@/components/mocks/ScoreReport'));
+const FrenchLevelReport = lazy(() => import('@/components/mocks/FrenchLevelReport'));
 const FullMockPanel = lazy(() => import('@/components/mocks/FullMockPanel'));
 const IeltsMockCenter = lazy(() => import('@/components/mocks/IeltsMockCenter'));
 const PteMockCenter = lazy(() => import('@/components/pteMock/PteMockCenter'));
 const PteMockHistory = lazy(() => import('@/components/pteMock/PteMockHistory'));
 const CdsPaperCatalog = lazy(() => import('@/cds/CdsPaperCatalog'));
 const JlptMockCatalog = lazy(() => import('@/components/mocks/JlptMockCatalog'));
+const FrenchMockCatalog = lazy(() => import('@/components/mocks/FrenchMockCatalog'));
 
 export default function MocksPage() {
   const navigate = useNavigate();
@@ -126,6 +128,15 @@ export default function MocksPage() {
     if (reviewParam) navigate('/mocks', { replace: true });
   };
 
+  const report = exam.outcome?.attempt ?? reviewAttempt;
+  // The level check and the TCF / TEF mocks report a CEFR level a skill.
+  if (report?.exam === 'FRENCH') {
+    return (
+      <Suspense fallback={<AppPageSkeleton />}>
+        <FrenchLevelReport attempt={report} mock={mocks.find(m => m.id === report.mockId)} outcome={exam.outcome ?? undefined} onBack={leaveReport} />
+      </Suspense>
+    );
+  }
   if (exam.outcome) {
     return (
       <Suspense fallback={<AppPageSkeleton />}>
@@ -243,6 +254,22 @@ export default function MocksPage() {
             if (mock) void startMock(mock);
           }}
           onReview={id => navigate(`/mocks?review=${id}`)}
+        />
+      </Suspense>
+    );
+  }
+
+  if (activeExam === 'FRENCH' && activeTab === 'catalog') {
+    return (
+      <Suspense fallback={<AppPageSkeleton />}>
+        <FrenchMockCatalog
+          tabs={tabs}
+          mocks={mocks}
+          attempts={otherAttempts}
+          isLoading={loading}
+          startingMockId={exam.startingMockId}
+          onStart={startMock}
+          onReview={setReviewAttempt}
         />
       </Suspense>
     );

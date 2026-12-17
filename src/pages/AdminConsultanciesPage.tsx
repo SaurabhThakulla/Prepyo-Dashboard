@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { BookOpen, Building2, CalendarDays, Check, Cpu, Loader2, Mail, Phone, Plus, Sparkles, UserRound, Users, Wallet } from 'lucide-react';
+import { BookOpen, Building2, CalendarDays, Check, Cpu, Loader2, Mail, MapPin, Pencil, Phone, Plus, Sparkles, Trash2, UserRound, Users, Wallet } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle, CardDescription } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/toast';
-import { api, errorMessage } from '@/lib/api';
+import { api, ApiError, errorMessage } from '@/lib/api';
 import {
   CREDIT_GROUPS,
   creditSummary,
@@ -260,7 +260,17 @@ export default function AdminConsultanciesPage() {
         </div>
       )}
 
-      <ConsultancyDialog consultancy={open} days={days} period={period} onClose={() => setOpenId(null)} onSaved={load} />
+      <ConsultancyDialog
+        consultancy={open}
+        days={days}
+        period={period}
+        onClose={() => setOpenId(null)}
+        onSaved={load}
+        onDeleted={() => {
+          setOpenId(null);
+          load();
+        }}
+      />
     </div>
   );
 }
@@ -453,13 +463,23 @@ function ConsultancyDialog({
   period,
   onClose,
   onSaved,
+  onDeleted,
 }: {
   consultancy: Consultancy | null;
   days: number;
   period: string;
   onClose: () => void;
   onSaved: () => void;
+  onDeleted: () => void;
 }) {
+  const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  // A different consultancy opens out of edit mode.
+  useEffect(() => {
+    setEditing(false);
+    setDeleting(false);
+  }, [c?.id]);
+
   return (
     <Dialog open={c !== null} onOpenChange={open => !open && onClose()}>
       <DialogContent className="max-w-5xl gap-0 bg-slate-50 p-0 sm:p-0 dark:bg-background">
@@ -483,8 +503,23 @@ function ConsultancyDialog({
                     <span className="font-mono text-xs">/{c.code}</span> · {profileLine(c)}
                   </DialogDescription>
                 </div>
+                <div className="flex items-center gap-2">
+                  <Button type="button" variant="outline" size="sm" className="gap-1.5 font-bold text-xs" onClick={() => setEditing(true)}>
+                    <Pencil className="h-3.5 w-3.5" /> Edit
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5 font-bold text-xs border-rose-500/40 text-rose-600 hover:bg-rose-500/10 hover:text-rose-700 dark:text-rose-400"
+                    onClick={() => setDeleting(true)}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> Delete
+                  </Button>
+                </div>
               </div>
             </DialogHeader>
+            <DeleteConsultancyDialog consultancy={c} open={deleting} onOpenChange={setDeleting} onDeleted={onDeleted} />
 
             <div className="space-y-5 px-5 py-5 sm:px-7 sm:py-6">
               <div className="grid gap-3 grid-cols-2 lg:grid-cols-5">
@@ -518,13 +553,34 @@ function ConsultancyDialog({
               </div>
 
               <div className="grid gap-5 lg:grid-cols-2">
-                <Section icon={UserRound} title="Admin login" hint="Who signs in for the consultancy">
-                  <div className="grid gap-2">
-                    <Detail icon={UserRound} label="Name" value={c.adminName || '—'} />
-                    <Detail icon={Mail} label="Email" value={c.adminEmail || '—'} />
-                    <Detail icon={Phone} label="Phone" value={c.phone} />
-                    <Detail icon={CalendarDays} label="Created" value={date(c.createdAt)} />
-                  </div>
+                <Section
+                  icon={UserRound}
+                  title={editing ? 'Edit details' : 'Details'}
+                  hint={editing ? 'The sign-in link stays the same' : 'The consultancy and who signs in for it'}
+                  action={!editing && (
+                    <Button type="button" variant="ghost" size="sm" className="gap-1.5 text-xs font-bold" onClick={() => setEditing(true)}>
+                      <Pencil className="h-3.5 w-3.5" /> Edit
+                    </Button>
+                  )}
+                >
+                  {editing ? (
+                    <EditDetailsForm
+                      consultancy={c}
+                      onDone={saved => {
+                        setEditing(false);
+                        if (saved) onSaved();
+                      }}
+                    />
+                  ) : (
+                    <div className="grid gap-2">
+                      <Detail icon={Building2} label="Consultancy" value={c.name} />
+                      <Detail icon={MapPin} label="City" value={c.profile.city || '—'} />
+                      <Detail icon={Phone} label="Phone" value={c.phone} />
+                      <Detail icon={UserRound} label="Admin" value={c.adminName || '—'} />
+                      <Detail icon={Mail} label="Admin email" value={c.adminEmail || '—'} />
+                      <Detail icon={CalendarDays} label="Created" value={date(c.createdAt)} />
+                    </div>
+                  )}
                 </Section>
                 <Section icon={BookOpen} title="Exams" hint="Students can be given only these exams">
                   <PlanForm consultancy={c} onSaved={onSaved} />
@@ -553,6 +609,150 @@ function ConsultancyDialog({
             </div>
           </>
         )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+const EDIT_FIELDS = [
+  ['institutionName', 'Consultancy name', 'text'],
+  ['city', 'City', 'text'],
+  ['phone', 'Phone', 'tel'],
+  ['adminName', 'Admin name', 'text'],
+  ['adminEmail', 'Admin email (their sign-in)', 'email'],
+] as const;
+type EditForm = Record<(typeof EDIT_FIELDS)[number][0], string>;
+
+/** Corrects a consultancy's name, city and phone, and its admin's name and sign-in email. */
+function EditDetailsForm({ consultancy: c, onDone }: { consultancy: Consultancy; onDone: (saved: boolean) => void }) {
+  const [form, setForm] = useState<EditForm>({
+    institutionName: c.name,
+    city: c.profile.city ?? '',
+    phone: c.phone,
+    adminName: c.adminName,
+    adminEmail: c.adminEmail,
+  });
+  const [problems, setProblems] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const toast = useToast();
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await api.patch(`/admin/consultancies/${c.id}`, form);
+      toast.success('Details saved', `${form.institutionName.trim()} has been updated.`);
+      onDone(true);
+    } catch (err) {
+      const fields = err instanceof ApiError ? err.fields : undefined;
+      setProblems(fields ?? {});
+      toast.error('Details not saved', fields ? 'Check the highlighted fields.' : errorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={save} className="space-y-3">
+      <div className="grid gap-3 sm:grid-cols-2">
+        {EDIT_FIELDS.map(([key, label, type]) => (
+          <label key={key} className={`space-y-1 ${key === 'institutionName' || key === 'adminEmail' ? 'sm:col-span-2' : ''}`}>
+            <span className="text-[11px] font-bold text-muted-foreground">{label}</span>
+            <Input
+              type={type}
+              value={form[key]}
+              onChange={e => setForm(current => ({ ...current, [key]: e.target.value }))}
+              aria-invalid={Boolean(problems[key])}
+              className={problems[key] ? 'border-rose-500' : undefined}
+            />
+            {problems[key] && <span className="block text-[11px] font-medium text-rose-600 dark:text-rose-400">{problems[key]}</span>}
+          </label>
+        ))}
+      </div>
+      {form.adminEmail.trim().toLowerCase() !== c.adminEmail.toLowerCase() && (
+        <p className="text-[11px] text-amber-700 dark:text-amber-400">The admin will sign in with the new email from now on.</p>
+      )}
+      <div className="flex items-center gap-2">
+        <SaveRow saving={saving} label="Save details" />
+        <Button type="button" variant="ghost" size="sm" className="text-xs font-bold" disabled={saving} onClick={() => onDone(false)}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** Deletes a consultancy once its name is typed; its students keep their own accounts. */
+function DeleteConsultancyDialog({
+  consultancy: c,
+  open,
+  onOpenChange,
+  onDeleted,
+}: {
+  consultancy: Consultancy;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onDeleted: () => void;
+}) {
+  const [typed, setTyped] = useState('');
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const matches = typed.trim().replace(/\s+/g, ' ').toLowerCase() === c.name.toLowerCase();
+
+  useEffect(() => {
+    if (!open) setTyped('');
+  }, [open]);
+
+  const remove = async () => {
+    setBusy(true);
+    try {
+      await api.delete(`/admin/consultancies/${c.id}`, { confirmName: typed });
+      toast.success('Consultancy deleted', `${c.name} has been removed.`);
+      onOpenChange(false);
+      onDeleted();
+    } catch (err) {
+      toast.error('Not deleted', errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md gap-4">
+        <DialogHeader className="text-left">
+          <DialogTitle>Delete {c.name}?</DialogTitle>
+          <DialogDescription>This cannot be undone.</DialogDescription>
+        </DialogHeader>
+        <ul className="list-disc space-y-1 pl-5 text-sm text-foreground/80">
+          <li>Its admin can no longer sign in.</li>
+          <li>Its batches, mocks, credits and payment records are deleted.</li>
+          <li>
+            Its {c.students} {c.students === 1 ? 'student keeps' : 'students keep'} their accounts and progress, but lose the
+            consultancy's access.
+          </li>
+        </ul>
+        <label className="space-y-1">
+          <span className="text-xs font-semibold text-muted-foreground">
+            Type <b className="text-foreground">{c.name}</b> to confirm
+          </span>
+          <Input value={typed} onChange={e => setTyped(e.target.value)} autoComplete="off" />
+        </label>
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="outline" size="sm" className="text-xs font-bold" disabled={busy} onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            disabled={!matches || busy}
+            onClick={remove}
+            className="gap-1.5 bg-rose-600 text-xs font-bold text-white hover:bg-rose-700"
+          >
+            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+            Delete consultancy
+          </Button>
+        </div>
       </DialogContent>
     </Dialog>
   );

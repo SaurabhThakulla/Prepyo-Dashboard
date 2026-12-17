@@ -24,6 +24,8 @@ export type OnboardingAnswers = Partial<
     UserProfile,
     | 'targetExam'
     | 'targetModule'
+    | 'frenchTest'
+    | 'frenchLevel'
     | 'targetScore'
     | 'examDate'
     | 'nepalRegion'
@@ -67,7 +69,7 @@ interface AppContextType {
   setActiveExam: (exam: ExamType) => Promise<void>;
   pteVariant: PteExamVariant;
   setPteVariant: (variant: PteExamVariant) => void;
-  updateProfile: (updates: Partial<Pick<UserProfile, 'name' | 'targetExam' | 'targetModule' | 'jlptLevel' | 'epsField' | 'sswField' | 'natTest' | 'targetScore' | 'examDate' | 'nepalRegion'>>) => Promise<void>;
+  updateProfile: (updates: Partial<Pick<UserProfile, 'name' | 'targetExam' | 'targetModule' | 'jlptLevel' | 'epsField' | 'sswField' | 'natTest' | 'frenchTest' | 'frenchLevel' | 'targetScore' | 'examDate' | 'nepalRegion'>>) => Promise<void>;
   completeOnboarding: (answers?: OnboardingAnswers) => Promise<void>;
 
   isTutorOpen: boolean;
@@ -343,7 +345,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [queryClient]);
 
   const updateProfile = useCallback(
-    async (updates: Partial<Pick<UserProfile, 'name' | 'targetExam' | 'targetModule' | 'jlptLevel' | 'epsField' | 'sswField' | 'natTest' | 'targetScore' | 'examDate' | 'nepalRegion'>>) => {
+    async (updates: Partial<Pick<UserProfile, 'name' | 'targetExam' | 'targetModule' | 'jlptLevel' | 'epsField' | 'sswField' | 'natTest' | 'frenchTest' | 'frenchLevel' | 'targetScore' | 'examDate' | 'nepalRegion'>>) => {
       const data = await api.patch<{ user: UserProfile }>('/profile', updates);
       applyUser(data.user);
     },
