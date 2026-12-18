@@ -50,9 +50,17 @@ export function formatPlanPrice(plan: Pick<SubscriptionPlan, 'id' | 'priceNPR'>,
 export function upgradeSummaryFor(exam: ExamType): string {
   if (exam === 'CDS') return 'Unlimited CDS mock tests, full papers & analytics';
   if (exam === 'NCC') return "Unlimited NCC 'B' and 'C' mock tests";
-  if (exam === 'FRENCH') return 'Every level, full TCF and TEF mocks, writing and speaking marked by AI';
-  if (exam === 'EPS_TOPIK' || exam === 'JLPT') return 'Unlimited practice, full mocks and Help in English';
-  return 'More AI gradings, full mocks and Help in English';
+  if (exam === 'FRENCH') return 'Unlimited practice at every level, full TCF and TEF mocks, writing and speaking marked by AI';
+  if (exam === 'EPS_TOPIK' || exam === 'JLPT') return 'Unlimited practice, unlimited mock tests and Help in English';
+  return 'Unlimited practice and section mocks, full mocks every month and far more AI gradings';
+}
+
+/** The plans page headline: what paying unlocks. Full IELTS, PTE and French mocks are capped
+ * per month (plans.mock_tests_included), so only the others promise unlimited mocks. */
+export function upgradeHeadlineFor(exam: ExamType): string {
+  if (exam === 'IELTS' || exam === 'PTE') return 'Practise without limits';
+  if (exam === 'FRENCH') return 'Reach your NCLC target';
+  return 'Go unlimited';
 }
 
 export interface SubscriptionPlanCard {
@@ -258,6 +266,7 @@ export function buildSubscriptionCards(
         ? [
             'Everything in Basic',
             'Unlimited EPS-TOPIK and JLPT practice',
+            'Unlimited full mock tests',
             'Help in English on every item',
             'AI tutor',
             'IELTS and PTE need Premium (NPR 499)',
@@ -267,7 +276,7 @@ export function buildSubscriptionCards(
             'Unlimited practice sub-tests',
             gradings(premiumPlan),
             `${mocks(premiumPlan.mockTestsIncluded)} per month`,
-            'Section mock tests',
+            'Unlimited section mock tests',
             'Maximum AI tutor',
             'Sentence-level rewrites',
             'Full AI score breakdown',

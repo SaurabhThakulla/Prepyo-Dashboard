@@ -8,7 +8,7 @@ import { ExamType, isCdsSchemaExam, isInstitutionStudent, SubscriptionPlan } fro
 import { errorMessage } from '@/lib/api';
 import { useCheckoutOptions, useSubscriptionPlans } from '@/lib/hooks/useResources';
 import { paddlePriceFor } from '@/lib/paddle';
-import { buildSubscriptionCards, formatPlanName, formatPlanPrice } from '@/lib/subscriptions';
+import { buildSubscriptionCards, formatPlanName, formatPlanPrice, upgradeHeadlineFor, upgradeSummaryFor } from '@/lib/subscriptions';
 import QRPaymentCheckoutDialog from '@/components/subscription/QRPaymentCheckoutDialog';
 import QueuedPlansCard from '@/components/subscription/QueuedPlansCard';
 
@@ -94,6 +94,11 @@ function SubscriptionPlans() {
   return (
     <div className="w-full pt-5 sm:pt-8 pb-16 space-y-4 sm:space-y-6">
       <QueuedPlansCard />
+
+      <div className="px-4 sm:px-6 lg:px-8 text-center">
+        <h1 className="font-display text-2xl sm:text-3xl font-black text-foreground">{upgradeHeadlineFor(exam)}</h1>
+        <p className="mt-1.5 text-sm sm:text-base text-muted-foreground">{upgradeSummaryFor(exam)}</p>
+      </div>
 
       {/* Accepted payment methods / INR pricing note */}
       {paysByPaddle ? (
@@ -228,6 +233,13 @@ function SubscriptionPlans() {
           </div>
         </section>
       )}
+
+      <p className="px-4 text-center text-[11px] text-muted-foreground">
+        Payment method chosen by your country, from{' '}
+        <a href="https://db-ip.com" target="_blank" rel="noopener noreferrer" className="underline">
+          IP Geolocation by DB-IP
+        </a>
+      </p>
 
       {/* QR Payment Checkout */}
       <QRPaymentCheckoutDialog

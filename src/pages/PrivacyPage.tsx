@@ -214,11 +214,18 @@ export default function PrivacyPage() {
             Payment Records & Non-Refundable Transactions
           </h2>
           <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-            When you purchase subscription plans or mock exam packages via Fonepay, eSewa, Khalti, or manual bank QR, we record transaction reference IDs, date, plan type, and payment status for accounting and tax compliance. In accordance with our{' '}
+            When you purchase subscription plans or mock exam packages via Fonepay, eSewa, Khalti, UPI, manual bank QR, or by card through Paddle, we record transaction reference IDs, date, plan type, and payment status for accounting and tax compliance. Card payments are processed by Paddle.com, which handles your card details; we never see them. In accordance with our{' '}
             <Link to="/terms" className="text-primary font-semibold hover:underline">
               Terms & Conditions
             </Link>
             , all digital purchases are final and non-refundable. Billing records are preserved for audit purposes.
+          </p>
+          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+            To show the right payment method, the plans page looks up the country of your IP address. The country is not stored. The lookup uses{' '}
+            <a href="https://db-ip.com" target="_blank" rel="noopener noreferrer" className="text-primary font-semibold hover:underline">
+              IP Geolocation by DB-IP
+            </a>
+            .
           </p>
         </section>
 
