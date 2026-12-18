@@ -1,95 +1,81 @@
-# 🇳🇵 Prepyo Frontend (React + Vite)
+# Prepyo web app
 
-Prepyo is an AI-powered exam preparation platform for **PTE Academic** and **IELTS**, tailored for Nepali and global study-abroad candidates.
+Prepyo helps people get ready for the exams that stand between them and a
+place abroad: IELTS, PTE Academic, JLPT, EPS-TOPIK, TCF and TEF Canada, and a
+few more. It started with students in Nepal in mind and still does.
 
-This repository hosts the **React single-page application**. The Go API backend is maintained separately at [Prepyo-Backend](https://github.com/SaurabhThakulla/Prepyo-Backend).
+This repository is the web app, built with React and Vite. The API lives in
+its own repository,
+You will want both running to do anything useful.
 
----
+## How the pieces fit
 
-## 🏗️ Architecture
+The web app is just a static build. It has no database and no server of its
+own. Every request to `/api/v1/*` goes to the Go API, and the API is the only
+thing that marks an answer.
 
-The app (`src/`) is a static build. It holds no database and, since the move off Next.js, no server of its own — every `/api/v1/*` request goes to the Go API, which is also the only thing that grades an answer.
+The one rule worth knowing: the app and the API have to share an origin.
+Sign-in uses an `HttpOnly` session cookie, and the browser only sends it back
+when both live at the same address. That happens differently in each place:
 
-Keeping the app and the API on **one origin** is what makes the `HttpOnly`, `SameSite=Lax` session cookie work without CORS credentials. That happens two different ways:
+- **On your machine**, `npm run dev` serves the app on port 3000 and passes
+  `/api/v1/*` through to the API on port 8080 (see `vite.config.ts`).
+- **In production**, the Go server serves this build and the API together.
+  The root `Dockerfile` builds both into one image and points the backend at
+  the build with `WEB_DIST_DIR`. Nothing in between needs configuring.
 
-| | How one origin happens |
-|---|---|
-| **Development** | `vite dev` serves the app on `:3000` and proxies `/api/v1/*` to the backend (`vite.config.ts`). |
-| **Production** | The Go binary serves this build *and* the API. Set `WEB_DIST_DIR` on the backend to the `dist/` folder. Nothing proxies anything. |
+## Getting started
 
-- **Frontend Repository**: [Prepyo](https://github.com/SaurabhThakulla/prepyo)
-- **Backend Repository**: [Prepyo-Backend](https://github.com/SaurabhThakulla/Prepyo-Backend) (Deployable to **Railway / Render / Fly.io**)
-
----
-
-## 🚀 Quick Start
-
-### 1. Install dependencies
+You need Node 22 and the backend running on `http://localhost:8080`.
 
 ```bash
 npm install
-```
-
-### 2. Configure Environment
-
-Create `.env.local` based on `.env.example`:
-
-```env
-# Where the dev proxy sends /api/v1/* (defaults to http://localhost:8080)
-BACKEND_URL=http://localhost:8080
-```
-
-### 3. Start development server
-
-```bash
+cp .env.example .env.local
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Then open http://localhost:3000.
 
-> Note: Ensure your [Go API backend](https://github.com/SaurabhThakulla/Prepyo-Backend) is running on `http://localhost:8080` for login, evaluations, and practice questions.
->
-> To build UI without a backend or a login at all, set `VITE_USE_FIXTURES=true` and see `src/lib/fixtures.ts`.
+Two settings in `.env.local` matter:
 
----
+- `BACKEND_URL` tells the dev server where the API is. It defaults to
+  `http://localhost:8080`, so you can usually leave it alone.
+- `VITE_GOOGLE_CLIENT_ID` turns on Google sign-in. Use the same client ID the
+  backend has as `GOOGLE_CLIENT_ID`, and make sure `http://localhost:3000` is
+  listed as an allowed origin for it in Google Cloud Console.
 
-## ☁️ Deployment
-
-The app and the API deploy together as one service on Railway:
-
-1. Build the frontend: `npm run build` → `dist/`.
-2. Point the backend at it with `WEB_DIST_DIR=/path/to/dist`.
-3. The Go binary serves the pages and `/api/v1` from the same origin.
-
-Because it is one origin, there is no `BACKEND_URL` to set in production and no CORS to configure — that variable only steers the dev proxy.
-
----
-
-## 🧪 Verification
+## Checking your work
 
 ```bash
-npm run typecheck    # TypeScript verification
-npm run build        # Type-checks, then produces dist/
-npm run preview      # Serve the production build locally
+npm run typecheck   # TypeScript, no output files
+npm test            # the Vitest suite
+npm run build       # type-checks, then writes dist/
+npm run preview     # serves dist/ so you can try the real build
 ```
 
----
+Please run the first two before you open a pull request.
 
-## 📦 Project Layout
+## Where things are
 
 ```text
 prepyo/
-├── index.html               # The shell: title, fonts, #root
-├── src/
-│   ├── main.tsx             # Entry point: router + providers
-│   ├── App.tsx              # Every URL the app answers to
-│   ├── pages/               # One component per route
-│   ├── components/          # UI components & design system
-│   ├── context/             # AppContext: session, notifications, theme
-│   ├── lib/
-│   │   ├── api.ts           # The only place that talks to the backend
-│   │   └── types/           # Data models & TypeScript interfaces
-│   └── globals.css          # Tailwind layers + design tokens
-├── public/                  # Static assets
-└── vite.config.ts           # Dev proxy: /api/v1/* → Go API
+├── index.html          the page shell: title, fonts, #root
+├── vite.config.ts      dev server and the /api/v1 proxy
+├── public/             files served as they are
+└── src/
+    ├── main.tsx        starts the app: router and providers
+    ├── App.tsx         every route the app knows about
+    ├── pages/          one component per route
+    ├── components/     shared UI and the design system
+    ├── institution/    screens for consultancies and their students
+    ├── cds/            CDS and NCC exam prep
+    ├── context/        session, notifications and theme
+    ├── data/           syllabus topics and learning content
+    ├── lib/api.ts      the only file that talks to the backend
+    └── globals.css     Tailwind layers and design tokens
 ```
+
+If you are looking for how something works, `src/App.tsx` is a good place to
+start: find the route, then follow it into `pages/`.
+
+For the longer story of how the app is put together, see `ARCHITECTURE.md`.
