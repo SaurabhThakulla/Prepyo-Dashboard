@@ -48,6 +48,8 @@ interface AudioRecorderProps {
    * anything or after they stop, as PTE's microphone does.
    */
   stopAfterSilence?: boolean;
+  /** Count that silence only once the learner has spoken, so a short answer gets its thinking time. */
+  waitForVoice?: boolean;
   /**
    * The question's audio is still playing (or has not been played). A click
    * then answers at once: the audio stops and recording starts, with no
@@ -65,6 +67,7 @@ export default function AudioRecorder({
   controlRef,
   onStatus,
   stopAfterSilence = false,
+  waitForVoice = false,
   answerNow = false,
 }: AudioRecorderProps) {
   const [phase, setPhase] = useState<Phase>('idle');
@@ -271,11 +274,15 @@ export default function AudioRecorder({
       return;
     }
 
-    // Play tone when the actual recording/answering starts (not during preparation)
-    try {
-      await beep();
-    } catch {
-      // non-fatal
+    // Play tone when the actual recording/answering starts (not during preparation).
+    // Repeat Sentence and Answer Short Question have no preparation and no tone in PTE: the
+    // microphone opens at once, so a quick answer is not lost under it.
+    if (prepSeconds > 0) {
+      try {
+        await beep();
+      } catch {
+        // non-fatal
+      }
     }
 
     if (!mountedRef.current) {
@@ -321,7 +328,7 @@ export default function AudioRecorder({
     // than when the microphone opened.
     deliveryRef.current = createDeliveryMeter();
     lastSoundRef.current = Date.now();
-    lastVoiceRef.current = Date.now();
+    lastVoiceRef.current = waitForVoice ? Infinity : Date.now();
     setQuiet(false);
     setSilenceStopped(false);
     setPhase('recording');
@@ -330,7 +337,7 @@ export default function AudioRecorder({
     runCountdown(maxSeconds, () => {
       if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
     });
-  }, [clearTimer, maxSeconds, onRecorded, releaseMic, runCountdown]);
+  }, [clearTimer, maxSeconds, onRecorded, prepSeconds, releaseMic, runCountdown, waitForVoice]);
 
   const startPrep = useCallback(() => {
     setPhase('prep');
@@ -446,7 +453,8 @@ export default function AudioRecorder({
     );
   }
 
-  const silent = phase === 'recording' && quiet;
+  // While a short answer is being thought of, silence is expected.
+  const silent = phase === 'recording' && quiet && !waitForVoice;
 
   const status =
     phase === 'idle'
@@ -460,9 +468,11 @@ export default function AudioRecorder({
         : phase === 'recording'
           ? silent
             ? 'No sound is reaching your microphone yet.'
-            : stopAfterSilence
-              ? 'Speaking. Stops on its own when the timer ends or after 3 seconds of silence, as in the test.'
-              : 'Speaking. Stops on its own when the timer ends, or click anywhere here to stop now.'
+            : waitForVoice
+              ? 'Say your answer: one or a few words. It stops by itself when you finish.'
+              : stopAfterSilence
+                ? 'Speaking. Stops on its own when the timer ends or after 3 seconds of silence, as in the test.'
+                : 'Speaking. Stops on its own when the timer ends, or click anywhere here to stop now.'
           : silenceStopped
             ? 'The microphone closed after 3 seconds of silence, as it does in the test.'
             : '';

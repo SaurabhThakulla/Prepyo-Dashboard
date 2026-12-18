@@ -572,6 +572,293 @@
           ]
         }
       }
+    },
+    "FRENCH": {
+      "name": "TCF Canada and TEF Canada",
+      "scoringScale": "CEFR A1 to C2, NCLC 1 to 12",
+      "skills": {
+        "reading": {
+          "title": "Reading",
+          "description": "Grammar and vocabulary practice from Practice Makes Perfect: Complete French All-in-One (McGraw-Hill)",
+          "topics": [
+            {
+              "name": "Articles and Spelling",
+              "simpleDescription": "Fill in du, de la, des or de l’, and pick the right spelling"
+            },
+            {
+              "name": "Gender of Nouns",
+              "simpleDescription": "Give each noun its article to show if it is masculine or feminine"
+            },
+            {
+              "name": "More Nouns and Gender",
+              "simpleDescription": "Choose un or une, le or la for people, places and things"
+            },
+            {
+              "name": "Numbers",
+              "simpleDescription": "Write numbers in French words, and French numbers in figures"
+            },
+            {
+              "name": "Everyday Vocabulary",
+              "simpleDescription": "Complete each sentence with the right everyday word"
+            },
+            {
+              "name": "Building Sentences",
+              "simpleDescription": "Complete sentences with the right object or negative word"
+            },
+            {
+              "name": "Asking Questions",
+              "simpleDescription": "Complete questions with the right question word"
+            },
+            {
+              "name": "Exclamations and Commands",
+              "simpleDescription": "Complete exclamations with quel or comme, and give commands"
+            },
+            {
+              "name": "Linking Clauses",
+              "simpleDescription": "Join two parts of a sentence with the right linking word"
+            },
+            {
+              "name": "Present Tense: -er Verbs",
+              "simpleDescription": "Put -er verbs in the present tense"
+            },
+            {
+              "name": "Present Tense: -ir and -re Verbs",
+              "simpleDescription": "Put -ir and -re verbs in the present tense"
+            },
+            {
+              "name": "To Be, To Have and Irregular Verbs",
+              "simpleDescription": "Use être, avoir, aller, faire and other irregular verbs in the present"
+            },
+            {
+              "name": "Near Future and Near Past",
+              "simpleDescription": "Use aller, venir de and faire with an infinitive"
+            },
+            {
+              "name": "Pronominal Verbs",
+              "simpleDescription": "Put reflexive verbs like se lever in the present tense"
+            },
+            {
+              "name": "The Past Tense",
+              "simpleDescription": "Put verbs in the passé composé with avoir or être"
+            },
+            {
+              "name": "Notices and Signs",
+              "simpleDescription": "Read a short notice or sign and answer a question about it"
+            },
+            {
+              "name": "Messages and Emails",
+              "simpleDescription": "Read a short message, note or email and pick what it means"
+            },
+            {
+              "name": "Imperfect and Pluperfect",
+              "frenchLevel": "intermediate",
+              "simpleDescription": "Put verbs in the imparfait or the plus-que-parfait"
+            },
+            {
+              "name": "Future and Future Perfect",
+              "frenchLevel": "intermediate",
+              "simpleDescription": "Put verbs in the futur simple or the futur antérieur"
+            },
+            {
+              "name": "The Conditional",
+              "frenchLevel": "intermediate",
+              "simpleDescription": "Use the conditional for wishes, advice and if-clauses"
+            },
+            {
+              "name": "Could, Should, Would",
+              "frenchLevel": "intermediate",
+              "simpleDescription": "Use pouvoir, devoir and vouloir in the conditional"
+            },
+            {
+              "name": "The Subjunctive",
+              "frenchLevel": "intermediate",
+              "simpleDescription": "Choose the subjunctive after il faut que, vouloir que and more"
+            },
+            {
+              "name": "Prepositions",
+              "frenchLevel": "intermediate",
+              "simpleDescription": "Choose à, de, en, dans and other prepositions"
+            },
+            {
+              "name": "The Infinitive",
+              "frenchLevel": "intermediate",
+              "simpleDescription": "Complete sentences with an infinitive and the right preposition"
+            },
+            {
+              "name": "The Imperative",
+              "frenchLevel": "intermediate",
+              "simpleDescription": "Give orders and advice, with pronouns too"
+            },
+            {
+              "name": "Present Participle and Gerund",
+              "frenchLevel": "intermediate",
+              "simpleDescription": "Use -ant forms and en + -ant"
+            },
+            {
+              "name": "Pronouns",
+              "frenchLevel": "intermediate",
+              "simpleDescription": "Choose object pronouns, y, en and stressed pronouns"
+            },
+            {
+              "name": "Relative Pronouns",
+              "frenchLevel": "intermediate",
+              "simpleDescription": "Join sentences with qui, que, dont, où and lequel"
+            },
+            {
+              "name": "Adjectives",
+              "frenchLevel": "intermediate",
+              "simpleDescription": "Make adjectives agree and compare them"
+            },
+            {
+              "name": "Adverbs",
+              "frenchLevel": "intermediate",
+              "simpleDescription": "Form adverbs and put them in the right place"
+            },
+            {
+              "name": "Simple Past, Passive and Reported Speech",
+              "frenchLevel": "advanced",
+              "simpleDescription": "Use the passé simple, the passive and indirect speech"
+            },
+            {
+              "name": "Transitions and Letters",
+              "frenchLevel": "advanced",
+              "simpleDescription": "Link ideas and use the formulas of a formal letter"
+            },
+            {
+              "name": "Confusing Verbs",
+              "frenchLevel": "advanced",
+              "simpleDescription": "Choose between savoir and connaître, partir and quitter, and more"
+            },
+            {
+              "name": "French Oddities and Prepositions",
+              "frenchLevel": "advanced",
+              "simpleDescription": "Use depuis, pendant, il y a and other tricky expressions"
+            },
+            {
+              "name": "Articles and Reports",
+              "frenchLevel": "intermediate",
+              "simpleDescription": "Read a news article or report and answer a question about it"
+            },
+            {
+              "name": "Letters and Opinions",
+              "frenchLevel": "intermediate",
+              "simpleDescription": "Read a letter or an opinion piece and pick what the writer means"
+            },
+            {
+              "name": "Essays and Analysis",
+              "frenchLevel": "advanced",
+              "simpleDescription": "Read an essay or analysis and follow its argument"
+            },
+            {
+              "name": "Literary and Specialist Texts",
+              "frenchLevel": "advanced",
+              "simpleDescription": "Read a literary or specialist text and answer a question about it"
+            }
+          ]
+        },
+        "listening": {
+          "title": "Listening",
+          "description": "Short recordings: everyday questions, announcements and conversations",
+          "topics": [
+            {
+              "name": "Choose the Reply",
+              "simpleDescription": "Hear a question and pick the reply that fits"
+            },
+            {
+              "name": "Announcements and Conversations",
+              "simpleDescription": "Hear an announcement, a phone message or a short dialogue and answer a question"
+            },
+            {
+              "name": "News and Reports",
+              "frenchLevel": "intermediate",
+              "simpleDescription": "Hear a news report and answer a question about it"
+            },
+            {
+              "name": "Talks and Messages",
+              "frenchLevel": "intermediate",
+              "simpleDescription": "Hear a talk or a longer message and answer a question"
+            },
+            {
+              "name": "Lectures and Talks",
+              "frenchLevel": "advanced",
+              "simpleDescription": "Hear part of a lecture and follow its argument"
+            },
+            {
+              "name": "Radio Commentary",
+              "frenchLevel": "advanced",
+              "simpleDescription": "Hear a radio commentary and pick what the speaker thinks"
+            }
+          ]
+        },
+        "writing": {
+          "title": "Writing",
+          "description": "Write the test's tasks and get AI feedback as an NCLC level",
+          "topics": [
+            {
+              "name": "Task 1 · Short Message",
+              "test": "TCF_CANADA",
+              "simpleDescription": "Write a 60-120 word message to describe, tell or explain"
+            },
+            {
+              "name": "Task 2 · Article or Letter",
+              "frenchLevel": "intermediate",
+              "test": "TCF_CANADA",
+              "simpleDescription": "Tell an experience and give your opinion in 120-150 words"
+            },
+            {
+              "name": "Task 3 · Compare Two Views",
+              "frenchLevel": "intermediate",
+              "test": "TCF_CANADA",
+              "simpleDescription": "Sum up two opposite opinions, then give your own, in 120-180 words"
+            },
+            {
+              "name": "Section A · Continue the Story",
+              "test": "TEF_CANADA",
+              "simpleDescription": "Read the start of a news story and write what happens next, 80+ words"
+            },
+            {
+              "name": "Section B · Argue Your View",
+              "frenchLevel": "intermediate",
+              "test": "TEF_CANADA",
+              "simpleDescription": "Write a letter to a newspaper defending your view, 200+ words"
+            }
+          ]
+        },
+        "speaking": {
+          "title": "Speaking",
+          "description": "Record the test's tasks and get AI feedback as an NCLC level",
+          "topics": [
+            {
+              "name": "Task 1 · Guided Interview",
+              "test": "TCF_CANADA",
+              "simpleDescription": "Answer questions about yourself for 2 minutes"
+            },
+            {
+              "name": "Task 2 · Role-play",
+              "frenchLevel": "intermediate",
+              "test": "TCF_CANADA",
+              "simpleDescription": "Prepare for 2 minutes, then ask questions to get information"
+            },
+            {
+              "name": "Task 3 · Give Your Opinion",
+              "frenchLevel": "intermediate",
+              "test": "TCF_CANADA",
+              "simpleDescription": "Give and defend your view on a question for 4½ minutes"
+            },
+            {
+              "name": "Section A · Ask for Information",
+              "test": "TEF_CANADA",
+              "simpleDescription": "Read an advert and ask about ten questions to find out more"
+            },
+            {
+              "name": "Section B · Convince a Friend",
+              "frenchLevel": "intermediate",
+              "test": "TEF_CANADA",
+              "simpleDescription": "Present an advert and answer your friend's objections"
+            }
+          ]
+        }
+      }
     }
   }
 }

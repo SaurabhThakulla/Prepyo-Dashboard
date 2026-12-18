@@ -8,22 +8,28 @@ export const PAYMENT_QR_INCLUDE_AMOUNT = false;
 export interface PaymentMethod {
   id: string;
   label: string;
-  short: string;
   gateway: string;
-  accent: string;
-  hint: string;
-  buildQrPayload?: (amountNPR: number) => string;
+  buildQrPayload?: (amount: number) => string;
   qrImage?: string;
 }
+
+// UPI, for the INR plans (CDS and NCC). The QR carries the order's exact
+// amount: its paise tell the backend which learner paid (billing/upi.go).
+export const UPI_ID = '9373532312-2@axl';
+
+export const UPI_METHOD: PaymentMethod = {
+  id: 'upi',
+  label: 'UPI',
+  gateway: 'UPI',
+  // The @ stays unencoded: some UPI apps reject %40 in the payee address.
+  buildQrPayload: amount => `upi://pay?pa=${UPI_ID}&pn=Prepyo&am=${amount.toFixed(2)}&cu=INR&tn=Prepyo`,
+};
 
 export const PAYMENT_METHODS: PaymentMethod[] = [
   {
     id: 'esewa',
     label: 'eSewa',
-    short: 'eS',
     gateway: 'ESEWA',
-    accent: '#60BB46',
-    hint: 'Open eSewa → Scan QR → confirm the amount.',
     buildQrPayload: amountNPR =>
       JSON.stringify(
         PAYMENT_QR_INCLUDE_AMOUNT
@@ -35,10 +41,7 @@ export const PAYMENT_METHODS: PaymentMethod[] = [
   {
     id: 'khalti',
     label: 'Khalti',
-    short: 'Kh',
     gateway: 'KHALTI',
-    accent: '#E5233D',
-    hint: 'Open Khalti → Scan QR → confirm the amount.',
     qrImage: '/images/payment-qr-khalti.png',
   },
 ];

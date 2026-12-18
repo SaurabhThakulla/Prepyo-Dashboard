@@ -15,6 +15,9 @@ export function useTestLock(title: string, onLeave: () => void) {
   const leave = useRef(onLeave);
   leave.current = onLeave;
 
+  // A test opened from far down a list starts at its top.
+  useEffect(() => { window.scrollTo({ top: 0 }); }, []);
+
   useEffect(() => {
     const mine = { isActive: true, locked: true, title, onStop: () => leave.current() };
     setActiveTestSession?.(mine);

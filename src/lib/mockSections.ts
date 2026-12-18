@@ -7,9 +7,9 @@ export interface TimedSection extends MockSection {
   isLast: boolean;
 }
 
-/** The sections timed one by one, as JLPT, NAT-TEST and EPS-TOPIK do. Empty for a mock with one clock. */
+/** The sections timed one by one, as JLPT, NAT-TEST, EPS-TOPIK and TCF Canada do. Empty for a mock with one clock. */
 export function timedSections(mock: Mock): TimedSection[] {
-  if (mock.exam !== 'JLPT' && mock.exam !== 'EPS_TOPIK') return [];
+  if (mock.exam !== 'JLPT' && mock.exam !== 'EPS_TOPIK' && mock.exam !== 'FRENCH') return [];
   let start = 0;
   return mock.sections.map((section, i) => {
     const end = start + section.questionIds.length;

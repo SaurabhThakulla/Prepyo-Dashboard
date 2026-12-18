@@ -137,7 +137,9 @@ export default function PracticePage() {
       </React.Suspense>
     );
   }
-  if ((activeExam === 'JLPT' || activeExam === 'EPS_TOPIK') && !mistakeId && !isMockMode && !isAdmin(user)) {
+  // French writing and speaking are single AI-rated tasks, practised like IELTS and PTE's, not in sets.
+  const frenchTask = activeExam === 'FRENCH' && (params.get('skill') === 'writing' || params.get('skill') === 'speaking');
+  if ((activeExam === 'JLPT' || activeExam === 'EPS_TOPIK' || activeExam === 'FRENCH') && !frenchTask && !mistakeId && !isMockMode && !isAdmin(user)) {
     const skillParam = params.get('skill') as SkillType | null;
     const validSkills = Object.keys(SYLLABUS[activeExam]) as SkillType[];
     const selectedSkill: SkillType =
@@ -563,6 +565,7 @@ function PracticePageContent() {
   const listeningDrawer = listeningPart ? (
     <QuestionDrawer
       exam={activeExam}
+      frenchLevel={user?.frenchLevel}
       skill={selectedSkill}
       typeKey={typeParam}
       isMock={false}
@@ -685,6 +688,8 @@ function PracticePageContent() {
           format: encoded.format,
           durationSeconds: encoded.durationSeconds,
           delivery,
+          // One word is easily misheard, so the browser's own hearing of it counts too.
+          heard: currentQuestion.typeId?.includes('answer-short-question') ? spokenTranscript : undefined,
         });
         showEvaluation(data);
         const scoreVal = data.evaluation.estimatedScore ?? (data.evaluation as any)?.overallScore ?? (data.evaluation as any)?.score ?? (activeExam === 'PTE' ? 79 : 7);
@@ -888,7 +893,7 @@ function PracticePageContent() {
       className={`w-full ${isReading && !isAdminUser && !listPage && !searchParams.get('mock')
           ? 'min-h-[calc(100dvh-var(--app-header-h,4rem))] lg:h-[calc(100dvh-var(--app-header-h,4rem))] lg:max-h-[calc(100dvh-var(--app-header-h,4rem))] lg:overflow-hidden'
           : 'min-h-[calc(100vh-4rem)]'
-        } p-0 m-0 max-sm:pb-20 flex flex-col bg-card`}
+        } p-0 m-0 ${isMockMode ? '' : 'max-sm:pb-20'} flex flex-col bg-card`}
     >
       {/* An admin has no reason to sit the paper. They add questions/passages instead. */}
       {user?.subscription?.aiBlocked && (selectedSkill === 'speaking' || selectedSkill === 'writing') ? (
@@ -950,6 +955,7 @@ function PracticePageContent() {
           {listPage && (
             <QuestionDrawer
               exam={activeExam}
+              frenchLevel={user?.frenchLevel}
               skill={selectedSkill}
               typeKey={typeParam}
               isMock={false}
@@ -1008,6 +1014,7 @@ function PracticePageContent() {
       ) : listPage ? (
         <QuestionDrawer
           exam={activeExam}
+          frenchLevel={user?.frenchLevel}
           skill={selectedSkill}
           typeKey={typeParam}
           isMock={false}
@@ -1246,11 +1253,11 @@ function PracticePageContent() {
                   onFinished={() => setHeardPromptFor(currentQuestion.id)}
                 />}
 
-                {(currentQuestion.exam === 'EPS_TOPIK' || currentQuestion.exam === 'JLPT') && (currentQuestion.hasTranslation || result?.review?.audioTranslation) && (
+                {(currentQuestion.exam === 'EPS_TOPIK' || currentQuestion.exam === 'JLPT' || currentQuestion.exam === 'FRENCH') && (currentQuestion.hasTranslation || result?.review?.audioTranslation) && (
                   <KoreanHelp
                     key={`help-${currentQuestion.id}-${result?.review?.audioTranslation ? 'review' : 'question'}`}
                     questionId={currentQuestion.id}
-                    language={currentQuestion.exam === 'JLPT' ? 'Japanese' : 'Korean'}
+                    language={currentQuestion.exam === 'JLPT' ? 'Japanese' : currentQuestion.exam === 'FRENCH' ? 'French' : 'Korean'}
                     premium={isPremiumUser(user)}
                     institution={isInstitutionStudent(user)}
                     passage={passageText(currentQuestion)}
@@ -1333,6 +1340,7 @@ function PracticePageContent() {
                       maxSeconds={currentQuestion.timeLimitSeconds}
                       // PTE's microphone closes after 3 seconds of silence; an IELTS examiner waits.
                       stopAfterSilence={currentQuestion.exam === 'PTE'}
+                      waitForVoice={currentQuestion.typeId?.includes('answer-short-question')}
                       disabled={submitting || result !== null}
                       onRecorded={(blob, transcript, measured) => {
                         setRecording(blob);
@@ -1357,8 +1365,8 @@ function PracticePageContent() {
                       value={textAnswer}
                       onChange={e => setTextAnswer(e.target.value)}
                       placeholder="Write your response here…"
-                      // Beside the task it fills the screen's height, so a whole essay is in view.
-                      className={`rounded-xl border border-border bg-background px-4 py-3 text-[0.9375rem] leading-7 text-foreground shadow-inner placeholder:text-muted-foreground/70 focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/10 ${writingSideBySide ? 'lg:min-h-[calc(100dvh-20rem)] lg:resize-none' : ''}`}
+                      // Beside the task it fills the screen's height, leaving room for the Submit bar under it.
+                      className={`rounded-xl border border-border bg-background px-4 py-3 text-[0.9375rem] leading-7 text-foreground shadow-inner placeholder:text-muted-foreground/70 focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/10 ${writingSideBySide ? 'lg:min-h-[calc(100dvh-26rem)] lg:resize-none' : ''}`}
                     />
                     <p className="text-xs leading-relaxed text-muted-foreground">
                       {currentQuestion ? writingLengthNote(currentQuestion) : ''}

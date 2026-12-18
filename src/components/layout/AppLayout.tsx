@@ -239,12 +239,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </div>
 
       {showTabBar && <MobileTabBar />}
-      {showTabBar && <MobileCoachButton />}
+      {/* CDS and NCC are multiple choice with answer keys: no AI coach (the user's decision of 2026-12-08). */}
+      {showTabBar && !isCdsSchemaExam(activeExam) && <MobileCoachButton />}
 
       {/* No coach or dictionary in the exam room. */}
       {!locked && (
         <Suspense fallback={null}>
-          <AITutorDrawer />
+          {!isCdsSchemaExam(activeExam) && <AITutorDrawer />}
           <GlobalMiniPlayer />
         </Suspense>
       )}

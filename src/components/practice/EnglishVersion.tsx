@@ -16,6 +16,8 @@ interface EnglishVersionProps {
   passage?: string;
   /** Correct choice gloss after submission, to disambiguate the underlined word. */
   answer?: string;
+  /** Keep the text's line breaks (French tasks: an advert, two documents, a list of questions). */
+  keepLines?: boolean;
 }
 
 /**
@@ -54,7 +56,7 @@ function underlineForDisplay(turnText: string, fullText: string, passage?: strin
   return unique.length === 1 ? unique[0] : turnText;
 }
 
-export default function EnglishVersion({ text, audioUrl, passage, answer }: EnglishVersionProps) {
+export default function EnglishVersion({ text, audioUrl, passage, answer, keepLines = false }: EnglishVersionProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const speech = useRef<Playback | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -168,7 +170,7 @@ export default function EnglishVersion({ text, audioUrl, passage, answer }: Engl
               </ul>
             </div>
           ) : (
-            <p key={i}>
+            <p key={i} className={keepLines ? 'whitespace-pre-line' : undefined}>
               {turn.speaker && <span className="font-bold">{turn.speaker}: </span>}
               <MarkedText
                 text={turn.speaker === 'Text' ? underlineForDisplay(turn.text, text, passage, answer) : turn.text}

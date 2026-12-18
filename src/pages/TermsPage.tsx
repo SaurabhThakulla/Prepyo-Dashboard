@@ -70,7 +70,7 @@ export default function TermsPage() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20 mb-4">
             <FileText className="w-3.5 h-3.5" />
-            <span>Effective Date: 5 December 2026</span>
+            <span>Effective Date: 18 December 2026</span>
           </div>
           <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-foreground mb-4">
             Terms & Conditions of Service
@@ -85,7 +85,7 @@ export default function TermsPage() {
               <DollarSign className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
               <div className="text-xs sm:text-sm leading-relaxed">
                 <strong className="block font-bold mb-0.5">Strict No-Refund Policy</strong>
-                All digital purchases, AI scoring tokens, and subscriptions are non-refundable once activated.
+                All digital purchases, mock packs, and subscriptions are non-refundable once activated, however you pay.
               </div>
             </div>
 
@@ -126,7 +126,7 @@ export default function TermsPage() {
           </div>
           <div className="space-y-3 text-sm sm:text-base text-muted-foreground leading-relaxed">
             <p className="font-semibold text-foreground">
-              ALL SALES, SUBSCRIPTIONS, MOCK EXAM PURCHASES, AND AI CREDIT TRANSACTIONS ON PREPYO ARE FINAL AND STRICTLY NON-REFUNDABLE UNDER ALL CIRCUMSTANCES.
+              ALL SALES, SUBSCRIPTIONS, MOCK EXAM PURCHASES, AND AI CREDIT TRANSACTIONS ON PREPYO ARE FINAL AND STRICTLY NON-REFUNDABLE, WHETHER PAID BY ESEWA, KHALTI, UPI, CARD OR ANY OTHER METHOD. THE ONLY EXCEPTION IS A REFUND THE LAW OF YOUR COUNTRY REQUIRES.
             </p>
             <p>
               Prepyo provides digital, intangible, and on-demand educational services, including instant access to curated question banks, automated speech-to-text evaluation models, proprietary acoustic grading engines, and real-time AI tutor interaction. Because these computational resources and proprietary datasets are instantly provisioned upon payment confirmation:
@@ -148,6 +148,24 @@ export default function TermsPage() {
             <p className="text-xs text-muted-foreground italic">
               Before purchasing a paid tier, we encourage all learners to experience our free diagnostic mock exam and sample practice questions to verify platform compatibility and utility.
             </p>
+
+            <div id="paddle" className="p-4 rounded-xl bg-background/80 border border-border/80 space-y-2">
+              <h3 className="font-bold text-foreground text-sm sm:text-base">International Card Payments (Paddle)</h3>
+              <p className="text-xs sm:text-sm">
+                Payments made by card, PayPal, Apple Pay or Google Pay, which is how learners outside Nepal and India pay, are processed by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all these orders. Paddle provides all customer service inquiries about the payment and handles returns.
+              </p>
+              <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm">
+                <li>Prices are shown in US dollars. Paddle adds any sales tax or VAT due in your country at checkout and sends your receipt.</li>
+                <li>
+                  These purchases are non-refundable, as set out above. They follow{' '}
+                  <a href="https://www.paddle.com/legal/refund-policy" target="_blank" rel="noopener noreferrer" className="font-semibold text-primary underline underline-offset-2">Paddle&apos;s refund policy</a>{' '}
+                  and{' '}
+                  <a href="https://www.paddle.com/legal/checkout-buyer-terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-primary underline underline-offset-2">buyer terms</a>,
+                  which keep the rights the law of your country gives you, such as the right to withdraw from a purchase within 14 days in the EU and the UK. Any refund Paddle makes under them ends the access that purchase gave.
+                </li>
+                <li>For questions about a card payment, contact Paddle through the link in your receipt, or contact us (section 8).</li>
+              </ul>
+            </div>
           </div>
         </section>
 
@@ -216,7 +234,7 @@ export default function TermsPage() {
               <strong>Security Monitoring:</strong> We implement automated session telemetry. If suspicious concurrent sessions or abnormal usage patterns are detected, your account will be automatically locked.
             </li>
             <li>
-              <strong>Community Score:</strong> Your practice results are shared, without your name, email, photo or institution, with other signed-in learners who open the same practice question: your score, your answer (written text or the transcript of what you said), the AI feedback and, for speaking tasks, your recording while it is kept (30 days). By submitting a practice answer you agree to this. Mock test answers are never shared. You can delete any of your practice scores from My Score at any time, which also removes it from Community Score. Do not include personal details in your answers, and do not copy, download or republish other learners' answers or recordings.
+              <strong>Community Score:</strong> Your practice results are shared, without your name, email, photo or institution, with other signed-in learners who open the same practice question: your score, your answer (written text or the transcript of what you said), the AI feedback and, for speaking tasks, your recording while it is kept (1 year). By submitting a practice answer you agree to this. Mock test answers are never shared. You can delete any of your practice scores from My Score at any time, which also removes it from Community Score. Do not include personal details in your answers, and do not copy, download or republish other learners' answers or recordings.
             </li>
           </ul>
         </section>

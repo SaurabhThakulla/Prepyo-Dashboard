@@ -5,6 +5,7 @@ import { EPS_VOCAB } from './epsVocab';
 import { GRAMMAR } from './grammar';
 import { HANGUL } from './hangul';
 import { CONSTRUCTION, FARMING, FISHERY } from './industries';
+import { MORE_CONSTRUCTION, MORE_FARMING, MORE_FISHERY, MORE_GRAMMAR, MORE_HANGUL } from './moreLessons';
 import { MORE_BASIC, MORE_DAILY_LIFE, MORE_EPS_VOCAB } from './moreWords';
 import { Lesson, Unit } from './types';
 import { withListening } from './vocab';
@@ -12,7 +13,7 @@ import { matchesTypeKey } from '@/lib/syllabus';
 
 export type { Exercise, Lesson, Unit } from './types';
 
-const extend = (unit: Unit, more: Lesson[]): Unit => ({ ...unit, lessons: [...unit.lessons, ...more] });
+export const extend = (unit: Unit, more: Lesson[]): Unit => ({ ...unit, lessons: [...unit.lessons, ...more] });
 
 /**
  * The whole course, in the order it is taught. Every unit except the exam
@@ -21,14 +22,14 @@ const extend = (unit: Unit, more: Lesson[]): Unit => ({ ...unit, lessons: [...un
  */
 export const COURSE: Unit[] = [
   ...[
-    HANGUL,
+    extend(HANGUL, MORE_HANGUL),
     extend(BASIC, MORE_BASIC),
-    GRAMMAR,
+    extend(GRAMMAR, MORE_GRAMMAR),
     extend(EPS_VOCAB, MORE_EPS_VOCAB),
     extend(DAILY_LIFE, MORE_DAILY_LIFE),
-    CONSTRUCTION,
-    FARMING,
-    FISHERY,
+    extend(CONSTRUCTION, MORE_CONSTRUCTION),
+    extend(FARMING, MORE_FARMING),
+    extend(FISHERY, MORE_FISHERY),
   ].map(withListening),
   EPS_TOPIK,
 ];

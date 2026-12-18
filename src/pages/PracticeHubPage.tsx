@@ -1,6 +1,13 @@
 import React, { useMemo, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, BookOpenCheck, ChevronRight, History, Lock, LucideIcon, RotateCcw } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { ArrowRight, BookOpenCheck, Check, ChevronDown, ChevronRight, History, Lock, LucideIcon, RotateCcw } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { useNavSections } from '@/components/layout/sidebar/useNavSections';
 import { SecondaryNavItem, withQuestionList } from '@/components/layout/sidebar/navigation';
@@ -52,9 +59,13 @@ export default function PracticeHubPage() {
     return [...byName.values()];
   }, [practice]);
 
+  // Past five tabs each name would be cut to a letter, so a dropdown takes their place.
+  const manyGroups = groups.length > 5;
   const selectedKey = searchParams.get('skill');
   const selectedIndex = Math.max(0, groups.findIndex(group => group.key === selectedKey));
   const selected = groups[selectedIndex];
+  // Action items (French's "Show all levels") are not tasks.
+  const taskCount = selected?.tasks.filter(task => task.href).length ?? 0;
   const tint = SKILL_TINT[selected?.key ?? ''] ?? FALLBACK_TINT;
 
   // The skill lives in the URL, so coming back from a task lands on the same tab.
@@ -93,30 +104,68 @@ export default function PracticeHubPage() {
       )}
 
       <div className="sticky top-14 z-20 -mx-4 mt-3 bg-background/95 px-4 py-2 backdrop-blur-xl lg:top-16">
-        {/* Every skill fits across the screen, so none hides off the edge. */}
-        <div role="tablist" aria-label="Skill" className="flex gap-1 rounded-2xl bg-muted p-1">
-          {groups.map((group, index) => {
-            const active = index === selectedIndex;
-            const groupTint = SKILL_TINT[group.key] ?? FALLBACK_TINT;
-            const GroupIcon = group.icon;
-            return (
-              <button
-                key={group.key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => selectSkill(index)}
-                className={cn(
-                  'flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-2 text-xs font-semibold transition-all active:scale-95 sm:flex-row sm:justify-center sm:gap-2 sm:py-2.5 sm:text-sm [-webkit-tap-highlight-color:transparent]',
-                  active ? cn(groupTint.chip, 'shadow-sm') : 'text-muted-foreground',
-                )}
-              >
-                <GroupIcon className="h-[18px] w-[18px] shrink-0" />
-                <span className="max-w-full truncate">{group.name}</span>
-              </button>
-            );
-          })}
-        </div>
+        {manyGroups ? (
+          // Many subjects (NCC, CDS): one dropdown with full names, as tabs they shrank to a letter each.
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-label="Subject"
+              className="flex h-14 w-full items-center gap-3 rounded-2xl border border-border bg-card px-3 text-left shadow-sm transition-colors hover:bg-muted/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            >
+              <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', FALLBACK_TINT.icon)}>
+                <BookOpenCheck className="h-[18px] w-[18px]" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Subject {selectedIndex + 1} of {groups.length}
+                </span>
+                <span className="block truncate text-sm font-bold text-foreground">{selected?.name}</span>
+              </span>
+              <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="max-h-[60vh] w-[var(--radix-dropdown-menu-trigger-width)] overflow-y-auto p-1">
+              <DropdownMenuRadioGroup value={String(selectedIndex)} onValueChange={value => selectSkill(Number(value))}>
+                {groups.map((group, index) => (
+                  <DropdownMenuRadioItem
+                    key={group.key}
+                    value={String(index)}
+                    className="gap-3 rounded-lg py-2.5 pl-3 pr-3 text-sm data-[state=checked]:bg-primary/10 data-[state=checked]:font-semibold data-[state=checked]:text-primary [&>span:first-child]:hidden"
+                  >
+                    <span className="min-w-0 flex-1 leading-snug">{group.name}</span>
+                    <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold tabular-nums text-muted-foreground">
+                      {group.tasks.length}
+                    </span>
+                    <Check className={cn('h-4 w-4 shrink-0', index === selectedIndex ? 'text-primary' : 'invisible')} aria-hidden />
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
+          /* Every skill fits across the screen, so none hides off the edge. */
+          <div role="tablist" aria-label="Skill" className="flex gap-1 rounded-2xl bg-muted p-1">
+            {groups.map((group, index) => {
+              const active = index === selectedIndex;
+              const groupTint = SKILL_TINT[group.key] ?? FALLBACK_TINT;
+              const GroupIcon = group.icon;
+              return (
+                <button
+                  key={group.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => selectSkill(index)}
+                  className={cn(
+                    'flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-2 text-xs font-semibold transition-all active:scale-95 sm:flex-row sm:justify-center sm:gap-2 sm:py-2.5 sm:text-sm [-webkit-tap-highlight-color:transparent]',
+                    active ? cn(groupTint.chip, 'shadow-sm') : 'text-muted-foreground',
+                  )}
+                >
+                  <GroupIcon className="h-[18px] w-[18px] shrink-0" />
+                  <span className="max-w-full truncate">{group.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {selected ? (
@@ -124,7 +173,7 @@ export default function PracticeHubPage() {
           {selected.tasks.length > 0 && (
             <div className="flex items-center justify-between gap-3 px-1">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                {selected.tasks.length} {selected.name.toLowerCase()} {selected.tasks.length === 1 ? 'task' : 'tasks'}
+                {taskCount} {selected.name.toLowerCase()} {taskCount === 1 ? 'task' : 'tasks'}
               </h3>
               {selected.href && (
                 <Link to={activeExam === 'JLPT' || activeExam === 'EPS_TOPIK' ? `${selected.href}&drawer=open` : selected.href} className="flex items-center gap-0.5 text-xs font-semibold text-primary">
@@ -165,12 +214,9 @@ export default function PracticeHubPage() {
                 );
               }
 
-              return (
-                <li key={task.href ?? task.label} className="flex">
-                  <Link
-                    to={withQuestionList(task.href ?? '#')}
-                    className="flex w-full items-center gap-3.5 rounded-2xl border border-border bg-card p-3.5 shadow-sm transition-all active:scale-[0.98] hover:border-primary/40 [-webkit-tap-highlight-color:transparent]"
-                  >
+              const cardClass = 'flex w-full items-center gap-3.5 rounded-2xl border border-border bg-card p-3.5 text-left shadow-sm transition-all active:scale-[0.98] hover:border-primary/40 [-webkit-tap-highlight-color:transparent]';
+              const body = (
+                <>
                     <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl', tint.icon)}>
                       <Icon className="h-5 w-5" />
                     </span>
@@ -194,7 +240,17 @@ export default function PracticeHubPage() {
                       )}
                     </span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/70" />
-                  </Link>
+                </>
+              );
+
+              return (
+                <li key={task.href ?? task.label} className="flex">
+                  {/* An item with no page is an action, such as French's "Show all levels". */}
+                  {task.href ? (
+                    <Link to={withQuestionList(task.href)} className={cardClass}>{body}</Link>
+                  ) : (
+                    <button type="button" onClick={task.onClick} className={cardClass}>{body}</button>
+                  )}
                 </li>
               );
             })}

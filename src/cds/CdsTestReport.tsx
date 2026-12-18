@@ -112,7 +112,7 @@ export default function CdsTestReport({ attemptId, onBack, onRedo }: Props) {
         {attempt.rawScore.toFixed(2)} for correct answers − {attempt.penalty.toFixed(2)} for wrong ones = {attempt.netScore.toFixed(2)}.
         {ncc
           ? ' Each right answer earns 2 marks, a wrong one loses half a mark and a skipped question costs nothing. Your certificate grade also counts the practical at camp, so this written score is not a grade.'
-          : ' As in the UPSC paper, a wrong answer costs a third of a right one and a skipped question costs nothing.'}
+          : ' As in the CDS paper, a wrong answer costs a third of a right one and a skipped question costs nothing.'}
       </p>
 
       <div className="space-y-3 pt-2">

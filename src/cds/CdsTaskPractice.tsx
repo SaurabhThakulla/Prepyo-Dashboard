@@ -223,7 +223,7 @@ export default function CdsTaskPractice() {
             }
           >
             <p className="text-sm text-muted-foreground leading-relaxed">
-              {exam === 'NCC' ? 'NCC' : 'UPSC CDS'} · {found?.subtask.group ?? cdsPaperName(paperType)}
+              {exam === 'NCC' ? 'NCC' : 'CDS'} · {found?.subtask.group ?? cdsPaperName(paperType)}
               {found ? ` · ${found.subtask.weight} a paper · ${found.subtask.detail}` : ''}
             </p>
           </QuestionHeader>
@@ -275,9 +275,16 @@ export default function CdsTaskPractice() {
               </div>
             }
             actions={
-              <Button variant="ghost" disabled={page === 0} onClick={() => goTo(page - 1)} aria-label="Previous set" className={`${PILL} text-white hover:bg-white/15 hover:text-white dark:text-foreground dark:hover:bg-accent dark:hover:text-foreground disabled:opacity-40`}>
-                <ArrowLeft className="h-3.5 w-3.5" /> <span>Prev<span className="hidden sm:inline">ious set</span></span>
-              </Button>
+              setDone ? (
+                // A finished set: the way back to the list sits beside Next, so stopping here is as plain as going on.
+                <Button variant="ghost" onClick={() => goTo(-1)} className={`${PILL} gap-2 border border-white/50 text-white hover:bg-white/15 hover:text-white dark:border-border dark:text-foreground dark:hover:bg-accent dark:hover:text-foreground`}>
+                  <ArrowLeft className="h-3.5 w-3.5" /> <span>Back to sets</span>
+                </Button>
+              ) : (
+                <Button variant="ghost" disabled={page === 0} onClick={() => goTo(page - 1)} aria-label="Previous set" className={`${PILL} text-white hover:bg-white/15 hover:text-white dark:text-foreground dark:hover:bg-accent dark:hover:text-foreground disabled:opacity-40`}>
+                  <ArrowLeft className="h-3.5 w-3.5" /> <span>Prev<span className="hidden sm:inline">ious set</span></span>
+                </Button>
+              )
             }
             // Where Next sits on the other exams' bar: this set's one action.
             end={
@@ -323,10 +330,10 @@ function SetScoreCard({ set, checked, maths, ncc }: { set: Question[]; checked: 
         fraction={fraction}
         tone={toneFor(fraction)}
         verdict={right === set.length ? 'All correct' : right > 0 ? 'Partly right' : 'Not quite'}
-        meta={[`${wrong} wrong`, `${skipped} skipped`, `${ncc ? 'NCC' : 'UPSC'} marks ${net.toFixed(2)} of ${(set.length * mark).toFixed(2)}`]}
+        meta={[`${wrong} wrong`, `${skipped} skipped`, `${ncc ? 'NCC' : 'CDS'} marks ${net.toFixed(2)} of ${(set.length * mark).toFixed(2)}`]}
         summary={ncc
           ? 'Each answer is marked below. As in the NCC written paper, a right answer earns 2 marks, a wrong one loses half a mark and a skipped question costs nothing.'
-          : 'Each answer is marked below. As in the UPSC paper, a wrong answer costs a third of a right one and a skipped question costs nothing.'}
+          : 'Each answer is marked below. As in the CDS paper, a wrong answer costs a third of a right one and a skipped question costs nothing.'}
         notes={wrong > 0 ? ['Wrong answers are saved to your Mistake Bank.'] : []}
       />
     </Card>

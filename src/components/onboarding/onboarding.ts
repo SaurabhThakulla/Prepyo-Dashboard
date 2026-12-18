@@ -1,4 +1,4 @@
-import { EXAM_LABELS, ExamType, SkillType, UserProfile, isAdmin, isInstitutionStudent, japaneseTest } from '@/lib/types';
+import { EXAM_LABELS, ExamType, SkillType, UserProfile, isAdmin, isInstitutionStudent, frenchTestLabel, japaneseTest } from '@/lib/types';
 
 export type StudyGoal = NonNullable<UserProfile['studyGoal']>;
 export type Destination = NonNullable<UserProfile['destination']>;
@@ -34,6 +34,8 @@ export const SCORE_SCALE: Record<ExamType, ScoreScale> = {
   CDS: { min: 50, max: 300, step: 1, presets: [100, 130, 150, 170], fallback: 140 },
   // NCC written paper out of 350: 245 is the 70% an 'A' grade needs.
   NCC: { min: 100, max: 350, step: 5, presets: [195, 245, 280, 315], fallback: 245 },
+  // An NCLC level, the scale Canada sets its requirements in: Express Entry asks for 7 in every skill.
+  FRENCH: { min: 4, max: 10, step: 1, presets: [5, 7, 8, 9], fallback: 7 },
 };
 
 export function clampScore(exam: ExamType, score: number): number {
@@ -44,6 +46,7 @@ export function clampScore(exam: ExamType, score: number): number {
 
 export const formatScore = (exam: ExamType, score: number) => {
   if (exam === 'IELTS') return score.toFixed(1);
+  if (exam === 'FRENCH') return `NCLC ${Math.round(score)}`;
   // EPS-TOPIK moves in 2.5s, so a half point is a real score, not rounding noise.
   if (exam === 'EPS_TOPIK') return String(Math.round(score * 2) / 2);
   return String(Math.round(score));
@@ -162,7 +165,7 @@ export const destinationLabel = (destination?: Destination) =>
 export const skillLabel = (skill?: SkillType) => FOCUS_SKILLS.find(item => item.id === skill)?.label;
 
 export function planHeadline(user: UserProfile): string {
-  const exam = user.targetExam === 'JLPT' ? japaneseTest(user) : EXAM_LABELS[user.targetExam] ?? 'IELTS';
+  const exam = user.targetExam === 'JLPT' ? japaneseTest(user) : user.targetExam === 'FRENCH' ? frenchTestLabel(user.frenchTest) : EXAM_LABELS[user.targetExam] ?? 'IELTS';
   const target = user.targetScore != null ? ` ${formatScore(user.targetExam, user.targetScore)}` : '';
   const place = user.destination && user.destination !== 'other' ? destinationLabel(user.destination) : undefined;
   const parts = [`Aiming for ${exam}${target}`];

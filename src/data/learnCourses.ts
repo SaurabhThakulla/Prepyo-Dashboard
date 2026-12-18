@@ -78,7 +78,10 @@ export const courseForExam = (exam: ExamType): LearnCourse =>
   exam === 'JLPT' ? LEARN_COURSES.japanese : LEARN_COURSES.korean;
 
 /** Each SSW field's own Learn unit. */
-const SSW_FIELD_UNIT: Record<SSWField, string> = { caregiving: 'ssw-care', food: 'ssw-food', agriculture: 'ssw-farm' };
+const SSW_FIELD_UNIT: Record<SSWField, string> = {
+  caregiving: 'ssw-care', food: 'ssw-food', agriculture: 'ssw-farm',
+  cleaning: 'ssw-clean', foodmfg: 'ssw-foodmfg', construction: 'ssw-build', hotel: 'ssw-hotel',
+};
 
 /** The Japanese course with one SSW field's unit, or none, numbered without gaps. */
 const japaneseFor = (field: SSWField | ''): LearnCourse => {
@@ -86,12 +89,9 @@ const japaneseFor = (field: SSWField | ''): LearnCourse => {
   const units = LEARN_COURSES.japanese.units.filter(unit => !others.includes(unit.id));
   return { ...LEARN_COURSES.japanese, units: units.map((unit, i) => ({ ...unit, number: i + 1 })) };
 };
-const JAPANESE_BY_FIELD: Record<SSWField | '', LearnCourse> = {
-  '': japaneseFor(''),
-  caregiving: japaneseFor('caregiving'),
-  food: japaneseFor('food'),
-  agriculture: japaneseFor('agriculture'),
-};
+const JAPANESE_BY_FIELD = Object.fromEntries(
+  (['', ...Object.keys(SSW_FIELD_UNIT)] as (SSWField | '')[]).map(field => [field, japaneseFor(field)]),
+) as Record<SSWField | '', LearnCourse>;
 
 /** The course a learner walks: a JLPT learner's has only their own SSW field's unit. */
 export const courseForLearner = (exam: ExamType, user?: { sswField?: SSWField | '' } | null): LearnCourse =>

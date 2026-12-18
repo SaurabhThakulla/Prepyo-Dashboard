@@ -37,6 +37,8 @@ interface PromptAudioProps {
    * answer has been submitted (allowTranscript), when replay returns.
    */
   singlePlay?: boolean;
+  /** No speed control: a test recording plays at the speed it was recorded (TCF Canada). */
+  fixedSpeed?: boolean;
   /**
    * How many times one play runs the recording, back to back with a short
    * pause between. EPS-TOPIK plays every listening item twice; with singlePlay
@@ -155,6 +157,7 @@ function PromptAudioPlayer({
   onFinished,
   scriptOnRequest = false,
   singlePlay = false,
+  fixedSpeed = false,
   repeat = 1,
   highlights,
   scriptUrl,
@@ -447,6 +450,7 @@ function PromptAudioPlayer({
         title={title}
         questionId={questionId}
         singlePlay={singlePlay && !allowTranscript}
+        fixedSpeed={fixedSpeed}
         repeat={repeat}
         autoPlayAfter={autoPlayAfter}
         onFinished={() => onFinishedRef.current?.()}
@@ -722,6 +726,7 @@ function RecordedAudio({
   title,
   questionId,
   singlePlay = false,
+  fixedSpeed = false,
   repeat = 1,
   autoPlayAfter,
   onFinished,
@@ -732,6 +737,7 @@ function RecordedAudio({
   title: string;
   questionId?: string;
   singlePlay?: boolean;
+  fixedSpeed?: boolean;
   repeat?: number;
   autoPlayAfter?: number;
   onFinished: () => void;
@@ -870,7 +876,7 @@ function RecordedAudio({
         toggleLabel={playing ? `Pause ${title}` : `Play ${title}`}
         toggleIcon={playing ? 'pause' : 'play'}
         speed={speed}
-        onSpeedChange={setSpeed}
+        onSpeedChange={fixedSpeed ? undefined : setSpeed}
         elapsed={elapsed}
         duration={duration}
         volume={volume}

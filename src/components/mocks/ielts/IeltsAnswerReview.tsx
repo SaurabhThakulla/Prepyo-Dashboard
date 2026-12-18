@@ -233,8 +233,8 @@ export function ObjectiveReview({
                       <Icon className="h-4 w-4" /> {status.label}
                     </span>
                     <Icon className={cn('h-4 w-4 shrink-0 sm:hidden', status.tone)} aria-label={status.label} />
-                    <Button size="sm" variant="outline" className={DETAILS} tabIndex={-1}>
-                      View details
+                    <Button size="sm" aria-label="View details" variant="outline" className={DETAILS} tabIndex={-1}>
+                      View<span className="max-sm:hidden"> details</span>
                     </Button>
                   </li>
                 );
@@ -483,8 +483,8 @@ function WritingReview({ tasks }: { tasks: ReviewTask[] }) {
                 </p>
               </div>
               {band != null ? <BandPill band={band} /> : <span className="font-mono text-lg font-black text-muted-foreground">—</span>}
-              <Button size="sm" variant="outline" className={DETAILS} tabIndex={-1}>
-                View details
+              <Button size="sm" aria-label="View details" variant="outline" className={DETAILS} tabIndex={-1}>
+                View<span className="max-sm:hidden"> details</span>
               </Button>
             </li>
           );
@@ -600,14 +600,15 @@ export function SpeakingTurns({
                   className={cn(CARD, 'px-5 py-4')}
                   data-testid="review-turn"
                 >
-                  <div className="flex items-center gap-4">
-                    <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors duration-200', (PART_TONE[part] ?? PART_TONE[1]).chip)}>
+                  {/* On a phone the question has its own line, its score and button under it. */}
+                  <div className="flex flex-wrap items-center gap-3 sm:flex-nowrap sm:gap-4">
+                    <span className={cn('hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors duration-200 sm:flex', (PART_TONE[part] ?? PART_TONE[1]).chip)}>
                       <Mic className="h-5 w-5" />
                     </span>
-                    <p className="min-w-0 flex-1 text-[15px] font-medium text-foreground transition-colors group-hover:text-primary">{t.question}</p>
+                    <p className="min-w-0 basis-full text-[15px] sm:flex-1 font-medium text-foreground transition-colors group-hover:text-primary">{t.question}</p>
                     {t.evaluation?.estimatedScore != null && <BandPill band={t.evaluation.estimatedScore} />}
                     <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-xs tabular-nums text-muted-foreground">{t.seconds}s</span>
-                    <Button size="sm" variant="outline" className={DETAILS} tabIndex={-1}>
+                    <Button size="sm" variant="outline" className={cn(DETAILS, 'max-sm:ml-auto')} tabIndex={-1}>
                       View details
                     </Button>
                   </div>
@@ -632,7 +633,7 @@ export function SpeakingTurns({
               </div>
               {/* The learner's own voice sits under the score, as on a practice result; on its own when unrated. */}
               {!turn.hasRecording ? (
-                <p className="text-xs text-muted-foreground">No recording is kept for this answer (recordings are kept for 30 days).</p>
+                <p className="text-xs text-muted-foreground">No recording is kept for this answer (recordings are kept for 1 year).</p>
               ) : !turn.evaluation && <AnswerRecording src={recordingSrc(turn)} label={listen} />}
               {turn.evaluation ? (
                 // The same card as a practice answer's result.

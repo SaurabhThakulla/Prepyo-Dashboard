@@ -35,7 +35,7 @@ interface Props {
 }
 
 const SECTION_TITLE = 'text-xs font-bold uppercase tracking-wide text-muted-foreground';
-const PART_COLUMNS: Record<number, string> = { 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3', 4: 'grid-cols-2 lg:grid-cols-4' };
+const PART_COLUMNS: Record<number, string> = { 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3', 4: 'sm:grid-cols-2 lg:grid-cols-4' };
 
 /**
  * The start page of an IELTS section mock, laid out like the full mock's: a
@@ -102,7 +102,7 @@ export default function SectionMockIntro({
         <section className="w-full overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
           <ol className={`grid gap-3 p-4 sm:p-5 ${PART_COLUMNS[parts.length] ?? 'sm:grid-cols-2'}`}>
             {parts.map((part, i) => (
-              <li key={part.label} className="flex items-start gap-3 rounded-xl border border-border bg-background p-3">
+              <li key={part.label} className="flex items-start gap-3 rounded-xl border border-border bg-background p-2.5 max-sm:items-center sm:p-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <meta.icon className="h-4 w-4" />
                 </span>

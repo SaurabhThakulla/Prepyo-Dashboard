@@ -32,6 +32,21 @@ export default function ReadingMockRunner({ session, mock }: ReadingMockRunnerPr
   useTestLock('Reading test', mock.exit);
   const sets = session.sets ?? [];
   const [activeIndex, setActiveIndex] = useState(0);
+  // Below laptops one is on screen at a time, each kept where the learner left it.
+  const [pane, setPane] = useState<'passage' | 'questions'>('passage');
+  const paneScroll = useRef({ passage: 0, questions: 0 });
+  const showPane = (next: 'passage' | 'questions') => {
+    if (next === pane) return;
+    paneScroll.current[pane] = window.scrollY;
+    setPane(next);
+    setTimeout(() => window.scrollTo({ top: paneScroll.current[next] }), 0);
+  };
+  const openPassage = (index: number) => {
+    paneScroll.current = { passage: 0, questions: 0 };
+    setActiveIndex(index);
+    setPane('passage');
+    window.scrollTo({ top: 0 });
+  };
   const [confirmFinish, setConfirmFinish] = useState(false);
   // Flagged question ids, and the question last opened or answered (the one Flag acts on).
   const [flags, setFlags] = useState<Set<string>>(() => new Set());
@@ -116,7 +131,10 @@ export default function ReadingMockRunner({ session, mock }: ReadingMockRunnerPr
 
   // Opens the question's passage and scrolls to its group (the renderers carry no per-question anchor).
   const jump = (item: (typeof items)[number]) => {
+    if (item.setIndex !== activeIndex) paneScroll.current = { passage: 0, questions: 0 };
+    else if (pane === 'passage') paneScroll.current.passage = window.scrollY;
     setActiveIndex(item.setIndex);
+    setPane('questions');
     setCurrent(item.id);
     setTimeout(() => document.getElementById(`rg-${item.groupId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   };
@@ -124,7 +142,8 @@ export default function ReadingMockRunner({ session, mock }: ReadingMockRunnerPr
   // The bar of the computer-delivered test: every passage, the open passage's
   // question numbers (filled once answered, flagged), and Flag.
   const navigator = (
-    <nav aria-label="Question navigator" className="mb-2 flex items-center gap-2">
+    // On a phone the numbers show with the questions, so the passage has the room.
+    <nav aria-label="Question navigator" className={`mb-2 items-center gap-2 lg:flex ${pane === 'questions' ? 'flex' : 'hidden'}`}>
       <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-0.5 scrollbar-thin">
         {sets.map((set, index) => {
           const inSet = items.filter(item => item.setIndex === index);
@@ -134,7 +153,7 @@ export default function ReadingMockRunner({ session, mock }: ReadingMockRunnerPr
               <button
                 key={set.passage?.id ?? index}
                 type="button"
-                onClick={() => setActiveIndex(index)}
+                onClick={() => openPassage(index)}
                 className="flex shrink-0 items-center gap-2 rounded-xl bg-muted/60 px-3 py-1.5 text-xs transition-colors hover:bg-primary/10"
               >
                 <span className="font-bold text-foreground">Passage {index + 1}</span>
@@ -178,6 +197,25 @@ export default function ReadingMockRunner({ session, mock }: ReadingMockRunnerPr
         subtitle={`Passage ${activeIndex + 1} of ${sets.length} • ${session.totalQuestions} questions • marked automatically`}
         secondsLeft={secondsLeft}
         answered={{ done: mock.answeredCount, total: session.totalQuestions }}
+        below={
+          activeSet?.passage && (
+            <div className="mt-2 grid grid-cols-2 gap-1 rounded-full bg-black/20 p-1 lg:hidden" role="group" aria-label="Show">
+              {(['passage', 'questions'] as const).map(key => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={pane === key}
+                  onClick={() => showPane(key)}
+                  className={`!min-h-0 rounded-full py-2 text-xs font-bold ${
+                    pane === key ? 'bg-white text-[hsl(224_76%_30%)] shadow-sm' : 'text-white/90'
+                  }`}
+                >
+                  {key === 'passage' ? `Passage ${activeIndex + 1}` : rangeFor(activeIndex) ?? 'Questions'}
+                </button>
+              ))}
+            </div>
+          )
+        }
       />
 
       {session.reusedPassages && (
@@ -195,7 +233,7 @@ export default function ReadingMockRunner({ session, mock }: ReadingMockRunnerPr
           <button
             key={set.passage?.id ?? index}
             type="button"
-            onClick={() => setActiveIndex(index)}
+            onClick={() => openPassage(index)}
             className={`flex-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
               index === activeIndex
                 ? 'bg-primary text-primary-foreground shadow-sm'
@@ -203,7 +241,7 @@ export default function ReadingMockRunner({ session, mock }: ReadingMockRunnerPr
             }`}
           >
             Passage {index + 1}
-            <span className="block font-medium text-xs opacity-70 truncate">
+            <span className="hidden font-medium text-xs opacity-70 truncate sm:block">
               {set.passage?.title}
             </span>
           </button>
@@ -219,7 +257,7 @@ export default function ReadingMockRunner({ session, mock }: ReadingMockRunnerPr
       {activeSet && (
         <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-3 overflow-hidden">
           {activeSet.passage && (
-            <div className="w-full lg:w-1/2 lg:h-full min-h-0 flex flex-col lg:overflow-hidden">
+            <div className={`w-full lg:w-1/2 lg:h-full min-h-0 flex-col lg:flex lg:overflow-hidden ${pane === 'passage' ? 'flex' : 'hidden'}`}>
               <PassageReader
                 passage={activeSet.passage}
                 scroll={true}
@@ -233,11 +271,11 @@ export default function ReadingMockRunner({ session, mock }: ReadingMockRunnerPr
           <div
             className={`w-full ${
               activeSet.passage ? 'lg:w-1/2 lg:h-full' : 'lg:w-full lg:h-full'
-            } min-h-0 flex flex-col overflow-hidden rounded-xl bg-muted/40 p-2.5 sm:p-3.5`}
+            } min-h-0 flex-col overflow-hidden rounded-xl bg-muted/40 p-2.5 sm:p-3.5 lg:flex ${pane === 'questions' || !activeSet.passage ? 'flex' : 'hidden'}`}
           >
-            <div className="flex-1 min-h-0 lg:overflow-y-auto pr-1.5 space-y-4 scrollbar-thin">
+            <div className="flex-1 min-h-0 lg:overflow-y-auto lg:pr-1.5 space-y-4 scrollbar-thin">
               {activeSet.groups.map((group, groupIndex) => (
-                <div key={group.id} id={`rg-${group.id}`} className="scroll-mt-2">
+                <div key={group.id} id={`rg-${group.id}`} className="scroll-mt-32 lg:scroll-mt-2">
                   <ReadingGroupCard
                     group={group}
                     startNumber={startNumbers[activeIndex]?.[groupIndex] ?? 1}
@@ -260,7 +298,7 @@ export default function ReadingMockRunner({ session, mock }: ReadingMockRunnerPr
       >
         {activeIndex < sets.length - 1 ? (
           <Button
-            onClick={() => setActiveIndex(activeIndex + 1)}
+            onClick={() => openPassage(activeIndex + 1)}
             disabled={submitting}
             className="test-next h-11 gap-3 rounded-full pl-6 pr-1.5 font-bold tracking-wide"
           >

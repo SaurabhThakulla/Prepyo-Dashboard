@@ -5,11 +5,11 @@
 // empty list means the learner has not generated that data yet, and the UI says
 // so rather than substituting a number.
 
-export type ExamType = 'PTE' | 'IELTS' | 'EPS_TOPIK' | 'JLPT' | 'CDS' | 'NCC';
+export type ExamType = 'PTE' | 'IELTS' | 'EPS_TOPIK' | 'JLPT' | 'CDS' | 'NCC' | 'FRENCH';
 export type SkillType = 'speaking' | 'writing' | 'reading' | 'listening';
 
 /** Every exam, in the order they are offered. */
-export const EXAM_TYPES: ExamType[] = ['IELTS', 'PTE', 'EPS_TOPIK', 'JLPT', 'CDS', 'NCC'];
+export const EXAM_TYPES: ExamType[] = ['IELTS', 'PTE', 'EPS_TOPIK', 'JLPT', 'CDS', 'NCC', 'FRENCH'];
 
 /** How an exam is named on screen. `EPS_TOPIK` is an identifier, not a name. */
 export const EXAM_LABELS: Record<ExamType, string> = {
@@ -18,9 +18,11 @@ export const EXAM_LABELS: Record<ExamType, string> = {
   EPS_TOPIK: 'EPS-TOPIK',
   // N5 or N4 (NAT-TEST 5Q or 4Q), the learner's own pick: see jlptLevelOf.
   JLPT: 'JLPT',
-  CDS: 'UPSC CDS',
+  CDS: 'CDS',
   // The NCC 'B' and 'C' certificate written paper (Army Wing).
   NCC: 'NCC',
+  // TCF Canada or TEF Canada, the learner's own pick: see frenchTestLabel.
+  FRENCH: 'TCF / TEF',
 };
 
 /** UPSC CDS and NCC keep their papers in the cds schema and are practised and sat the same way. */
@@ -30,14 +32,16 @@ export const isExamType = (value: unknown): value is ExamType =>
   typeof value === 'string' && (EXAM_TYPES as string[]).includes(value);
 
 /** The top of each exam's reporting scale. */
-export const EXAM_MAX_SCORE: Record<ExamType, number> = { IELTS: 9, PTE: 90, EPS_TOPIK: 100, JLPT: 180, CDS: 300, NCC: 350 };
+export const EXAM_MAX_SCORE: Record<ExamType, number> = { IELTS: 9, PTE: 90, EPS_TOPIK: 100, JLPT: 180, CDS: 300, NCC: 350, FRENCH: 12 };
 
 /** How many times a listening item's recording runs per play: EPS-TOPIK plays each one twice. */
 export const listeningPlays = (question: { exam: ExamType; skill: SkillType }): number =>
   question.exam === 'EPS_TOPIK' && question.skill === 'listening' ? 2 : 1;
 
-/** elite_asia is Premium on EPS-TOPIK and JLPT only; elite covers every exam. */
-export type SubscriptionTier = 'free' | 'weekly' | 'pro' | 'elite' | 'elite_asia' | 'cds_monthly' | 'cds_annual' | 'ncc_monthly';
+/** elite_asia is Premium on EPS-TOPIK and JLPT only; elite covers every exam; french_* cover French only. */
+export type SubscriptionTier =
+  | 'free' | 'weekly' | 'pro' | 'elite' | 'elite_asia' | 'cds_monthly' | 'cds_annual' | 'ncc_monthly' | 'ncc_pass'
+  | 'french_monthly' | 'french_annual';
 
 export type UserRole = 'admin' | 'suru' | 'abhyas' | 'taiyari' | 'udaan';
 
@@ -50,6 +54,9 @@ export const ROLE_FOR_PLAN: Record<SubscriptionTier, Exclude<UserRole, 'admin'>>
   cds_monthly: 'udaan',
   cds_annual: 'udaan',
   ncc_monthly: 'udaan',
+  ncc_pass: 'udaan',
+  french_monthly: 'udaan',
+  french_annual: 'udaan',
 };
 
 export const ROLE_LABELS: Record<UserRole, string> = {
@@ -62,6 +69,9 @@ export const ROLE_LABELS: Record<UserRole, string> = {
 };
 /** Tiers that can actually be bought — 'free' is the default, not a purchase. */
 export type PaidTier = Exclude<SubscriptionTier, 'free'>;
+
+/** IELTS and PTE full mocks bought on their own. A pack is never a learner's plan. */
+export type MockPackId = 'mocks_5' | 'mocks_10' | 'mocks_25';
 
 export const ALL_SKILLS: SkillType[] = ['speaking', 'writing', 'reading', 'listening'];
 
@@ -137,6 +147,8 @@ export interface SubscriptionState {
   tutorAllowed?: boolean;
   /** An institution's student: full mocks are paid in AI credits, not counted. */
   fullMocksFromPool?: boolean;
+  /** IELTS and PTE full mocks left of the packs bought, spent after the plan's own. */
+  mockPackLeft?: number;
 }
 
 export type AIGradingsPeriod = 'day' | 'plan' | 'month';
@@ -182,6 +194,10 @@ export interface UserProfile {
   sswField?: SSWField | '';
   /** A JLPT learner who calls their level NAT-TEST 5Q or 4Q: a label only, the tests are the same. */
   natTest?: boolean;
+  /** The French test a FRENCH learner is preparing for. Absent on servers that predate it, which means TCF Canada. */
+  frenchTest?: FrenchTest;
+  /** A FRENCH learner's own level (the tests have none): where they start. */
+  frenchLevel?: FrenchLevel;
   targetScore: number | null;
   examDate?: string;
   nepalRegion: string;
@@ -225,11 +241,27 @@ export const EPS_FIELDS: { id: EPSField; label: string }[] = [
   { id: 'service', label: 'Service' },
 ];
 
-export type SSWField = 'caregiving' | 'food' | 'agriculture';
+export type SSWField = 'caregiving' | 'food' | 'agriculture' | 'cleaning' | 'foodmfg' | 'construction' | 'hotel';
 /** The SSW (特定技能) fields Prepyo has a Learn unit and My Field practice for. */
-/** The exam as the learner names it: NAT-TEST for a JLPT learner who picked 5Q or 4Q. */
-export const examLabel = (exam: ExamType, user?: Pick<UserProfile, 'natTest' | 'jlptLevel'> | null) =>
-  exam !== 'JLPT' ? EXAM_LABELS[exam] : user?.jlptLevel === 'JFT' ? 'JFT-Basic' : user?.natTest ? 'NAT-TEST' : EXAM_LABELS[exam];
+/** The exam as the learner names it: NAT-TEST for a JLPT learner who picked 5Q or 4Q; TCF or TEF Canada for French. */
+export const examLabel = (exam: ExamType, user?: Pick<UserProfile, 'natTest' | 'jlptLevel' | 'frenchTest'> | null) =>
+  exam === 'FRENCH'
+    ? frenchTestLabel(user?.frenchTest)
+    : exam !== 'JLPT' ? EXAM_LABELS[exam] : user?.jlptLevel === 'JFT' ? 'JFT-Basic' : user?.natTest ? 'NAT-TEST' : EXAM_LABELS[exam];
+
+/** French for Canada: the two tests, and the learner's own level (models.FrenchTCF …). */
+export type FrenchTest = 'TCF_CANADA' | 'TEF_CANADA';
+export type FrenchLevel = 'beginner' | 'intermediate' | 'advanced';
+export const FRENCH_TESTS: { id: FrenchTest; label: string; body: string }[] = [
+  { id: 'TCF_CANADA', label: 'TCF Canada', body: 'France Éducation international' },
+  { id: 'TEF_CANADA', label: 'TEF Canada', body: 'CCI Paris Île-de-France' },
+];
+export const FRENCH_LEVELS: { id: FrenchLevel; label: string; cefr: string; goal: string }[] = [
+  { id: 'beginner', label: 'Beginner', cefr: 'A1–A2', goal: 'NCLC 4–5' },
+  { id: 'intermediate', label: 'Intermediate', cefr: 'B1–B2', goal: 'NCLC 7' },
+  { id: 'advanced', label: 'Advanced', cefr: 'C1–C2', goal: 'NCLC 9+' },
+];
+export const frenchTestLabel = (test?: FrenchTest | null) => (test === 'TEF_CANADA' ? 'TEF Canada' : 'TCF Canada');
 /** The Japanese test a JLPT learner is preparing for: "JLPT N5", "NAT-TEST 4Q" or "JFT-Basic". */
 export const japaneseTest = (user?: Pick<UserProfile, 'natTest' | 'jlptLevel'> | null) =>
   user?.jlptLevel === 'JFT' ? 'JFT-Basic' : natTitle(`JLPT ${jlptLevelOf(user)}`, user?.natTest);
@@ -241,11 +273,16 @@ export const SSW_FIELDS: { id: SSWField; label: string }[] = [
   { id: 'caregiving', label: 'Caregiving' },
   { id: 'food', label: 'Food service' },
   { id: 'agriculture', label: 'Agriculture' },
+  { id: 'cleaning', label: 'Building cleaning' },
+  { id: 'foodmfg', label: 'Food manufacturing' },
+  { id: 'construction', label: 'Construction' },
+  { id: 'hotel', label: 'Hotel (accommodation)' },
 ];
 /**
  * The SSW skill tests with mock tests, by exam version (ssw-<field>-…): a JLPT
  * learner sees those of their SSW field. Pass marks are the test's own (60%,
- * 130 of 200); the agriculture test publishes none, so 65% is a practice mark.
+ * 130 of 200, 98 of 150, 65% for construction and hotel); the agriculture test
+ * publishes none, so 65% is a practice mark there.
  */
 export const SSW_TESTS: Record<string, { name: string; max: number; pass: number }> = {
   'ssw-caregiving-skill-2026-01': { name: 'Caregiving Skills · 介護技能評価試験', max: 100, pass: 60 },
@@ -253,6 +290,12 @@ export const SSW_TESTS: Record<string, { name: string; max: number; pass: number
   'ssw-food-skill-2026-01': { name: 'Food Service · 外食業特定技能1号評価試験', max: 200, pass: 130 },
   'ssw-agriculture-crop-2026-01': { name: 'Agriculture: Crops · 農業技能測定試験 耕種農業全般', max: 100, pass: 65 },
   'ssw-agriculture-livestock-2026-01': { name: 'Agriculture: Livestock · 農業技能測定試験 畜産農業全般', max: 100, pass: 65 },
+  'ssw-cleaning-2026-01': { name: 'Building Cleaning · ビルクリーニング分野特定技能1号評価試験', max: 100, pass: 60 },
+  'ssw-foodmfg-2026-01': { name: 'Food Manufacturing · 飲食料品製造業特定技能1号技能測定試験', max: 150, pass: 98 },
+  'ssw-construction-civil-2026-01': { name: 'Construction: Civil Engineering · 建設分野特定技能1号評価試験 土木', max: 100, pass: 65 },
+  'ssw-construction-building-2026-01': { name: 'Construction: Building · 建設分野特定技能1号評価試験 建築', max: 100, pass: 65 },
+  'ssw-construction-lifeline-2026-01': { name: 'Construction: Lifelines and Facilities · 建設分野特定技能1号評価試験 ライフライン・設備', max: 100, pass: 65 },
+  'ssw-hotel-2026-01': { name: 'Accommodation · 宿泊業技能測定試験', max: 100, pass: 65 },
 };
 /** Mock tests scored on their own scale with one pass mark: the SSW tests, and JFT-Basic
  *  (10-250, A2 from 200; the 10 is the scale's floor). */
@@ -568,6 +611,8 @@ export interface AnswerSubmission {
   selectedOptions?: string[];
   blankResponses?: Record<string, string>;
   timeSpentSeconds?: number;
+  /** A spoken answer, held in the browser and sent on its own (the French level check). */
+  audio?: { base64: string; format: string; durationSeconds: number };
 }
 
 export interface PracticeAttempt {
@@ -622,6 +667,28 @@ export interface MockSubmitOutcome {
    * already graded and closed by the time it is sent.
    */
   review?: Question[];
+  /** The French level check's report (POST /french/level-check/submit). */
+  frenchLevel?: FrenchLevelResult;
+}
+
+/** The free TCF Canada level check (migration 000345): taken once, rated by level. */
+export const FRENCH_LEVEL_CHECK_ID = 'mock-french-mini';
+/** The level check stores each skill's level as its index here. */
+export const CEFR_LEVELS = ['Pre-A1', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
+
+export interface FrenchTaskFeedback {
+  level: string;
+  summary: string;
+  tips: string[];
+}
+
+export interface FrenchLevelResult {
+  skills: Partial<Record<SkillType, string>>;
+  overall: string;
+  frenchLevel: FrenchLevel;
+  feedback?: Partial<Record<SkillType, FrenchTaskFeedback>>;
+  /** Writing or speaking that could not be rated (no answer, or no AI). */
+  unrated?: SkillType[];
 }
 
 export interface Mistake {
@@ -708,7 +775,7 @@ export interface Evaluation {
   /** Read Aloud / Repeat Sentence: the given text marked word by word. */
   words?: WordMark[];
   createdAt: string;
-  /** True while the spoken answer's recording can be replayed (30 days). */
+  /** True while the spoken answer's recording can be replayed (1 year). */
   hasRecording?: boolean;
   /** On the history list only. */
   questionTitle?: string;
@@ -747,7 +814,7 @@ export interface ProgressSummary {
   estimate: ScoreEstimate;
   skills: SkillProgress[];
   /** JLPT only: practice accuracy in vocabulary, grammar, reading and listening. */
-  sections?: { section: string; attempts: number; accuracy: number; status: string }[] | null;
+  sections?: { section: string; attempts: number; accuracy: number; status: string; available?: number; completed?: number }[] | null;
 }
 
 export interface DailyMission {
@@ -792,9 +859,11 @@ export interface NotificationItem {
 // ---------------------------------------------------------------------------
 
 export interface SubscriptionPlan {
-  id: SubscriptionTier;
+  id: SubscriptionTier | MockPackId;
   name: string;
   priceNPR: number;
+  /** Paddle's price in whole US dollars, for learners who pay through Paddle (lib/paddle.ts). */
+  priceUSD?: number;
   durationMonths: number;
   durationDays: number;
   bonusDays: number;
@@ -810,6 +879,8 @@ export interface SubscriptionPlan {
   aiGradingsPeriod?: AIGradingsPeriod;
   /** No daily sub-test or tutor limit. Full mocks and AI gradings are counted on every plan. */
   unlimited?: boolean;
+  /** A mock pack's full mocks; absent on a plan. */
+  mockCredits?: number;
 }
 
 export interface Pagination {

@@ -5,7 +5,7 @@ import { Play, FileText, Calendar, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
-import { Mock, MockAttempt, MOCK_SCALES, isCdsSchemaExam } from '@/lib/types';
+import { CEFR_LEVELS, Mock, MockAttempt, MOCK_SCALES, isCdsSchemaExam } from '@/lib/types';
 
 /**
  * Titles for mock attempts whose mock is not in the catalogue: the IELTS
@@ -74,7 +74,7 @@ export default function ScoreReportList({
       {attempts.map(attempt => (
         <Card
           key={attempt.id}
-          className="p-5 border-border hover:border-primary/40 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          className="p-4 sm:p-5 border-border hover:border-primary/40 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4"
         >
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
@@ -93,14 +93,16 @@ export default function ScoreReportList({
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
-            <div className="text-right">
+          <div className="flex items-center justify-between gap-4 max-sm:border-t max-sm:border-border/60 max-sm:pt-3">
+            <div className="sm:text-right">
               <div className="text-[11px] font-bold text-muted-foreground uppercase">
-                {attempt.exam === 'IELTS' ? 'Band' : isCdsSchemaExam(attempt.exam) ? 'Net marks' : 'Score'}
+                {attempt.exam === 'IELTS' ? 'Band' : attempt.exam === 'FRENCH' ? 'Level' : isCdsSchemaExam(attempt.exam) ? 'Net marks' : 'Score'}
               </div>
               <div className="font-display text-2xl font-black text-foreground">
                 {attempt.exam === 'IELTS'
                   ? attempt.userScore.toFixed(1)
+                  : attempt.exam === 'FRENCH'
+                    ? CEFR_LEVELS[Math.round(attempt.userScore)] ?? '—'
                   : isCdsSchemaExam(attempt.exam)
                     ? attempt.userScore.toFixed(2)
                     : attempt.exam === 'JLPT'

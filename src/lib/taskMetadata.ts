@@ -1,5 +1,5 @@
-import { ExamType, SkillType } from './types';
-import { typeKey, typeLabel } from './syllabus';
+import { ExamType, FRENCH_LEVELS, SkillType } from './types';
+import { frenchLevelOf, SYLLABUS, typeKey, typeLabel } from './syllabus';
 import { CDS_PAPERS, CDS_SUBTASKS } from '@/cds/cdsShared';
 import { NCC_SUBTASKS } from '@/cds/nccSubtasks';
 
@@ -428,6 +428,16 @@ const JLPT_TASK_META: Record<string, TaskMeta> = Object.fromEntries(
   ]),
 );
 
+// Reading comprehension and listening (000349, 000351) are named here; the rest of French reading is grammar.
+const FRENCH_COMPREHENSION: Record<string, string> = {
+  'Notices and Signs': 'CE1', 'Messages and Emails': 'CE2', 'Articles and Reports': 'CE3', 'Letters and Opinions': 'CE4',
+  'Essays and Analysis': 'CE5', 'Literary and Specialist Texts': 'CE6',
+  'Choose the Reply': 'CO1', 'Announcements and Conversations': 'CO2', 'News and Reports': 'CO3', 'Talks and Messages': 'CO4',
+  'Lectures and Talks': 'CO5', 'Radio Commentary': 'CO6',
+};
+const frenchLevelLabel = (name: string) => FRENCH_LEVELS.find(l => l.id === frenchLevelOf(name))?.label ?? 'Beginner';
+const SYLLABUS_FRENCH_GRAMMAR = (SYLLABUS.FRENCH.reading ?? []).filter(name => !FRENCH_COMPREHENSION[name]);
+
 const TASK_META: Record<ExamType, Record<string, TaskMeta>> = {
   PTE: PTE_TASK_META,
   IELTS: IELTS_TASK_META,
@@ -442,7 +452,7 @@ const TASK_META: Record<ExamType, Record<string, TaskMeta>> = {
       skill: 'reading' as SkillType,
       color: 'bg-emerald-700 text-white',
       bgLight: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400',
-      scoreWeight: `UPSC CDS ${paper.name} · ${task.weight} a paper`,
+      scoreWeight: `CDS ${paper.name} · ${task.weight} a paper`,
     },
   ]))),
   // NCC question types, keyed as their ?type= links are.
@@ -457,6 +467,21 @@ const TASK_META: Record<ExamType, Record<string, TaskMeta>> = {
       scoreWeight: `NCC ${task.group} · ${task.weight} a paper`,
     },
   ])),
+  // French grammar, one task per chapter of the McGraw-Hill book (000346, 000350, 000353), comprehension (000349), then the TCF and TEF writing and speaking tasks (000347).
+  FRENCH: Object.fromEntries([
+    ...SYLLABUS_FRENCH_GRAMMAR.map((name, i): [string, TaskMeta] => [
+      typeKey(name),
+      { code: `G${i + 1}`, name, skill: 'reading', scoreWeight: `Grammar · ${frenchLevelLabel(name)}`, ...JLPT_VOCABULARY },
+    ]),
+    ...(['reading', 'listening'] as const).flatMap(skill => (SYLLABUS.FRENCH[skill] ?? []).filter(name => FRENCH_COMPREHENSION[name]).map((name): [string, TaskMeta] => [
+      typeKey(name),
+      { code: FRENCH_COMPREHENSION[name], name, skill, scoreWeight: `Comprehension · ${frenchLevelLabel(name)}`, ...(skill === 'listening' ? EPS_LISTENING : EPS_READING) },
+    ])),
+    ...(['writing', 'speaking'] as const).flatMap(skill => (SYLLABUS.FRENCH[skill] ?? []).map((name): [string, TaskMeta] => [
+      typeKey(name),
+      { code: `${skill === 'writing' ? 'EE' : 'EO'}${name.match(/^(?:Task|Section) (\w)/)?.[1] ?? ''}`, name, skill, scoreWeight: 'Rated by AI · NCLC', ...(skill === 'writing' ? EPS_READING : EPS_LISTENING) },
+    ])),
+  ]),
 };
 
 export function getTaskMetadata(
@@ -506,6 +531,6 @@ export function getTaskMetadata(
     skill,
     color: skillInfo.color,
     bgLight: skillInfo.bgLight,
-    scoreWeight: `Official ${exam} ${skill.charAt(0).toUpperCase() + skill.slice(1)} Practice`,
+    scoreWeight: `${exam === 'CDS' || exam === 'NCC' ? '' : 'Official '}${exam} ${skill.charAt(0).toUpperCase() + skill.slice(1)} Practice`,
   };
 }

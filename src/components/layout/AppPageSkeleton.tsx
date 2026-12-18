@@ -25,13 +25,14 @@ const VARIANT_BY_PATH: Record<string, PageSkeletonVariant> = {
 export default function AppPageSkeleton() {
   const { pathname } = useLocation();
   const [searchParams] = useSearchParams();
-  const { user } = useApp();
+  const { user, activeExam } = useApp();
 
   // Reading is its own layout, and which skill practice is showing is in the
   // query string rather than the path.
   if (pathname.startsWith('/practice') && !VARIANT_BY_PATH[pathname]) {
     if (isAdmin(user ?? null)) return <PageSkeleton variant="admin" />;
-    if (searchParams.get('skill') === 'reading') return <PageSkeleton variant="reading" />;
+    // EPS-TOPIK and JLPT reading items stand alone: no passage pane (as PracticePage's isReading).
+    if (searchParams.get('skill') === 'reading' && activeExam !== 'EPS_TOPIK' && activeExam !== 'JLPT') return <PageSkeleton variant="reading" />;
     return <PageSkeleton variant="practice" />;
   }
 

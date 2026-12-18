@@ -466,18 +466,87 @@ html.theme-switching *::after {
   40%, 60% { opacity: 1; transform: scale(1) rotate(45deg); }
 }
 
-/* Danfe waiting at the learner's stop on the Learn path: a small hop now and then. */
-.danfe-idle { animation: danfe-idle 2.8s ease-in-out infinite; transform-origin: 50% 100%; }
-@keyframes danfe-idle {
-  0%, 60%, 100% { transform: translateY(0) scaleY(1); }
-  68% { transform: translateY(0) scaleY(0.94); }
-  76% { transform: translateY(-10px) scaleY(1.03); }
-  86% { transform: translateY(0) scaleY(0.97); }
-  92% { transform: translateY(0) scaleY(1); }
+/* Learn map levels and the level card. */
+.level-number { font-size: 1.6rem; line-height: 1; color: #fff; -webkit-text-stroke: 1.5px rgba(0,0,0,.35); paint-order: stroke fill; text-shadow: 0 3px 0 rgba(0,0,0,.25); }
+.level-halo { animation: level-halo 1.8s ease-in-out infinite; }
+@keyframes level-halo { 50% { opacity: .45; transform: scale(1.06); } }
+.card-pop { animation: card-pop .45s cubic-bezier(.34,1.56,.64,1) both; }
+@keyframes card-pop { from { transform: scale(.6) translateY(30px); opacity: 0; } }
+.star-pop { animation: star-pop .5s cubic-bezier(.34,1.56,.64,1) both; }
+@keyframes star-pop { from { transform: scale(0) rotate(-40deg); opacity: 0; } }
+.play-shine::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%); transform: translateX(-120%); animation: play-shine 2.6s ease-in-out infinite; }
+@keyframes play-shine { 60%, 100% { transform: translateX(120%); } }
+/* The globe: a level shrinks and fades as it scrolls up towards the horizon (scroll-driven; browsers without it stay flat). */
+@supports (animation-timeline: view()) {
+  .globe-item { animation: globe-curve linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
 }
+@keyframes globe-curve {
+  0%, 45% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(.7); opacity: .85; }
+}
+/* The Learn map's globe: a surface tilted back towards a sky horizon; the map scrolls on it. */
+.learn-world {
+  position: relative;
+  /* Down to the screen's foot, under the floating tab bar, so no page shows round it. */
+  height: calc(100dvh - 4rem);
+  margin-bottom: calc(-1 * var(--mobile-nav-h, 0px));
+  overflow: hidden;
+  /* Palest at the horizon, about a tenth of the way down, where the land meets it. */
+  background: linear-gradient(#4dabf7, #a5d8ff 6%, #e7f5ff 12%);
+}
+/* The softening over a unit's world behind a lesson; its own class, as dark mode turns bg-white* classes solid. */
+.lesson-veil { background: rgba(255, 255, 255, .25); }
+.dark .lesson-veil { background: rgba(2, 6, 23, .55); }
+.horizon-glow { stroke: rgba(255, 255, 255, .85); }
+.dark .horizon-glow { stroke: rgba(125, 211, 252, .28); }
+.horizon-fog {
+  backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px);
+  -webkit-mask-image: linear-gradient(transparent, #000 35%, #000 60%, transparent);
+  mask-image: linear-gradient(transparent, #000 35%, #000 60%, transparent);
+}
+.dark .sky-bank { opacity: .35; } /* at night the far clouds are a faint mist, not grey lumps */
+.dark .learn-world { background: linear-gradient(#0b1023, #1e293b 6%, #334155 12%); }
+.learn-globe { position: relative; height: 100%; overflow: hidden; }
+.learn-globe-scroll {
+  position: relative;
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-width: none;
+  /* A soft first few pixels: bent up into the horizon, they make its edge smooth rather than jagged. */
+  -webkit-mask-image: linear-gradient(transparent, #000 14px);
+  mask-image: linear-gradient(transparent, #000 14px);
+}
+.level-pulse { animation: level-pulse 1.8s ease-in-out infinite; }
+@keyframes level-pulse { 50% { transform: scale(1.08); } }
+/* The Learn sky's weather (LearnPage WeatherLayer): snow drifts, rain slants, a dust gust every 5 s. */
+.learn-weather .wx-p { position: absolute; display: block; will-change: transform; }
+.wx-snow .wx-p { top: -10px; width: calc(5px * var(--s)); height: calc(5px * var(--s)); border-radius: 50%; background: #fff; box-shadow: 0 0 3px rgba(148, 163, 184, .8); opacity: .9; animation: wx-snow 7s linear infinite; }
+@keyframes wx-snow { from { transform: translate(0, 0); } 50% { transform: translate(18px, 50vh); } to { transform: translate(-6px, 100vh); } }
+.wx-rain .wx-p { top: -30px; width: 1.5px; height: calc(18px * var(--s)); border-radius: 1px; background: linear-gradient(transparent, rgba(59, 130, 246, .55)); animation: wx-rain .9s linear infinite; }
+@keyframes wx-rain { from { transform: translate(0, 0) rotate(12deg); } to { transform: translate(-22vh, 105vh) rotate(12deg); } }
+.wx-rain { background: linear-gradient(rgba(71, 85, 105, .18), transparent 40%); }
+.wx-dust .wx-p { left: -5% !important; width: calc(9px * var(--s)); height: calc(3px * var(--s)); border-radius: 50%; background: #8a5a2b; box-shadow: 0 0 4px rgba(120, 72, 30, .6); opacity: 0; animation: wx-dust 5s ease-in infinite; }
+@keyframes wx-dust {
+  0%, 62% { transform: translate(0, 0); opacity: 0; }
+  66% { opacity: .85; }
+  100% { transform: translate(115vw, -40px); opacity: 0; }
+}
+.wx-dust-haze { position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(176, 112, 52, .55), transparent); opacity: 0; animation: wx-gust 5s ease-in-out infinite; }
+@keyframes wx-gust { 0%, 60% { opacity: 0; transform: translateX(-60%); } 78% { opacity: 1; } 100% { opacity: 0; transform: translateX(60%); } }
+@media (prefers-reduced-motion: reduce) { .learn-weather { display: none; } }
+/* The sky by weather, same stops as .learn-world's clear blue: grey winter, dark rain, hazy amber dust. */
+.wx-sky-snow { background: linear-gradient(#93abc2, #d3e0ec 6%, #f3f7fb 12%, transparent 12.1%); }
+.wx-sky-rain { background: linear-gradient(#55677a, #8d9daf 6%, #c6d0da 12%, transparent 12.1%); }
+.wx-sky-night { background: radial-gradient(1.5px 1.5px at 20% 3%, #fff, transparent), radial-gradient(1px 1px at 70% 2%, #fff, transparent), radial-gradient(1.5px 1.5px at 85% 6%, #fff, transparent), radial-gradient(1px 1px at 40% 5%, #fff, transparent), linear-gradient(#1e2a5a, #4c4f8f 6%, #f0a37a 12%, transparent 12.1%); }
+.wx-sky-dust { background: linear-gradient(#d4914a, #eebf84 6%, #f8e4c4 12%, transparent 12.1%); }
+/* Learn path scenery (lib/learn/scenes.ts): calm, only clouds drift and smoke rises. */
+.scene-cloud { animation: scene-drift 60s ease-in-out infinite alternate; }
+@keyframes scene-drift { from { transform: translateX(-60px); } to { transform: translateX(60px); } }
+.scene-smoke { transform-box: fill-box; transform-origin: center; opacity: 0; animation: scene-puff 4s ease-out infinite; }
+@keyframes scene-puff { from { transform: translateY(0) scale(.5); opacity: .8; } to { transform: translate(-14px, -34px) scale(2); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .danfe-idle { animation: none; }
+  [class*="scene-"], .level-pulse, .level-halo, .card-pop, .star-pop, .play-shine::after, .globe-item { animation: none; }
   .proud-pop, .proud-bob, .proud-glow, .proud-rays, .proud-spark { animation: none; }
   .proud-glow { opacity: 0; }
 }

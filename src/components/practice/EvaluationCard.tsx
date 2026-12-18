@@ -26,18 +26,22 @@ interface Props {
 export default function EvaluationCard({ evaluation, xpAwarded, taskType, notes = [], answer, answerTitle = 'Your answer', answerLegend, belowScore }: Props) {
   const scale = SCALE[evaluation.exam] ?? SCALE.PTE;
   const score = evaluation.estimatedScore;
-  const fraction = score === null ? null : (score - scale.min) / (scale.max - scale.min);
-  const tone = toneFor(fraction);
   // The server encodes an empty list as null, so none of these can be assumed.
   const criteria = evaluation.criteria ?? [];
   const fixes = evaluation.sentenceFeedback ?? [];
   const suggestions = evaluation.suggestions ?? [];
+  const isFrench = evaluation.exam === 'FRENCH';
+  const strengths = isFrench ? evaluation.strengths ?? [] : [];
+  // French: the ring is the TCF mark, the four /5 marks added (out of 20); the NCLC under it is IRCC's table for that mark.
+  const tcfMark = isFrench && score !== null && criteria.length > 0 ? criteria.reduce((sum, c) => sum + c.score, 0) : null;
+  const ring = tcfMark !== null ? { value: tcfMark, max: 20, fraction: tcfMark / 20 } : { value: score, max: scale.max, fraction: score === null ? null : (score - scale.min) / (scale.max - scale.min) };
+  const tone = toneFor(ring.fraction);
   const skills = taskType ? pteSkillScores(taskType, { evaluation, xpAwarded }) : undefined;
 
   // The answer and its fixes share one tab, fixes underneath, so both read together.
+  // No "Stronger version" tab: the learner's own answer only (the user's decision of 2026-12-18).
   const tabs = [
-    answer || fixes.length > 0 || suggestions.length > 0 ? { id: 'answer', label: answer ? answerTitle : `Fixes (${fixes.length})` } : null,
-    evaluation.modelRewrite ? { id: 'rewrite', label: 'Stronger version' } : null,
+    answer || fixes.length > 0 || suggestions.length > 0 || strengths.length > 0 ? { id: 'answer', label: answer ? answerTitle : `Fixes (${fixes.length})` } : null,
   ].filter((t): t is { id: string; label: string } => t !== null);
 
   return (
@@ -56,12 +60,15 @@ export default function EvaluationCard({ evaluation, xpAwarded, taskType, notes 
 
       {/* The overall score, then the traits beside it. */}
       <div className="flex flex-col gap-4 border-t border-border p-4 first:border-t-0 sm:flex-row sm:items-center sm:gap-6 sm:px-5">
-        <div className={cn('flex shrink-0 flex-col items-center gap-1', criteria.length > 0 && 'sm:border-r sm:border-border sm:pr-6')} title="A practice estimate, not an official result.">
-          <ScoreRing fraction={fraction ?? 0} tone={tone} className="h-20 w-20">
-            <span className="font-display text-2xl font-bold leading-none text-foreground">{score ?? '—'}</span>
-            <span className="mt-0.5 text-[11px] text-muted-foreground">of {scale.max}</span>
+        <div
+          className={cn('flex shrink-0 flex-col items-center gap-1', criteria.length > 0 && 'sm:border-r sm:border-border sm:pr-6')}
+          title={tcfMark !== null ? `TCF mark: the four marks added, ${tcfMark} out of 20. NCLC ${score} from IRCC's TCF Canada table. A practice estimate, not an official result.` : 'A practice estimate, not an official result.'}
+        >
+          <ScoreRing fraction={ring.fraction ?? 0} tone={tone} className="h-20 w-20">
+            <span className="font-display text-2xl font-bold leading-none text-foreground">{ring.value ?? '—'}</span>
+            <span className="mt-0.5 text-[11px] text-muted-foreground">of {ring.max}</span>
           </ScoreRing>
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{score === null ? 'Not rated' : 'Overall'}</span>
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{score === null ? 'Not rated' : tcfMark !== null ? `TCF mark · NCLC ${score}` : 'Overall'}</span>
         </div>
         {criteria.length > 0 && (
           <div className="min-w-0 flex-1">
@@ -83,6 +90,14 @@ export default function EvaluationCard({ evaluation, xpAwarded, taskType, notes 
           {/* data-dictionary: any word in the answer, its fixes or the rewrite can be looked up. */}
           <TabsContent value="answer" data-dictionary className={cn(PANEL, 'max-h-80 space-y-4')}>
             {answer}
+            {strengths.length > 0 && (
+              <div className={cn('space-y-2', answer && 'border-t border-border pt-3')} data-testid="strengths">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">What went well</h4>
+                <ul className="space-y-1.5">
+                  {strengths.map((s, i) => <li key={i} className="rounded-lg bg-emerald-500/5 px-3 py-2 text-sm leading-relaxed text-foreground">{s}</li>)}
+                </ul>
+              </div>
+            )}
             {fixes.length > 0 && (
               <div className={cn('space-y-2', answer && 'border-t border-border pt-3')}>
                 {answer && <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Fixes ({fixes.length})</h4>}
@@ -111,11 +126,6 @@ export default function EvaluationCard({ evaluation, xpAwarded, taskType, notes 
               </div>
             )}
           </TabsContent>
-          {evaluation.modelRewrite && (
-            <TabsContent value="rewrite" data-dictionary className={PANEL}>
-              <p className="whitespace-pre-line text-sm leading-relaxed text-foreground">{evaluation.modelRewrite}</p>
-            </TabsContent>
-          )}
         </Tabs>
       )}
     </div>

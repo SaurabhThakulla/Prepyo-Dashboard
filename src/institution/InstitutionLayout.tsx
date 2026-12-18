@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { Building2, ChevronLeft, ChevronRight, ClipboardCheck, CreditCard, Layers, Loader2, LogOut, LucideIcon, Menu, Moon, Settings, Sun, Users, Wallet } from 'lucide-react';
+import { Building2, ChevronLeft, ChevronRight, ClipboardCheck, Layers, Loader2, LogOut, LucideIcon, Menu, Moon, Settings, Sun, Users, Wallet } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { formatExamDate } from '@/lib/dates';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -33,7 +33,6 @@ const NAV: { id: InstitutionSection; label: string; icon: LucideIcon }[] = [
   { id: 'batches', label: 'Batches', icon: Layers },
   { id: 'mocks', label: 'Institute Mocks', icon: ClipboardCheck },
   { id: 'fees', label: 'Fees', icon: Wallet },
-  { id: 'subscription', label: 'Subscription', icon: CreditCard },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 

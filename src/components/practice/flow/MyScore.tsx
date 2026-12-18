@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import type { AnswerSubmission, PracticeAttempt, Question } from '@/lib/types';
 import { READING_TYPES } from '@/lib/readingTypes';
 import ListeningPartResult, { partMarks, type MarkedAnswer, type ResultGroup } from '@/components/listening/ListeningPartResult';
-import { SCALE } from '../PracticeResultCard';
+import { OthersAnswer, SCALE } from '../PracticeResultCard';
 import PracticeResultDialog from '../PracticeResultDialog';
 import { onExamScale, SetResultSummary, TONE, toneFor, type Tone } from '../ResultParts';
 import { pastTries, submissionFromDisplay, tryIds, useCommunity, usePracticeHistory, useReviews, type PastTry } from './history';
@@ -135,6 +135,7 @@ export default function MyScore({ questionIds, bySitting = false, bySet = false,
       </div>
 
       {open && open.kind !== 'sitting' && (
+        <OthersAnswer.Provider value={othersOpen}>
         <PracticeResultDialog
           title={`${whose} · ${when(open.at)}`}
           description={othersOpen ? "How another learner's answer was marked, with their recording if they spoke. Their name is never shown." : undefined}
@@ -144,6 +145,7 @@ export default function MyScore({ questionIds, bySitting = false, bySet = false,
           open
           onOpenChange={o => !o && setOpen(null)}
         />
+        </OthersAnswer.Provider>
       )}
       {open?.kind === 'sitting' && (groups ? (
         <PastPartResult entry={open} groups={groups} title={`${othersOpen ? whose : resultTitle} · ${when(open.at)}`} onClose={() => setOpen(null)} />
@@ -289,11 +291,17 @@ interface Summary {
   breakdown: string[];
 }
 
-function summarise(entry: PastTry, questions?: Question[], reviews: Record<string, Question> = {}): Summary {
+export function summarise(entry: PastTry, questions?: Question[], reviews: Record<string, Question> = {}): Summary {
   if (entry.kind === 'evaluation') {
     const e = entry.evaluation;
     const scale = SCALE[e.exam] ?? SCALE.PTE;
     const score = e.estimatedScore;
+    const criteria = e.criteria ?? [];
+    // French, as its result card shows it: the TCF mark (the four /5 marks added, out of 20), NCLC under it.
+    if (e.exam === 'FRENCH' && score !== null && criteria.length > 0) {
+      const mark = criteria.reduce((sum, c) => sum + c.score, 0);
+      return { score: String(mark), value: mark, outOf: 20, fraction: mark / 20, tone: toneFor(mark / 20), breakdown: [`TCF mark · NCLC ${score}`] };
+    }
     const fraction = score === null ? null : (score - scale.min) / (scale.max - scale.min);
     return {
       score: score === null ? '—' : String(score),

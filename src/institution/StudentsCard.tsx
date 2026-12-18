@@ -453,8 +453,6 @@ export default function StudentsPage({ account, exams }: Props) {
             value={`${creditsLeft} left`}
             note={`${creditStudents} using a credit now`}
             progress={creditStudents + creditsLeft ? (creditStudents / (creditStudents + creditsLeft)) * 100 : 0}
-            action="Buy"
-            to={sectionPath(institution.code, 'subscription')}
           />
         )}
         {showSubscription && (
@@ -468,8 +466,6 @@ export default function StudentsPage({ account, exams }: Props) {
                 ? `${subscribed ? 'Renew by' : 'Ended'} ${shortDate(institution.epsJlptUntil)} · ${subscriptionStudents} students`
                 : `${subscriptionStudents} students · monthly subscription`
             }
-            action={subscribed ? 'Renew' : 'Subscribe'}
-            to={sectionPath(institution.code, 'subscription')}
           />
         )}
         <Kpi

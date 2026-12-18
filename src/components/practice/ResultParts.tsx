@@ -16,6 +16,7 @@ export const SCALE: Record<ExamType, { min: number; max: number; label: string }
   JLPT: { min: 0, max: 180, label: 'JLPT score' },
   CDS: { min: 0, max: 300, label: 'CDS score' },
   NCC: { min: 0, max: 350, label: 'NCC written score' },
+  FRENCH: { min: 1, max: 12, label: 'NCLC level' },
 };
 
 /**

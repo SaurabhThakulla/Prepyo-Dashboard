@@ -210,7 +210,10 @@ export default function MockPaperList({
               <div
                 key={paper.id}
                 id={`mock-paper-item-${paper.number}`}
-                className={`p-3.5 sm:p-4 rounded-2xl border transition-all duration-200 bg-white dark:bg-[#111622] ${page ? 'flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4' : 'space-y-3'} ${
+                className={`p-3.5 sm:p-4 rounded-2xl border transition-all duration-200 bg-white dark:bg-[#111622] ${
+                  // On a phone a test not started is one row with its Start button; the others have their buttons below.
+                  page ? `flex ${paper.status === 'not_started' ? '' : 'flex-col'} sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4` : 'space-y-3'
+                } ${
                   isSelected
                     ? 'border-primary/60 ring-2 ring-primary/20 shadow-md'
                     : 'border-slate-200/80 dark:border-white/10 hover:border-primary/40 dark:hover:border-primary/40 shadow-xs'
@@ -219,12 +222,12 @@ export default function MockPaperList({
                 {/* Header row: Test Number + Title + Status badges */}
                 <div className={`flex items-start justify-between gap-2.5 ${page ? 'flex-1 min-w-0 sm:items-center' : ''}`}>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
+                    <div className="flex items-center gap-x-2 gap-y-0.5 flex-wrap">
                       <span className="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
                         Test {paper.number}
                       </span>
-                      <span className="text-slate-400 dark:text-slate-500">·</span>
-                      <span className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium truncate max-w-[220px] sm:max-w-md">
+                      <span className="hidden text-slate-400 sm:inline dark:text-slate-500">·</span>
+                      <span className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium max-sm:basis-full sm:truncate sm:max-w-md">
                         {paper.title || `${exam} ${section} Test ${paper.number}`}
                       </span>
 
@@ -234,7 +237,7 @@ export default function MockPaperList({
                   </div>
 
                   {/* Status Badge */}
-                  <div className="shrink-0">
+                  <div className={`shrink-0 ${page && paper.status === 'not_started' ? 'hidden sm:block' : ''}`}>
                     {paper.status === 'not_started' && (
                       <span className="px-2.5 py-1 text-[11px] font-semibold rounded-full bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300">
                         Not Started
@@ -260,7 +263,7 @@ export default function MockPaperList({
                 </div>
 
                 {/* Action buttons row */}
-                <div className={`flex items-center justify-end gap-2 ${page ? 'shrink-0' : 'pt-1 border-t border-slate-100 dark:border-white/5'}`}>
+                <div className={`flex items-center justify-end gap-2 ${page ? `shrink-0 ${paper.status === 'not_started' ? '' : 'max-sm:[&>button]:flex-1 max-sm:[&>button]:justify-center'}` : 'pt-1 border-t border-slate-100 dark:border-white/5'}`}>
                   {paper.status === 'not_started' && (
                     <button
                       type="button"

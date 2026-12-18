@@ -1,15 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, Flame, Heart, Lock, RotateCcw, Target, X, Zap } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Flame, Heart, Lock, RotateCcw, Star, Target, X, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { findLesson, lessonHref, type Exercise } from '@/data/learnKorean';
 import { ChoiceCard, MatchCard, TaskIntroCard, TeachCard } from '@/components/learn/exercises';
 import { useLearnProgress } from '@/lib/hooks/useLearnProgress';
 import { useLearnCourse } from '@/lib/learn/course';
 import danfeProud from '@/assets/danfe-proud.svg';
-import { lessonState, prerequisite } from '@/lib/learn/progress';
+import { lessonState, prerequisite, starsFor } from '@/lib/learn/progress';
 import { buildUnitTest, UNIT_TEST_LIVES } from '@/lib/learn/unitTest';
 import { stopSpeech, useLearnVoice } from '@/lib/learn/speech';
+import { sceneImage } from '@/lib/learn/scenes';
+import { playSfx } from '@/lib/learn/sfx';
 
 type Phase = 'answer' | 'checked';
 
@@ -110,6 +112,7 @@ function LessonRun({ unitId, lessonId }: { unitId: string; lessonId: string }) {
   const check = () => {
     if (exercise.kind !== 'choice' || selected === null) return;
     setPhase('checked');
+    playSfx(selected === exercise.answer ? 'right' : 'wrong');
     if (selected !== exercise.answer) {
       setMistakes(m => m + 1);
       // In a lesson a miss comes round again; in a test it only costs a life.
@@ -151,6 +154,7 @@ function LessonRun({ unitId, lessonId }: { unitId: string; lessonId: string }) {
   if (failed) {
     return (
       <Centered>
+        <UnitBackdrop unitId={unit.id} />
         <div className="flex h-20 w-20 items-center justify-center rounded-full bg-rose-100 dark:bg-rose-950">
           <Heart className="h-10 w-10 text-rose-500" />
         </div>
@@ -171,6 +175,7 @@ function LessonRun({ unitId, lessonId }: { unitId: string; lessonId: string }) {
   if (result) {
     return (
       <Finished
+        unitId={unit.id}
         title={lesson.title}
         earned={result.earned}
         mistakes={mistakes}
@@ -184,7 +189,8 @@ function LessonRun({ unitId, lessonId }: { unitId: string; lessonId: string }) {
   }
 
   return (
-    <div className="flex min-h-[calc(100dvh-4rem)] flex-col">
+    <div className="relative isolate flex min-h-[calc(100dvh-4rem)] flex-col">
+      <UnitBackdrop unitId={unit.id} />
       <header className="sticky top-0 z-10 bg-background/95 backdrop-blur border-b border-border/60">
         <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
           <button
@@ -241,12 +247,13 @@ function LessonRun({ unitId, lessonId }: { unitId: string; lessonId: string }) {
 
       <footer
         data-lesson-keys
-        className={`sticky bottom-0 border-t-2 ${
+        // Frosted glass over the lesson's scene, not a solid slab; tinted green or red once checked.
+        className={`sticky bottom-0 border-t backdrop-blur-md ${
           phase === 'checked'
             ? correct
-              ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/60'
-              : 'border-rose-200 bg-rose-50 dark:border-rose-900 dark:bg-rose-950/60'
-            : 'border-border bg-background'
+              ? 'border-emerald-300/60 bg-emerald-50/80 dark:border-emerald-800/60 dark:bg-emerald-950/60'
+              : 'border-rose-300/60 bg-rose-50/80 dark:border-rose-800/60 dark:bg-rose-950/60'
+            : 'border-white/40 bg-white/20 dark:border-white/10 dark:bg-black/25'
         }`}
       >
         <div className="mx-auto flex max-w-2xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -297,7 +304,19 @@ function LessonRun({ unitId, lessonId }: { unitId: string; lessonId: string }) {
   );
 }
 
+/** The unit's own world behind the lesson, as on its stretch of the map, softened so the cards stay easy to read. */
+function UnitBackdrop({ unitId }: { unitId: string }) {
+  const image = useMemo(() => sceneImage(unitId), [unitId]);
+  return (
+    <>
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10" style={{ backgroundImage: image, backgroundSize: '1800px 1000px', backgroundPosition: 'center top' }} />
+      <div aria-hidden className="lesson-veil pointer-events-none fixed inset-0 -z-10" />
+    </>
+  );
+}
+
 function Finished({
+  unitId,
   title,
   earned,
   mistakes,
@@ -307,6 +326,7 @@ function Finished({
   practiceHref,
   practiceCode,
 }: {
+  unitId: string;
   title: string;
   earned: number;
   mistakes: number;
@@ -316,12 +336,23 @@ function Finished({
   practiceHref?: string;
   practiceCode?: string;
 }) {
+  useEffect(() => playSfx('done'), []);
   return (
     <Centered>
+      <UnitBackdrop unitId={unitId} />
       <ProudDanfe />
       <div className="space-y-1">
         <h1 className="font-display text-2xl sm:text-3xl font-bold">Lesson complete!</h1>
         <p className="text-sm text-muted-foreground">{title}</p>
+      </div>
+      <div className="flex items-end gap-2" aria-label={`${starsFor(mistakes)} of 3 stars`}>
+        {[0, 1, 2].map(k => (
+          <Star
+            key={k}
+            style={{ animationDelay: `${k * 0.25}s` }}
+            className={`star-pop ${k === 1 ? 'h-14 w-14 -translate-y-2' : 'h-11 w-11'} ${k < starsFor(mistakes) ? 'fill-amber-400 text-amber-600' : 'fill-muted text-muted-foreground/40'}`}
+          />
+        ))}
       </div>
       <div className="grid w-full max-w-sm grid-cols-3 gap-3">
         <Stat icon={<Zap className="h-5 w-5 text-amber-500" />} value={`+${earned}`} label="XP" />
@@ -337,7 +368,8 @@ function Finished({
         )}
         {nextHref && (
           <Button asChild size="lg" className="h-12 rounded-2xl border-b-4 border-emerald-700 bg-emerald-500 font-bold text-white hover:bg-emerald-600">
-            <Link to={nextHref}>Next: {nextTitle} <ArrowRight className="ml-1 h-4 w-4" /></Link>
+            {/* Back to the map first: the train rides to the next stop, then the lesson opens. */}
+            <Link to={`/learn?then=${encodeURIComponent(nextHref)}`}>Next: {nextTitle} <ArrowRight className="ml-1 h-4 w-4" /></Link>
           </Button>
         )}
         <Button asChild variant="outline" size="lg" className="h-12 rounded-2xl font-bold">

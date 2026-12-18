@@ -555,7 +555,7 @@ export default function PassageReader({
       <div className="flex items-center justify-between gap-3 border-b border-border/70 pb-2 shrink-0">
         <h2 className="min-w-0 truncate font-sans text-sm text-muted-foreground">
           <span className="font-bold tracking-wide text-foreground uppercase">Passage {passageNumber}</span>
-          {' · '}{questionRange} · 20 min
+          <span className="hidden sm:inline">{' · '}{questionRange} · 20 min</span>
         </h2>
 
         <div className="flex items-center gap-1 shrink-0">
@@ -586,7 +586,7 @@ export default function PassageReader({
             <ZoomOut className="w-3.5 h-3.5" />
           </button>
 
-          <span className="text-xs font-mono font-bold px-0.5 text-muted-foreground select-none">
+          <span className="hidden text-xs font-mono font-bold px-0.5 text-muted-foreground select-none sm:inline">
             {textSize.toUpperCase()}
           </span>
 
@@ -632,7 +632,7 @@ export default function PassageReader({
           {passage.paragraphs.map((paragraph, index) => (
             <p
               key={paragraph.label || index}
-              className={`${fontClass} font-medium text-slate-900 dark:text-slate-100 selection:bg-blue-600 selection:text-white text-justify sm:text-left ${currentStyles.body} ${
+              className={`${fontClass} font-medium text-slate-900 dark:text-slate-100 selection:bg-blue-600 selection:text-white text-left ${currentStyles.body} ${
                 showLabels && paragraph.label ? 'relative pl-6 sm:pl-7' : ''
               }`}
             >

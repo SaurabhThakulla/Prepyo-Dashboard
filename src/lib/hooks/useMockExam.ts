@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, errorMessage } from '@/lib/api';
 import { useApp } from '@/context/AppContext';
 import { useToast } from '@/components/ui/toast';
-import { AnswerSubmission, Mock, MockAttempt, MockSubmitOutcome, Question, isCdsSchemaExam } from '@/lib/types';
+import { AnswerSubmission, FRENCH_LEVEL_CHECK_ID, Mock, MockAttempt, MockSubmitOutcome, Question, isCdsSchemaExam } from '@/lib/types';
 import { PaperState, timedSection, timedSections } from '@/lib/mockSections';
 import { cdsApi } from '@/cds/cdsApi';
 import { cdsKeys, cdsMockAttempt, cdsQuestion } from '@/cds/cdsShared';
@@ -98,10 +98,26 @@ export function useMockExam(onAttemptFinished: (attempt: MockAttempt) => void, i
         void queryClient.invalidateQueries({ queryKey: ['cds'] });
         return;
       }
-      const result = await api.post<MockSubmitOutcome>(`/mocks/${activeMock.id}/submit`, {
-        answers: Object.values(answers),
-        durationSeconds: Math.max(0, elapsed),
-      });
+      // The French level check rates its spoken answer from the recording, sent apart from the answers.
+      const spoken = Object.values(answers).find(answer => answer.audio);
+      const result = activeMock.id === FRENCH_LEVEL_CHECK_ID
+        ? await api.post<MockSubmitOutcome>('/french/level-check/submit', {
+          answers: Object.values(answers).map(({ audio: _audio, ...answer }) => answer),
+          durationSeconds: Math.max(0, elapsed),
+          speaking: spoken?.audio && { questionId: spoken.questionId, audio: spoken.audio.base64, format: spoken.audio.format, durationSeconds: spoken.audio.durationSeconds },
+        })
+        : activeMock.exam === 'FRENCH'
+          // TCF / TEF mocks: every speaking task's recording, rated with the writing on submit.
+          ? await api.post<MockSubmitOutcome>(`/french/mocks/${activeMock.id}/submit`, {
+            answers: Object.values(answers).map(({ audio: _audio, ...answer }) => answer),
+            durationSeconds: Math.max(0, elapsed),
+            speaking: Object.values(answers).filter(answer => answer.audio).map(({ questionId, audio }) => (
+              { questionId, audio: audio!.base64, format: audio!.format, durationSeconds: audio!.durationSeconds })),
+          })
+          : await api.post<MockSubmitOutcome>(`/mocks/${activeMock.id}/submit`, {
+          answers: Object.values(answers),
+          durationSeconds: Math.max(0, elapsed),
+        });
       setOutcome(result);
       onAttemptFinished(result.attempt);
       await refreshUser();

@@ -58,7 +58,8 @@ export default function DashboardPage() {
 
   const { institution } = account;
   // Students used to have a page of their own; they are the main page now.
-  if (section === 'students') return <Navigate to={dashboardPath(institution.code) + search} replace />;
+  // The Subscription page is hidden from admins for now; Prepyo sets credits and plans.
+  if (section === 'students' || section === 'subscription') return <Navigate to={dashboardPath(institution.code) + search} replace />;
   // An admin only ever sees their own institution, whatever address they typed.
   if (code !== institution.code) return <Navigate to={sectionPath(institution.code, section in TITLES ? section : 'overview')} replace />;
   if (!(section in TITLES)) return <Navigate to={dashboardPath(institution.code)} replace />;

@@ -63,7 +63,7 @@ export default function ReadingGroupCard({
           <span className="inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full bg-white/15 px-1.5 text-[11px] font-bold">
             {code}
           </span>
-          <h2 className="min-w-0 flex-1 truncate text-base sm:text-lg font-bold leading-tight">{group.typeName}</h2>
+          <h2 className="min-w-0 flex-1 text-base sm:truncate sm:text-lg font-bold leading-tight">{group.typeName}</h2>
           <span className="shrink-0 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums">
             {answered}/{total} answered
           </span>

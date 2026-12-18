@@ -310,11 +310,11 @@ export default function FullMockPanel() {
             </div>
           </div>
           <section className="w-full overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-            <ol className="grid grid-cols-2 gap-3 p-4 sm:p-5 lg:grid-cols-4">
+            <ol className="grid gap-2 p-3 sm:grid-cols-2 sm:gap-3 sm:p-5 lg:grid-cols-4">
               {FULL_MOCK_SECTIONS.map((section, i) => {
                 const Icon = SECTION_ICONS[section.skill];
                 return (
-                  <li key={section.skill} className="flex items-start gap-3 rounded-xl border border-border bg-background p-3">
+                  <li key={section.skill} className="flex items-start gap-3 rounded-xl border border-border bg-background p-2.5 max-sm:items-center sm:p-3">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                       <Icon className="h-4 w-4" />
                     </span>
@@ -334,10 +334,10 @@ export default function FullMockPanel() {
                   ? `Uses ${IELTS_FULL_MOCK_CREDITS} of your AI credits. The sections do not use your daily sub-tests.`
                   : left > 0
                   ? `Uses one of your full mock tests (${limitLabel(left, !Number.isFinite(left))} left). The sections do not use your daily sub-tests.`
-                  : 'You have used the full mock tests in your plan.'}{' '}
+                  : 'You have used all your full mock tests.'}{' '}
                 {left <= 0 && !isInstitutionStudent(user) && (
                   <button type="button" className="font-semibold underline" onClick={() => navigate('/subscription')}>
-                    See plans
+                    Get more
                   </button>
                 )}
               </p>

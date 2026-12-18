@@ -24,7 +24,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { examLabel, EXAM_MAX_SCORE, ExamType, SkillType } from '@/lib/types';
+import { examLabel, EXAM_MAX_SCORE, ExamType, FRENCH_LEVELS, FrenchLevel, SkillType } from '@/lib/types';
 import { SYLLABUS, taskInstruction, taskSummary } from '@/lib/syllabus';
 import { getTaskMetadata } from '@/lib/taskMetadata';
 import {
@@ -51,6 +51,11 @@ export interface DrawerItem {
 const typesOf = (item: DrawerItem) => item.typeNames ?? (item.typeName ? [item.typeName] : []);
 
 const LEVELS = ['easy', 'medium', 'hard'];
+// French questions are easy, medium or hard; a learner knows them as Beginner A1–A2, Intermediate B1–B2, Advanced C1–C2.
+const FRENCH_DIFFICULTY: Record<FrenchLevel, string> = { beginner: 'easy', intermediate: 'medium', advanced: 'hard' };
+const FRENCH_LEVEL_NAMES: Record<string, string> = Object.fromEntries(
+  FRENCH_LEVELS.map(l => [FRENCH_DIFFICULTY[l.id], `${l.label} · ${l.cefr}`]),
+);
 const IMAGE_KINDS: Record<string, string> = {
   bar: 'Bar chart',
   line: 'Line graph',
@@ -71,8 +76,10 @@ function present(items: DrawerItem[], field: 'difficulty' | 'imageKind' | 'typeN
 }
 
 /** One filter as a dropdown in the header; hidden when there is nothing to choose between. */
-function FilterSelect({ label, allLabel, options, value, onChange, total: allCount }: {
+function FilterSelect({ label, allLabel, options, value, onChange, total: allCount, names }: {
   label: string;
+  /** Display names for option ids, where the id is not the name. */
+  names?: Record<string, string>;
   allLabel: string;
   options: (readonly [string, number])[];
   value: string;
@@ -81,7 +88,7 @@ function FilterSelect({ label, allLabel, options, value, onChange, total: allCou
   total?: number;
 }) {
   if (options.length < 2) return null;
-  const nameOf = (id: string) => IMAGE_KINDS[id] ?? id.charAt(0).toUpperCase() + id.slice(1);
+  const nameOf = (id: string) => names?.[id] ?? IMAGE_KINDS[id] ?? id.charAt(0).toUpperCase() + id.slice(1);
   const total = allCount ?? options.reduce((sum, [, count]) => sum + count, 0);
   const item = (id: string, text: string, count: number) => (
     <DropdownMenuRadioItem
@@ -100,11 +107,11 @@ function FilterSelect({ label, allLabel, options, value, onChange, total: allCou
         aria-label={label}
         className="flex h-10 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-xl bg-white px-3 text-left text-sm shadow-lg shadow-black/10 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-white/30 sm:w-52 sm:flex-none dark:bg-white/10 dark:hover:bg-white/15"
       >
-        <span className="shrink-0 text-xs font-medium text-slate-400 dark:text-slate-300">{label}</span>
+        <span className="shrink-0 text-xs font-semibold text-slate-600 dark:text-slate-300">{label}</span>
         <span className="min-w-0 flex-1 truncate font-semibold text-slate-800 dark:text-white">
           {value === 'all' ? 'All' : nameOf(value)}
         </span>
-        <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+        <ChevronDown className="h-4 w-4 shrink-0 text-slate-600 dark:text-slate-300" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-h-96 w-[min(22rem,calc(100vw-2rem))] overflow-y-auto">
         <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
@@ -133,6 +140,8 @@ interface QuestionDrawerProps<T extends DrawerItem> {
   onRetry?: () => void;
   onSelectQuestion: (question: T) => void;
   onResetCompleted?: () => void;
+  /** A French learner's own level: their list opens at it. */
+  frenchLevel?: FrenchLevel;
 }
 
 type FilterTab = 'all' | 'done' | 'remaining';
@@ -154,6 +163,7 @@ export default function QuestionDrawer<T extends DrawerItem>({
   onRetry,
   onSelectQuestion,
   onResetCompleted,
+  frenchLevel,
 }: QuestionDrawerProps<T>) {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState<FilterTab>('all');
@@ -172,21 +182,24 @@ export default function QuestionDrawer<T extends DrawerItem>({
     setScoresMap(getExamQuestionRecords(exam));
   }, [exam, completedIds]);
 
-  // Another task's list starts unfiltered.
+  // Another task's list starts unfiltered, but a French learner's opens at their level when it has any.
+  const isFrench = exam === 'FRENCH';
+  const ownLevel = isFrench && frenchLevel ? FRENCH_DIFFICULTY[frenchLevel] : undefined;
+  const startLevel = ownLevel && questions.some(q => q.difficulty === ownLevel) ? ownLevel : 'all';
   useEffect(() => {
-    setLevel('all');
+    setLevel(startLevel);
     setImageKind('all');
     setTaskType('all');
-  }, [exam, skill, typeKey]);
+  }, [exam, skill, typeKey, startLevel]);
 
   // Reset pagination when filters change
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
   }, [searchQuery, activeFilter, level, imageKind, taskType, questions]);
 
-  // PTE always offers the level filter, even while a task's bank sits at one level.
+  // PTE and French always offer the level filter, even while a task's bank sits at one level.
   const levels = useMemo(
-    () => exam === 'PTE'
+    () => exam === 'PTE' || exam === 'FRENCH'
       ? LEVELS.map(value => [value, questions.filter(q => q.difficulty === value).length] as const)
       : present(questions, 'difficulty', LEVELS),
     [questions, exam],
@@ -352,7 +365,7 @@ export default function QuestionDrawer<T extends DrawerItem>({
           </div>
           {!isLoading && (
             <div className="flex flex-wrap gap-2">
-              <FilterSelect label="Level" allLabel="All levels" options={levels} value={level} onChange={setLevel} />
+              <FilterSelect label="Level" allLabel="All levels" options={levels} value={level} onChange={setLevel} names={isFrench ? FRENCH_LEVEL_NAMES : undefined} />
               <FilterSelect label="Type" allLabel="All types" options={taskTypes} value={taskType} onChange={setTaskType} total={questions.length} />
               <FilterSelect label="Picture" allLabel="All pictures" options={imageKinds} value={imageKind} onChange={setImageKind} />
               {/* Done or not, last: in the row's corner. */}

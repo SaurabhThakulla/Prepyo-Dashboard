@@ -78,13 +78,13 @@ export function sectionLabel(skill: FullMockSkill): string {
 export const IELTS_FULL_MOCK_CREDITS = 9;
 
 /**
- * Full mocks left in the plan. Every plan counts them, unlimited ones included,
+ * Full mocks left in the plan and the packs bought. Every plan counts them, unlimited ones included,
  * except an institution's, whose full mocks are paid in AI credits.
  */
 export function fullMocksLeft(
-  sub?: { totalMockTestsAllowed: number; mockTestsUsed: number; fullMocksFromPool?: boolean } | null,
+  sub?: { totalMockTestsAllowed: number; mockTestsUsed: number; fullMocksFromPool?: boolean; mockPackLeft?: number } | null,
 ): number {
   if (!sub) return 0;
   if (sub.fullMocksFromPool) return Number.POSITIVE_INFINITY;
-  return Math.max(0, (sub.totalMockTestsAllowed ?? 0) - (sub.mockTestsUsed ?? 0));
+  return Math.max(0, (sub.totalMockTestsAllowed ?? 0) - (sub.mockTestsUsed ?? 0)) + (sub.mockPackLeft ?? 0);
 }

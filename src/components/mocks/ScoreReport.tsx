@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { AlertCircle, ArrowLeft, Award, BookOpen, CheckCircle2, Clock, Headphones, ListChecks, RotateCcw, Target } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useApp } from '@/context/AppContext';
 import { Card } from '@/components/ui/card';
 import { ScoreRing, TONE, toneFor } from '@/components/practice/ResultParts';
 import { EXAM_LABELS, EXAM_MAX_SCORE, MOCK_SCALES, MockAttempt, MockSubmitOutcome, isCdsSchemaExam } from '@/lib/types';
+import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import MockAnswerReview from '@/components/mocks/MockAnswerReview';
 import IeltsTestReport from '@/components/mocks/ielts/IeltsTestReport';
@@ -27,6 +29,14 @@ interface ScoreReportProps {
 export default function ScoreReport({ attempt, outcome, onBack, onRedo }: ScoreReportProps) {
   const { user } = useApp();
   const [reviewing, setReviewing] = useState(false);
+  // JFT-Basic's score card adds its four sections, counted from the same answers as the review.
+  const isJFT = attempt.examVersionId === 'jft-basic-2026-01';
+  const { data: review } = useQuery({
+    queryKey: ['mock-review', attempt.id],
+    queryFn: () => api.get<{ items: { section: string; isCorrect: boolean }[] }>(`/mocks/attempts/${attempt.id}/review`),
+    enabled: isJFT,
+    retry: false,
+  });
   // IELTS gets its Test Report Form and the question-by-question review.
   if (attempt.exam === 'IELTS') {
     return <IeltsTestReport attemptId={attempt.id} xpAwarded={outcome?.xpAwarded} onBack={onBack} onRedo={onRedo} />;
@@ -63,7 +73,11 @@ export default function ScoreReport({ attempt, outcome, onBack, onRedo }: ScoreR
   // A fixed paper, whose answers are kept with the attempt.
   const canReview = attempt.exam === 'JLPT' || attempt.exam === 'EPS_TOPIK';
 
-  const sections = ssw ? [] : [...skillScores].sort(([a], [b]) => b.localeCompare(a)).map(([skill, value]) => ({
+  const jftSections = [...new Set((review?.items ?? []).map(item => item.section))].map(name => {
+    const inSection = review!.items.filter(item => item.section === name);
+    return { skill: name, label: name, score: inSection.filter(item => item.isCorrect).length, max: inSection.length, min: null, icon: /listening/i.test(name) ? Headphones : BookOpen };
+  });
+  const sections = isJFT ? jftSections : ssw ? [] : [...skillScores].sort(([a], [b]) => b.localeCompare(a)).map(([skill, value]) => ({
     skill,
     label: isJLPT && skill === 'reading' ? 'Knowledge & Reading' : skill.charAt(0).toUpperCase() + skill.slice(1),
     score: Math.round(value),
@@ -76,7 +90,7 @@ export default function ScoreReport({ attempt, outcome, onBack, onRedo }: ScoreR
   return (
     <div className="mx-4 my-6 space-y-5 sm:mx-6 lg:mx-8">
       <Card className="overflow-hidden p-0">
-        <div className="flex flex-col gap-4 bg-gradient-to-r from-primary to-primary/75 px-5 py-4 text-white sm:flex-row sm:items-center sm:justify-between sm:px-7 sm:py-5">
+        <div className="flex flex-col gap-4 bg-gradient-to-r from-primary to-primary/75 px-5 py-4 text-white sm:px-7 sm:py-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 items-center gap-3">
             <span className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 sm:flex">
               <Award className="h-5 w-5" aria-hidden />
@@ -88,7 +102,8 @@ export default function ScoreReport({ attempt, outcome, onBack, onRedo }: ScoreR
               </p>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2">
+          {/* Long SSW test names wrap beside the buttons, so the buttons go under the title until lg. */}
+          <div className="flex flex-wrap gap-2 lg:shrink-0">
             {canReview && (
               <Button size="sm" aria-pressed={reviewing} onClick={() => setReviewing(r => !r)} className="gap-1.5 bg-white font-bold text-blue-900 hover:bg-white/90">
                 <ListChecks className="h-3.5 w-3.5" />

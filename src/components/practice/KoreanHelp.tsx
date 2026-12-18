@@ -19,8 +19,8 @@ interface KoreanHelpProps {
   initial?: Translation;
   /** Preloaded translation used immediately when the learner clicks Help, without auto-opening. */
   prefetched?: Translation;
-  /** The language the question is in: Korean (EPS-TOPIK) or Japanese (JLPT). */
-  language?: 'Korean' | 'Japanese';
+  /** The language the question is in: Korean (EPS-TOPIK), Japanese (JLPT) or French (TCF and TEF). */
+  language?: 'Korean' | 'Japanese' | 'French';
   /** Original passage with `__word__` underline markers, so the matching English word can be underlined. */
   passage?: string;
   /** Correct option gloss when already reviewed, to disambiguate the underlined English word. */
@@ -65,6 +65,7 @@ export default function KoreanHelp({ questionId, premium, institution = false, i
         audioUrl={translation.audioUrl || undefined}
         passage={passage}
         answer={answer}
+        keepLines={language === 'French'}
       />
     );
   }
@@ -93,8 +94,9 @@ export default function KoreanHelp({ questionId, premium, institution = false, i
             <Crown className="h-4 w-4" /> Help in English is a Premium feature
           </p>
           <p className="text-xs text-foreground/80 leading-relaxed">
-            Stuck on a question? Premium shows every {language} question in English, with its choices, and reads it
-            aloud, so you can check your understanding as you practise.
+            {language === 'French'
+              ? 'Stuck on a task? Premium shows the French text of every task in English, so you can check your understanding as you practise.'
+              : `Stuck on a question? Premium shows every ${language} question in English, with its choices, and reads it aloud, so you can check your understanding as you practise.`}
           </p>
           {institution ? (
             <AskInstitution />

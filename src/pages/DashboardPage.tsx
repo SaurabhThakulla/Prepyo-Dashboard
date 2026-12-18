@@ -13,9 +13,11 @@ import { useMockAttempts, useMocks } from '@/lib/hooks/useResources';
 import { daysUntilExam, formatExamDate } from '@/lib/dates';
 import { EXAM_LABELS, skillsFor, isCdsSchemaExam } from '@/lib/types';
 import { DashboardPageSkeleton } from '@/components/layout/PageSkeleton';
-import { BookOpen, Calculator, Globe } from 'lucide-react';
+import { BookOpen, Calculator, Globe, Headphones, MessageCircle, PenLine, Type } from 'lucide-react';
 import WorkFieldSelect from '@/components/dashboard/WorkFieldSelect';
 import JLPTLevelSwitch from '@/components/dashboard/JLPTLevelSwitch';
+import FrenchSwitch from '@/components/dashboard/FrenchSwitch';
+import FrenchLevelCheckCard from '@/components/dashboard/FrenchLevelCheckCard';
 import CdsTrackSwitch from '@/cds/CdsTrackSwitch';
 import NccWingSwitch from '@/cds/NccWingSwitch';
 import { cdsPapersFor, useCdsMocks, useCdsSets, useCdsTrack, useNccWing, cdsPaperName, cdsSubtask } from '@/cds/cdsShared';
@@ -41,8 +43,10 @@ export default function DashboardPage() {
   }
   // The common bank and the cadet's own wing's bank (across all loaded bank papers).
   const nccBankTypes = ['ncc_common', `ncc_${nccWing}`] as const;
-  // JLPT and EPS-TOPIK show their mock tests beside the question cards, 0/0 until any exist.
-  const mockSkillExam = activeExam === 'JLPT' || activeExam === 'EPS_TOPIK';
+  // EPS-TOPIK shows its mock tests beside the question cards, 0/0 until any exist.
+  // JLPT and JFT-Basic show a practice card per test section instead of skill and mock cards.
+  const sectionCards = activeExam === 'JLPT';
+  const mockSkillExam = activeExam === 'EPS_TOPIK';
   const { data: mocksData } = useMocks(activeExam);
   const { data: mockAttemptsData } = useMockAttempts();
   const mocksFor = (skill: string) => (mockSkillExam ? mocksData?.mocks ?? [] : []).filter(m => !m.isDiagnostic && m.sections?.some(s => s.skill === skill));
@@ -70,7 +74,7 @@ export default function DashboardPage() {
     <div className="p-4 sm:p-6 lg:p-8 space-y-4 sm:space-y-6">
       {/* Greeting hero in the sidebar's blue; CDS and NCC get the tricolour, with navy (chakra blue) text */}
       <div
-        className={`relative overflow-hidden rounded-3xl p-5 sm:p-7 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+        className={`relative overflow-clip rounded-3xl p-5 sm:p-7 shadow-xl flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-4 ${
           isCds
             ? 'bg-gradient-to-b from-[#FF9933] via-white to-[#138808] dark:from-[#8a4300] dark:via-slate-900 dark:to-[#0b5205] text-[#000080] dark:text-white shadow-[#138808]/20'
             : 'bg-gradient-to-br from-[color:var(--brand-from,#2a56cf)] via-primary to-[color:var(--brand-to,#132e7d)] dark:from-blue-900 dark:via-blue-950 dark:to-slate-950 text-white shadow-primary/20'
@@ -93,11 +97,12 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        <div className="relative flex flex-col sm:flex-row sm:items-center gap-3">
+        <div className="relative flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
           {activeExam === 'JLPT' && <JLPTLevelSwitch />}
           {(activeExam === 'EPS_TOPIK' || activeExam === 'JLPT') && <WorkFieldSelect exam={activeExam} />}
           {activeExam === 'CDS' && <CdsTrackSwitch />}
           {activeExam === 'NCC' && <NccWingSwitch />}
+          {activeExam === 'FRENCH' && <FrenchSwitch />}
           <ExamCountdown
             examDate={examDate}
             daysLeft={daysLeft}
@@ -166,7 +171,22 @@ export default function DashboardPage() {
             />
           );
         })}
-        {!isCds && skillsFor(activeExam).map(skill => {
+        {sectionCards && (progress?.sections ?? []).map(sec => {
+          const skill = sec.section === 'listening' ? 'listening' : 'reading';
+          const Icon = { 'script & vocabulary': Type, vocabulary: Type, 'conversation & expression': MessageCircle, grammar: PenLine, listening: Headphones }[sec.section] ?? BookOpen;
+          return (
+            <SkillQuestionCard
+              key={sec.section}
+              skill={skill}
+              icon={Icon}
+              label={sec.section.replace(/\b\w/g, c => c.toUpperCase())}
+              completed={sec.completed ?? 0}
+              total={sec.available ?? 0}
+              href={`/practice?skill=${skill}&drawer=open`}
+            />
+          );
+        })}
+        {!isCds && !sectionCards && skillsFor(activeExam).map(skill => {
           const row = skillProgress.get(skill);
           return (
             <SkillQuestionCard
@@ -175,7 +195,7 @@ export default function DashboardPage() {
               label={`${skill.charAt(0).toUpperCase() + skill.slice(1)} Questions`}
               completed={row?.completed ?? 0}
               total={row?.available ?? 0}
-              href={`/practice?skill=${skill}${activeExam === 'JLPT' || activeExam === 'EPS_TOPIK' ? '&drawer=open' : ''}`}
+              href={`/practice?skill=${skill}${activeExam === 'EPS_TOPIK' ? '&drawer=open' : ''}`}
             />
           );
         })}
@@ -204,7 +224,9 @@ export default function DashboardPage() {
         <CurrentPlanCard user={user} aiGraded={!isCds} />
       </div>
 
-      {!isCds && <SkillProfileCard progress={progress} />}
+      {/* French: NCLC per skill from the level check and mocks. */}
+      {activeExam === 'FRENCH' && <FrenchLevelCheckCard />}
+      {!isCds && activeExam !== 'FRENCH' && <SkillProfileCard progress={progress} />}
 
       <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-sm">
         <MistakesPage embedded />

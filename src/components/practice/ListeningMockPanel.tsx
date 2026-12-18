@@ -435,14 +435,15 @@ export function ListeningMockRunner({ session, onDone, onLeave, onClosed, title 
       aria-label="Question navigator"
       className="sticky bottom-0 z-30 -mx-4 dark test-bar px-4 py-2.5 shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.35)] sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
     >
-      <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:gap-4">
-        <div className="flex shrink-0 items-center gap-4">
-          <Button variant="ghost" onClick={onLeave} className="test-leave h-10 shrink-0 gap-2 rounded-full px-4 text-sm font-semibold">
-            <LogOut className="h-4 w-4" /> Save and Exit
+      {/* Below laptops: the numbers and Flag on one row, then leaving, the recording and Next. */}
+      <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap lg:gap-4">
+        <div className="order-3 flex shrink-0 items-center gap-4 lg:order-none">
+          <Button variant="ghost" onClick={onLeave} aria-label="Save and Exit" className="test-leave h-10 shrink-0 gap-1.5 rounded-full px-3 text-sm font-semibold sm:gap-2 sm:px-4">
+            <LogOut className="h-4 w-4" /> <span className="hidden sm:inline">Save and Exit</span><span className="max-[359px]:hidden sm:hidden">Exit</span>
           </Button>
           <span className="hidden h-8 w-px bg-border lg:block" aria-hidden />
         </div>
-        <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-0.5 scrollbar-thin">
+        <div className="order-1 flex min-w-0 grow basis-[calc(100%-5rem)] items-center gap-2 overflow-x-auto py-0.5 scrollbar-thin lg:order-none lg:basis-0">
           {session.parts.map((p, index) => {
             const open = canOpen(index);
             if (p.partNo !== shownPart?.partNo) {
@@ -490,21 +491,24 @@ export function ListeningMockRunner({ session, onDone, onLeave, onClosed, title 
             );
           })}
         </div>
-        <div className="flex shrink-0 items-center justify-between gap-3" aria-live="polite">
+        <div className="order-2 shrink-0 lg:order-none">
           <FlagToggle
             number={flaggable}
             flagged={flaggable !== undefined && flags.has(flaggable)}
             onToggle={() => flaggable !== undefined && setFlags(previous => toggled(previous, flaggable))}
           />
+        </div>
+        <div className="order-4 flex min-w-0 flex-1 items-center justify-end gap-2 sm:gap-3 lg:order-none lg:flex-none" aria-live="polite">
           {phase === 'reading' && (
-            <span className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-xs font-semibold text-foreground">
-              <Clock className="h-4 w-4 text-primary" /> Recording starts in <span className="tabular-nums">{countdown}s</span>
+            <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-muted px-3 py-1.5 text-xs font-semibold text-foreground">
+              <Clock className="hidden h-4 w-4 shrink-0 text-primary sm:block" />
+              <span><span className="hidden sm:inline">Recording starts</span><span className="sm:hidden">Starts</span> in <span className="tabular-nums">{countdown}s</span></span>
             </span>
           )}
           {phase === 'playing' && (
-            <span className="flex items-center gap-2 rounded-full bg-primary/[0.07] px-3 py-1.5 text-xs font-semibold text-foreground">
-              <Headphones className="h-4 w-4 animate-pulse text-primary" /> Part {part?.partNo} playing
-              <span className="h-1.5 w-20 overflow-hidden rounded-full bg-muted">
+            <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary/[0.07] px-3 py-1.5 text-xs font-semibold text-foreground sm:gap-2">
+              <Headphones className="h-4 w-4 shrink-0 animate-pulse text-primary" /> <span><span className="hidden sm:inline">Part {part?.partNo} playing</span><span className="sm:hidden">Playing</span></span>
+              <span className="hidden h-1.5 w-20 sm:block overflow-hidden rounded-full bg-muted">
                 <span className="block h-full bg-primary transition-[width]" style={{ width: `${Math.round(progress * 100)}%` }} />
               </span>
             </span>
@@ -512,18 +516,18 @@ export function ListeningMockRunner({ session, onDone, onLeave, onClosed, title 
           {(phase === 'reading' || phase === 'playing' || phase === 'heard') && (
             <Button
               onClick={() => (nextGroup !== null ? showGroup(nextGroup) : setConfirmPart(partIndex))}
-              className="test-next h-10 gap-2 rounded-full px-6 font-bold tracking-wide"
+              className="test-next h-10 shrink-0 gap-1.5 whitespace-nowrap rounded-full px-4 font-bold sm:gap-2 sm:px-6 sm:tracking-wide"
               title={nextGroup !== null || phase === 'heard' ? undefined : "This part's recording will not play again"}
             >
-              {nextGroup !== null ? 'Next' : partIndex + 1 < session.parts.length ? 'Next part' : 'Go to checking time'}
+              {nextGroup !== null ? 'Next' : partIndex + 1 < session.parts.length ? 'Next part' : <><span className="sm:hidden">Check</span><span className="hidden sm:inline">Go to checking time</span></>}
               <ChevronRight className="h-4 w-4" />
             </Button>
           )}
           {checking && (
             <>
               {partsPlayed >= session.parts.length && phase === 'review' && (
-                <span className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-xs font-semibold text-foreground">
-                  <Clock className="h-4 w-4 text-primary" /> <span className="tabular-nums">{clock(countdown)}</span> to check
+                <span className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-muted px-3 py-1.5 text-xs font-semibold text-foreground">
+                  <Clock className="hidden h-4 w-4 text-primary sm:block" /> <span className="tabular-nums">{clock(countdown)}</span><span className="sr-only sm:not-sr-only">to check</span>
                 </span>
               )}
               <div className="flex items-center gap-1.5">
@@ -540,7 +544,7 @@ export function ListeningMockRunner({ session, onDone, onLeave, onClosed, title 
                 >
                   <ChevronRight className="h-4 w-4" />
                 </Button>
-                <Button onClick={() => setConfirmSubmit(true)} disabled={phase === 'submitting'} className="h-9 gap-1.5 rounded-full px-5 font-bold shadow-md">
+                <Button onClick={() => setConfirmSubmit(true)} disabled={phase === 'submitting'} className="h-9 gap-1.5 rounded-full px-4 font-bold shadow-md sm:px-5">
                   <Send className="h-3.5 w-3.5" /> {phase === 'submitting' ? 'Marking…' : 'Submit'}
                 </Button>
               </div>
@@ -592,7 +596,7 @@ export function ListeningMockRunner({ session, onDone, onLeave, onClosed, title 
         }}
       >
         {visibleParts.map(p => (
-          <section key={p.partNo} className="rounded-2xl bg-card">
+          <section key={p.partNo} className="bg-card max-sm:-mx-4 max-sm:px-4 sm:rounded-2xl">
             <div className="space-y-6 py-6 sm:px-2 sm:py-8">
               {(() => {
                 const gi = groupPage.partNo === p.partNo ? Math.min(groupPage.index, p.groups.length - 1) : 0;
