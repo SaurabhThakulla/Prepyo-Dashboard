@@ -16,7 +16,7 @@ interface Props {
 
 /** A spoken answer's result on the same card as every rated answer, with the recording and the marked words. */
 export default function SpeakingResult({ evaluation, xpAwarded, recording, taskType, recordingUrl: keptUrl }: Props) {
-  // A past answer replays the copy kept for 30 days; a fresh one plays straight from the device.
+  // A past answer replays the copy kept for 1 year; a fresh one plays straight from the device.
   const recordingUrl = useObjectUrl(recording) ?? keptUrl
     ?? (evaluation.hasRecording ? `/api/v1/evaluations/${encodeURIComponent(evaluation.id)}/recording` : null);
   const words = evaluation.words ?? [];

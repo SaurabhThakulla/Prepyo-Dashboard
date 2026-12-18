@@ -633,7 +633,7 @@ export function SpeakingTurns({
               </div>
               {/* The learner's own voice sits under the score, as on a practice result; on its own when unrated. */}
               {!turn.hasRecording ? (
-                <p className="text-xs text-muted-foreground">No recording is kept for this answer (recordings are kept for 30 days).</p>
+                <p className="text-xs text-muted-foreground">No recording is kept for this answer (recordings are kept for 1 year).</p>
               ) : !turn.evaluation && <AnswerRecording src={recordingSrc(turn)} label={listen} />}
               {turn.evaluation ? (
                 // The same card as a practice answer's result.

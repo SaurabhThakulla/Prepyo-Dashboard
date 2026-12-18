@@ -126,7 +126,7 @@ export interface PteReviewItem {
   evaluationId?: string;
   /** The rating behind evaluationId, shown on the practice result card. */
   evaluation?: Evaluation;
-  /** The spoken answer can be replayed (kept for 30 days). */
+  /** The spoken answer can be replayed (kept for 1 year). */
   hasRecording?: boolean;
 }
 
