@@ -4,6 +4,7 @@ import { ArrowLeft, BookOpen, Headphones, Mic, PenLine } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useApp } from '@/context/AppContext';
 import { CEFR_LEVELS, FRENCH_LEVEL_CHECK_ID, FRENCH_LEVELS, Mock, MockAttempt, MockSubmitOutcome, SkillType } from '@/lib/types';
+import { DEFAULT_NCLC_TARGET, nclcLabel, reachesNclc } from '@/lib/nclc';
 
 /** Each skill keeps its own colour across the report. */
 const SKILLS: { skill: SkillType; en: string; icon: typeof BookOpen; tint: string; bar: string }[] = [
@@ -47,6 +48,9 @@ export default function FrenchLevelReport({ attempt, mock, outcome, onBack }: { 
   const date = new Date(attempt.completedAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
   const comments = skills.filter(s => result?.feedback?.[s.skill]?.summary);
   const reached = reachedOf(overall);
+  const target = user?.targetScore ?? DEFAULT_NCLC_TARGET;
+  const rated = skills.filter(s => levelOf(s.skill));
+  const atTarget = rated.filter(s => reachesNclc(levelOf(s.skill), target)).length;
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 px-3 py-4 sm:px-6 sm:py-6 pb-12 sm:px-6">
@@ -78,7 +82,14 @@ export default function FrenchLevelReport({ attempt, mock, outcome, onBack }: { 
               <span className="mt-1.5 text-[10px] font-bold uppercase tracking-widest sm:mt-2 sm:text-xs text-primary/60">Overall</span>
             </div>
             <div className="min-w-[12rem] flex-1 space-y-3 sm:space-y-4">
-              <p className="font-display text-2xl font-black leading-tight sm:text-4xl">{NAMES[overall]}</p>
+              <div>
+                <p className="font-display text-2xl font-black leading-tight sm:text-4xl">{NAMES[overall]}</p>
+                {rated.length > 0 && (
+                  <p className="mt-1 text-sm font-semibold text-white/80">
+                    ≈ {nclcLabel(overall)} · NCLC {target} reached in {atTarget} of {rated.length} {rated.length === 1 ? 'skill' : 'skills'}
+                  </p>
+                )}
+              </div>
               <div className="max-w-md">
                 <div className="grid grid-cols-6 gap-1">
                   {STEPS.map((step, i) => (
@@ -122,7 +133,12 @@ export default function FrenchLevelReport({ attempt, mock, outcome, onBack }: { 
                   <td className="hidden px-2 py-6 md:table-cell"><Scale level={level} bar={bar} /></td>
                   <td className="px-4 py-4 text-right align-middle sm:px-10 sm:py-6">
                     {level ? (
-                      <span className={`inline-flex min-w-[3.5rem] justify-center rounded-xl px-2.5 py-1 font-display text-xl font-black sm:min-w-[4.5rem] sm:px-3 sm:py-1.5 sm:text-2xl ${tint}`}>{level}</span>
+                      <div className="inline-flex flex-col items-end gap-1">
+                        <span className={`inline-flex min-w-[3.5rem] justify-center rounded-xl px-2.5 py-1 font-display text-xl font-black sm:min-w-[4.5rem] sm:px-3 sm:py-1.5 sm:text-2xl ${tint}`}>{level}</span>
+                        <span className={`whitespace-nowrap text-xs font-bold ${reachesNclc(level, target) ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`}>
+                          {nclcLabel(level)}
+                        </span>
+                      </div>
                     ) : (
                       <span className="text-sm font-semibold text-muted-foreground">Not rated</span>
                     )}
@@ -158,7 +174,7 @@ export default function FrenchLevelReport({ attempt, mock, outcome, onBack }: { 
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-muted/40 px-4 py-4 text-sm text-muted-foreground sm:px-10 sm:py-5">
           <span>
             {levelCheck && plan && <>Course set to <span className="font-semibold text-foreground">{plan.label} ({plan.cefr})</span> · </>}
-            CEFR levels, not an official TCF score
+            CEFR levels and estimated NCLC, not an official {mock?.id.startsWith('mock-tef-') ? 'TEF' : 'TCF'} score
           </span>
           <Button asChild size="sm" className="h-10 rounded-full px-5 font-bold text-sm">
             <Link to="/dashboard">Go to Home</Link>

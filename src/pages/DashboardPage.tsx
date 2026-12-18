@@ -224,7 +224,7 @@ export default function DashboardPage() {
         <CurrentPlanCard user={user} aiGraded={!isCds} />
       </div>
 
-      {/* French reports NCLC per skill from its mocks, not built yet (TCF_TEF_PLAN.md §5). */}
+      {/* French: NCLC per skill from the level check and mocks. */}
       {activeExam === 'FRENCH' && <FrenchLevelCheckCard />}
       {!isCds && activeExam !== 'FRENCH' && <SkillProfileCard progress={progress} />}
 
