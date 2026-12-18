@@ -220,14 +220,6 @@ export default function TestFeedback({ evaluation, answer }: { evaluation: Evalu
         </section>
       )}
 
-      {evaluation.modelRewrite && (
-        <section className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5 space-y-2">
-          <h3 className="text-base font-bold text-primary">A stronger version</h3>
-          <p data-dictionary className="whitespace-pre-line text-sm leading-relaxed text-foreground">
-            {evaluation.modelRewrite}
-          </p>
-        </section>
-      )}
     </div>
   );
 }
