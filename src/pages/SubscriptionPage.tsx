@@ -6,7 +6,8 @@ import { SubscriptionPageSkeleton } from '@/components/layout/PageSkeleton';
 import { Card, CardTitle, CardDescription } from '@/components/ui/card';
 import { ExamType, isCdsSchemaExam, isInstitutionStudent, SubscriptionPlan } from '@/lib/types';
 import { errorMessage } from '@/lib/api';
-import { useSubscriptionPlans } from '@/lib/hooks/useResources';
+import { useCheckoutOptions, useSubscriptionPlans } from '@/lib/hooks/useResources';
+import { paddlePriceFor } from '@/lib/paddle';
 import { buildSubscriptionCards, formatPlanName, formatPlanPrice } from '@/lib/subscriptions';
 import QRPaymentCheckoutDialog from '@/components/subscription/QRPaymentCheckoutDialog';
 import QueuedPlansCard from '@/components/subscription/QueuedPlansCard';
@@ -43,14 +44,23 @@ function SubscriptionPlans() {
 
   const cards = buildSubscriptionCards(exam, plans, hasActivePaidPlan ? currentPlanId : null);
 
+  // A learner who pays through Paddle sees the plan's US dollar price, which Paddle charges.
+  const checkout = useCheckoutOptions();
+  const paddleFor = (plan: SubscriptionPlan) =>
+    plan.id !== 'free' && Boolean(plan.priceUSD) && Boolean(paddlePriceFor(plan.id, checkout.data));
+  const priceOf = (plan: SubscriptionPlan, fallback: string) => (paddleFor(plan) ? `USD ${plan.priceUSD}` : fallback);
+  const paysByPaddle = cards.some(c => paddleFor(c.plan));
+
   const handleOpenCheckout = (plan: SubscriptionPlan) => {
     setSelectedPlan({ ...plan, name: formatPlanName(plan.name || plan.id) });
     setCheckoutModalOpen(true);
   };
 
   const isFrench = exam === 'FRENCH';
-  // Defence and French plans open checkout only once the server lists them on sale.
-  const isServerOnSale = (plan: SubscriptionPlan) => !(isDefenceExam || isFrench) || plans.some(p => p.id === plan.id);
+  // Defence and French plans open checkout only once the server lists them on sale;
+  // French (USD) also needs Paddle, since no local method takes dollars.
+  const isServerOnSale = (plan: SubscriptionPlan) =>
+    !(isDefenceExam || isFrench) || (plans.some(p => p.id === plan.id) && (!isFrench || paddleFor(plan)));
   const coveredByFrenchPass = hasActivePaidPlan && currentPlanId === 'french_annual';
   const coveredByGlobalPremium = isDefenceExam && hasActivePaidPlan && currentPlanId === 'elite';
   const coveredByAnnualPass = hasActivePaidPlan && currentPlanId === 'cds_annual';
@@ -86,7 +96,14 @@ function SubscriptionPlans() {
       <QueuedPlansCard />
 
       {/* Accepted payment methods / INR pricing note */}
-      {isFrench ? (
+      {paysByPaddle ? (
+        <div className="px-4 sm:px-6 lg:px-8 flex justify-center">
+          <div className="inline-flex max-w-2xl items-center gap-2.5 rounded-2xl border border-sky-200/80 bg-sky-50/70 px-4 py-2.5 text-xs sm:text-sm font-medium text-sky-950 dark:border-sky-800/60 dark:bg-sky-950/30 dark:text-sky-100">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
+            <span>Priced in US dollars. Pay by card, PayPal, Apple Pay or Google Pay; your purchase starts as soon as the payment goes through.</span>
+          </div>
+        </div>
+      ) : isFrench ? (
         <div className="px-4 sm:px-6 lg:px-8 flex justify-center">
           <div className="inline-flex max-w-2xl items-center gap-2.5 rounded-2xl border border-sky-200/80 bg-sky-50/70 px-4 py-2.5 text-xs sm:text-sm font-medium text-sky-950 dark:border-sky-800/60 dark:bg-sky-950/30 dark:text-sky-100">
             <ShieldCheck className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
@@ -150,7 +167,7 @@ function SubscriptionPlans() {
                 <h2 className="text-lg sm:text-xl font-extrabold text-foreground">{title}</h2>
                 <p className="mt-1 text-sm text-muted-foreground">{blurb}</p>
                 <p className="mt-5 flex items-baseline gap-1.5">
-                  <span className="font-display text-4xl sm:text-5xl font-black text-foreground">{price}</span>
+                  <span className="font-display text-4xl sm:text-5xl font-black text-foreground">{priceOf(plan, price)}</span>
                   {per && <span className="text-sm font-bold text-muted-foreground">{per}</span>}
                 </p>
                 <p className="mt-4 text-xs font-semibold text-foreground/80">{note}</p>
@@ -192,9 +209,11 @@ function SubscriptionPlans() {
               {mockPacks.map(pack => (
                 <Card key={pack.id} className="flex flex-col p-5">
                   <h3 className="text-base font-extrabold text-foreground">{pack.name}</h3>
-                  <p className="mt-2 font-display text-3xl font-black text-foreground">{formatPlanPrice(pack, exam)}</p>
+                  <p className="mt-2 font-display text-3xl font-black text-foreground">{priceOf(pack, formatPlanPrice(pack, exam))}</p>
                   <p className="mt-1 text-xs font-semibold text-muted-foreground">
-                    About NPR {Math.round(pack.priceNPR / (pack.mockCredits || 1))} a mock
+                    {paddleFor(pack)
+                      ? `About USD ${((pack.priceUSD ?? 0) / (pack.mockCredits || 1)).toFixed(2)} a mock`
+                      : `About NPR ${Math.round(pack.priceNPR / (pack.mockCredits || 1))} a mock`}
                   </p>
                   <button
                     type="button"

@@ -775,7 +775,7 @@ export interface Evaluation {
   /** Read Aloud / Repeat Sentence: the given text marked word by word. */
   words?: WordMark[];
   createdAt: string;
-  /** True while the spoken answer's recording can be replayed (30 days). */
+  /** True while the spoken answer's recording can be replayed (1 year). */
   hasRecording?: boolean;
   /** On the history list only. */
   questionTitle?: string;
@@ -862,6 +862,8 @@ export interface SubscriptionPlan {
   id: SubscriptionTier | MockPackId;
   name: string;
   priceNPR: number;
+  /** Paddle's price in whole US dollars, for learners who pay through Paddle (lib/paddle.ts). */
+  priceUSD?: number;
   durationMonths: number;
   durationDays: number;
   bonusDays: number;

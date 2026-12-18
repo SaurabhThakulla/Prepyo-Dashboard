@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { queryKeys } from '@/lib/queryKeys';
+import { CheckoutOptions } from '@/lib/paddle';
 import {
   Evaluation,
   ExamType,
@@ -125,5 +126,14 @@ export function useSubscriptionPlans() {
     queryFn: () => api.get<{ plans: SubscriptionPlan[]; mockPacks?: SubscriptionPlan[] }>('/subscriptions/plans'),
     // Prices change rarely and are the same for everyone.
     staleTime: 10 * 60_000,
+  });
+}
+
+/** The learner's country and Paddle's setup, which pick the checkout (lib/paddle.ts). */
+export function useCheckoutOptions() {
+  return useQuery({
+    queryKey: queryKeys.checkoutOptions(),
+    queryFn: () => api.get<CheckoutOptions>('/subscriptions/checkout-options'),
+    staleTime: 30 * 60_000,
   });
 }

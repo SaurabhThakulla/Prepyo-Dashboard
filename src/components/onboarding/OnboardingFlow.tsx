@@ -344,7 +344,7 @@ export default function OnboardingFlow({
     },
   ];
 
-  // French plans (USD) are paid by card through Paddle, not built yet: French starts on the free plan.
+  // French plans (USD) are bought later from the plans page, by card through Paddle: French starts on the free plan.
   const displayPlans = isCds ? cdsPlans : isNcc ? nccPlans : isFrench ? plans.filter(plan => plan.id === 'free') : standardExamPlans;
   const selectedPlan = displayPlans.find(plan => plan.id === planId) ?? null;
   const needsPayment = selectedPlan !== null && selectedPlan.priceNPR > 0 && selectedPlan.id !== currentPaidPlan;

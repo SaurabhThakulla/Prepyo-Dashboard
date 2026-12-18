@@ -9,6 +9,8 @@ import { api, errorMessage } from '@/lib/api';
 import { formatPlanName, planAccessDays, planCurrency } from '@/lib/subscriptions';
 import { useToast } from '@/components/ui/toast';
 import { PAYMENT_METHODS, UPI_METHOD } from '@/lib/paymentMethods';
+import { openPaddleCheckout, paddlePriceFor } from '@/lib/paddle';
+import { useCheckoutOptions } from '@/lib/hooks/useResources';
 import { localPhone } from '@/lib/phone';
 import { CheckCircle2, Clock3, ImagePlus, RefreshCw, X } from 'lucide-react';
 
@@ -56,7 +58,7 @@ const formatPaise = (paise: number) =>
   (paise / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPlan, onSuccess }: Props) {
-  const { refreshUser } = useApp();
+  const { user, refreshUser } = useApp();
   const toast = useToast();
 
   const [methodId, setMethodId] = useState<string>(PAYMENT_METHODS[0].id);
@@ -73,6 +75,29 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
   const [canReport, setCanReport] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
 
+  // Outside Nepal and India, or for a plan not in the country's currency, Paddle takes the payment.
+  const checkout = useCheckoutOptions();
+  const paddle = checkout.data?.paddle;
+  const paddlePrice = selectedPlan ? paddlePriceFor(selectedPlan.id, checkout.data) : null;
+  useEffect(() => {
+    if (!open || !paddle || !paddlePrice || !selectedPlan || !user) return;
+    onOpenChange(false); // Paddle shows its own overlay
+    openPaddleCheckout(paddle, {
+      priceId: paddlePrice,
+      planId: selectedPlan.id,
+      userId: user.id,
+      email: user.email,
+      onCompleted: () => {
+        toast.success('Payment received', 'Your purchase starts in a moment. You will get a notification here.');
+        // The webhook usually lands within seconds of the overlay's success screen.
+        for (const ms of [3000, 10000]) window.setTimeout(() => void refreshUser(), ms);
+        onSuccess?.();
+      },
+    }).catch(err => toast.error('Could not open the card checkout', errorMessage(err)));
+    // Only opening the dialog starts a checkout: onboarding passes callbacks as new arrows each render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, paddlePrice]);
+
   // CDS and NCC are sold in INR, over UPI only; the other plans in NPR over eSewa and Khalti.
   const inr = planCurrency(selectedPlan?.id) === 'INR';
   const methods = inr ? [UPI_METHOD] : PAYMENT_METHODS;
@@ -88,7 +113,7 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
 
   const planId = selectedPlan?.id;
   useEffect(() => {
-    if (!open || !inr || !planId) return;
+    if (!open || !inr || !planId || paddlePrice || checkout.isPending) return;
     let cancelled = false;
     api
       .post<{ order: UPIOrder }>('/subscriptions/upi/orders', { planId })
@@ -101,7 +126,7 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
     return () => {
       cancelled = true;
     };
-  }, [open, inr, planId, toast]);
+  }, [open, inr, planId, toast, paddlePrice, checkout.isPending]);
 
   // The backend matches the bank's credit alert to the order; the checkout only watches.
   const waitingOrderId = open && upiOrder?.status === 'pending' && !success ? upiOrder.id : null;
@@ -157,7 +182,8 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
     };
   }, [method, qrAmount, qrKey, generatedQr]);
 
-  if (!selectedPlan) return null;
+  // Waits for the country before showing a QR the learner may not be able to pay.
+  if (!selectedPlan || paddlePrice || (open && checkout.isPending)) return null;
 
   const qrSource = generatedQr[qrKey] || method.qrImage || '';
   const qrReady = !brokenQr[method.id] && Boolean(qrSource);
