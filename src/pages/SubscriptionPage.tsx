@@ -97,19 +97,19 @@ function SubscriptionPlans() {
 
       <div className="px-4 sm:px-6 lg:px-8 text-center">
         {/* No summary line: what each plan gives is on its card, so the free plan is never promised a paid one's limits. */}
-        <h1 className="font-display text-2xl sm:text-3xl font-black text-foreground">{upgradeHeadlineFor(exam)}</h1>
+        <h1 className="font-display text-2xl sm:text-3xl font-bold text-foreground">{upgradeHeadlineFor(exam)}</h1>
       </div>
 
       {/* Accepted payment methods / INR pricing note */}
       {paysByPaddle ? (
         <p className="px-4 sm:px-6 lg:px-8 flex items-center justify-center gap-1.5 text-center text-xs sm:text-sm text-muted-foreground">
           <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden />
-          Priced in US dollars. Pay by card, PayPal, Apple Pay or Google Pay; your purchase starts as soon as the payment goes through.
+          US dollars · card, PayPal, Apple Pay or Google Pay
         </p>
       ) : isFrench ? (
         <p className="px-4 sm:px-6 lg:px-8 flex items-center justify-center gap-1.5 text-center text-xs sm:text-sm text-muted-foreground">
           <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden />
-          Priced in US dollars. Card payment opens soon; until then, start free.
+          US dollars · card payment opens soon
         </p>
       ) : isDefenceExam ? (
         <div className="px-4 sm:px-6 lg:px-8 flex justify-center">
@@ -155,7 +155,7 @@ function SubscriptionPlans() {
             }`}
             aria-label="Subscription plans"
           >
-            {cards.map(({ plan, title, badge, highlight, blurb, price, per, note, features }) => (
+            {cards.map(({ plan, title, badge, highlight, price, per, features }) => (
               <Card
                 key={plan.id}
                 className={`relative flex flex-col rounded-2xl p-6 sm:p-7 ${highlight ? 'border-primary ring-1 ring-primary/40' : ''}`}
@@ -163,25 +163,32 @@ function SubscriptionPlans() {
                 {/* On the top edge, so every card's title and price stay level. */}
                 {badge && (
                   <span
-                    className={`absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border bg-card px-3 py-0.5 text-xs font-bold ${
+                    className={`absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border bg-card px-3 py-0.5 text-xs font-semibold ${
                       highlight ? 'border-primary/50 text-primary' : 'border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
                     }`}
                   >
                     {badge}
                   </span>
                 )}
-                <h2 className="text-xl sm:text-2xl font-extrabold text-foreground">{title}</h2>
-                <p className="mt-1.5 text-sm text-muted-foreground">{blurb}</p>
-                <p className="mt-6 flex items-baseline gap-1.5">
-                  <span className="font-display text-4xl font-black text-foreground">{priceOf(plan, price)}</span>
-                  {per && <span className="text-sm font-semibold text-muted-foreground">{per}</span>}
+                {/* Name, price, benefits, then the button at the bottom, level across the cards. */}
+                <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+                <p className="mt-4 flex items-baseline gap-1.5">
+                  <span className="font-display text-3xl font-bold text-foreground">{priceOf(plan, price)}</span>
+                  {per && <span className="text-sm text-muted-foreground">{per}</span>}
                 </p>
-                <p className="mt-1 text-xs text-muted-foreground">{note}</p>
+                <ul className="mt-5 flex-1 space-y-2.5 border-t border-border pt-5">
+                  {features.map(feature => (
+                    <li key={feature} className="flex items-start gap-2.5 text-sm text-muted-foreground">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" aria-hidden />
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
                 <button
                   type="button"
                   disabled={buttonDisabled(plan)}
                   onClick={() => handleOpenCheckout(plan)}
-                  className={`mt-6 w-full rounded-xl px-4 py-2.5 text-sm font-bold transition-colors disabled:cursor-default ${
+                  className={`mt-6 w-full rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-default ${
                     plan.id === 'free' || buttonDisabled(plan)
                       ? 'bg-muted text-muted-foreground'
                       : 'bg-primary text-primary-foreground hover:bg-primary/90'
@@ -189,14 +196,6 @@ function SubscriptionPlans() {
                 >
                   {buttonLabel(plan)}
                 </button>
-                <ul className="mt-6 space-y-3 border-t border-border pt-6">
-                  {features.map(feature => (
-                    <li key={feature} className="flex items-start gap-2.5 text-sm text-foreground/90">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" aria-hidden />
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
               </Card>
             ))}
           </div>

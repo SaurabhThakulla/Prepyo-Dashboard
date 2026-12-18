@@ -196,7 +196,7 @@ export function buildSubscriptionCards(
   if (exam === 'FRENCH') {
     const monthly = planFor('french_monthly');
     const annual = planFor('french_annual');
-    const marked = (plan: SubscriptionPlan) => `${formatGradings(plan.aiGradingsPerPeriod ?? 0)} writing and speaking answers marked by AI`;
+    const marked = (plan: SubscriptionPlan) => `${formatGradings(plan.aiGradingsPerPeriod ?? 0)} AI-marked answers`;
     return [
       {
         plan: freePlan,
@@ -205,11 +205,11 @@ export function buildSubscriptionCards(
         price: 'Free',
         note: 'Included with every account',
         features: [
-          'Level check: your NCLC level in each skill',
+          'NCLC level check',
           'Lessons at every level',
           `${freePlan.subTestsPerDay} practice tasks a day`,
-          `${formatGradings(freePlan.aiGradingsPerPeriod ?? 0)} answers marked by AI a month`,
-          `${freePlan.mockTestsIncluded} full TCF or TEF mock`,
+          `${formatGradings(freePlan.aiGradingsPerPeriod ?? 0)} AI-marked answers a month`,
+          `${freePlan.mockTestsIncluded} full mock`,
         ],
       },
       {
@@ -222,9 +222,9 @@ export function buildSubscriptionCards(
         per: '/ month',
         note: `${planAccessDays(monthly)} days access`,
         features: [
-          'Unlimited practice tasks at every level',
+          'Unlimited practice',
           marked(monthly),
-          `${monthly.mockTestsIncluded} full TCF or TEF mocks a month`,
+          `${monthly.mockTestsIncluded} full mocks a month`,
           'Help in English',
           'AI Coach',
         ],
@@ -238,9 +238,9 @@ export function buildSubscriptionCards(
         per: '/ year',
         note: `Paid once · ${planAccessDays(annual)} days access`,
         features: [
-          'Everything in French Monthly, for a year',
+          'Everything in French Monthly',
           marked(annual),
-          `${annual.mockTestsIncluded} full TCF or TEF mocks a month`,
+          `${annual.mockTestsIncluded} full mocks a month`,
         ],
       },
     ];
