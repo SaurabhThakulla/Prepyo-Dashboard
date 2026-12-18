@@ -1365,8 +1365,8 @@ function PracticePageContent() {
                       value={textAnswer}
                       onChange={e => setTextAnswer(e.target.value)}
                       placeholder="Write your response here…"
-                      // Beside the task it fills the screen's height, so a whole essay is in view.
-                      className={`rounded-xl border border-border bg-background px-4 py-3 text-[0.9375rem] leading-7 text-foreground shadow-inner placeholder:text-muted-foreground/70 focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/10 ${writingSideBySide ? 'lg:min-h-[calc(100dvh-20rem)] lg:resize-none' : ''}`}
+                      // Beside the task it fills the screen's height, leaving room for the Submit bar under it.
+                      className={`rounded-xl border border-border bg-background px-4 py-3 text-[0.9375rem] leading-7 text-foreground shadow-inner placeholder:text-muted-foreground/70 focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/10 ${writingSideBySide ? 'lg:min-h-[calc(100dvh-26rem)] lg:resize-none' : ''}`}
                     />
                     <p className="text-xs leading-relaxed text-muted-foreground">
                       {currentQuestion ? writingLengthNote(currentQuestion) : ''}

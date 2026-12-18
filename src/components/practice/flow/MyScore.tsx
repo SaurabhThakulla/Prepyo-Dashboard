@@ -291,11 +291,17 @@ interface Summary {
   breakdown: string[];
 }
 
-function summarise(entry: PastTry, questions?: Question[], reviews: Record<string, Question> = {}): Summary {
+export function summarise(entry: PastTry, questions?: Question[], reviews: Record<string, Question> = {}): Summary {
   if (entry.kind === 'evaluation') {
     const e = entry.evaluation;
     const scale = SCALE[e.exam] ?? SCALE.PTE;
     const score = e.estimatedScore;
+    const criteria = e.criteria ?? [];
+    // French, as its result card shows it: the TCF mark (the four /5 marks added, out of 20), NCLC under it.
+    if (e.exam === 'FRENCH' && score !== null && criteria.length > 0) {
+      const mark = criteria.reduce((sum, c) => sum + c.score, 0);
+      return { score: String(mark), value: mark, outOf: 20, fraction: mark / 20, tone: toneFor(mark / 20), breakdown: [`TCF mark · NCLC ${score}`] };
+    }
     const fraction = score === null ? null : (score - scale.min) / (scale.max - scale.min);
     return {
       score: score === null ? '—' : String(score),
