@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  ArrowRight,
   Camera,
   Check,
   CheckCircle2,
@@ -32,14 +31,17 @@ import { useApp } from '@/context/AppContext';
 import { CdsTrack, cdsApi, type NccWing } from '@/cds/cdsApi';
 import { CDS_TRACKS, NCC_WINGS } from '@/cds/cdsShared';
 import { errorMessage } from '@/lib/api';
-import { useSubscriptionPlans } from '@/lib/hooks/useResources';
+import { useCheckoutOptions, useSubscriptionPlans } from '@/lib/hooks/useResources';
+import { paddlePriceFor } from '@/lib/paddle';
 import QRPaymentCheckoutDialog from '@/components/subscription/QRPaymentCheckoutDialog';
 import {
   DEFAULT_PLANS,
   PLAN_TAGLINES,
   PLANS_ON_SALE,
+  buildSubscriptionCards,
   formatGradings,
   formatPlanName,
+  formatPlanPrice,
   premiumPlanIdFor,
   gradingsPeriodLabel,
   isPaidTier,
@@ -344,10 +346,18 @@ export default function OnboardingFlow({
     },
   ];
 
-  // French plans (USD) are bought later from the plans page, by card through Paddle: French starts on the free plan.
-  const displayPlans = isCds ? cdsPlans : isNcc ? nccPlans : isFrench ? plans.filter(plan => plan.id === 'free') : standardExamPlans;
+  // French: the plans page's three cards and benefits (what the server allows); the paid ones are bought by card (Paddle).
+  const frenchPlans: SubscriptionPlan[] = buildSubscriptionCards('FRENCH', plans).map(card => ({
+    ...card.plan,
+    features: card.features,
+    isPopular: Boolean(card.highlight),
+  }));
+  const displayPlans = isCds ? cdsPlans : isNcc ? nccPlans : isFrench ? frenchPlans : standardExamPlans;
   const selectedPlan = displayPlans.find(plan => plan.id === planId) ?? null;
   const needsPayment = selectedPlan !== null && selectedPlan.priceNPR > 0 && selectedPlan.id !== currentPaidPlan;
+  // French is paid in US dollars, which only Paddle takes: until it is set up, the paid plans cannot be bought yet.
+  const checkoutOptions = useCheckoutOptions();
+  const cardCheckout = isFrench && selectedPlan !== null && Boolean(paddlePriceFor(selectedPlan.id, checkoutOptions.data));
 
   const canContinue = (() => {
     switch (step.id) {
@@ -770,7 +780,7 @@ export default function OnboardingFlow({
                       isCds || isNcc
                         ? 'Affordable passes for defence aspirants and cadets. Start free anytime.'
                         : isFrench
-                          ? 'Start free. French Monthly (USD 18) and the 1-Year Pass (USD 100) open soon, paid by card.'
+                          ? 'Start free, or take French Monthly or the 1-Year Pass, paid by card. Upgrade anytime.'
                           : 'Start free, or unlock unlimited practice and full mock tests. Upgrade anytime.'
                     }
                   />
@@ -781,7 +791,11 @@ export default function OnboardingFlow({
                       const free = plan.priceNPR === 0;
                       const isSelected = planId === plan.id;
                       const currency = (isCds || isNcc) && !free ? 'INR' : 'NPR';
-                      const period = isCds || isNcc
+                      const period = isFrench && !free
+                        ? plan.id === 'french_annual'
+                          ? `per year · ${planAccessDays(plan)} days access`
+                          : `per month · ${planAccessDays(plan)} days access`
+                        : isCds || isNcc
                         ? plan.id === 'cds_annual'
                           ? 'per year · 365 days access'
                           : plan.id === 'ncc_pass'
@@ -792,7 +806,7 @@ export default function OnboardingFlow({
                         : free
                           ? 'No payment needed'
                           : `per month · ${planAccessDays(plan)} days access`;
-                      const price = free ? 'Free' : `${currency} ${plan.priceNPR.toLocaleString('en-US')}`;
+                      const price = free ? 'Free' : isFrench ? formatPlanPrice(plan, 'FRENCH') : `${currency} ${plan.priceNPR.toLocaleString('en-US')}`;
 
                       return (
                         <OptionCard
@@ -817,7 +831,7 @@ export default function OnboardingFlow({
                             </span>
                             <div className="min-w-0 flex-1">
                               <span className="block text-[10px] font-bold uppercase tracking-widest text-blue-600 md:text-[11px]">
-                                {free ? 'Free Starter' : isCds || isNcc ? (plan.id === 'cds_annual' || plan.id === 'ncc_pass' ? 'Best Value' : 'Monthly Pass') : 'Premium'}
+                                {free ? 'Free Starter' : isCds || isNcc || isFrench ? (plan.id === 'cds_annual' || plan.id === 'ncc_pass' || plan.id === 'french_annual' ? 'Best Value' : 'Monthly Pass') : 'Premium'}
                               </span>
                               <span className="mt-0.5 block truncate font-display text-base font-bold text-slate-900 md:mt-1 md:text-lg">{plan.name}</span>
                             </div>
@@ -852,7 +866,36 @@ export default function OnboardingFlow({
                     </div>
                   )}
 
-                  {needsPayment && selectedPlan && (
+                  {needsPayment && selectedPlan && isFrench && (
+                    <div className="flex flex-col gap-3 rounded-2xl border border-blue-200 bg-blue-50/60 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+                      <div>
+                        <p className="text-sm font-bold text-slate-900">
+                          {paymentSubmitted
+                            ? `Payment received for ${formatPlanName(selectedPlan.id)}`
+                            : `Pay by card for ${formatPlanName(selectedPlan.id)} · ${formatPlanPrice(selectedPlan, 'FRENCH')}`}
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          {paymentSubmitted
+                            ? 'Your plan starts as soon as the payment goes through.'
+                            : cardCheckout
+                              ? 'Card, PayPal, Apple Pay or Google Pay.'
+                              : 'Card payment opens soon. Start free for now and upgrade from the plans page.'}
+                        </p>
+                      </div>
+                      {cardCheckout && !paymentSubmitted && (
+                        <Button
+                          type="button"
+                          onClick={() => setCheckoutModalOpen(true)}
+                          className="h-10 w-full rounded-full bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700 sm:w-auto"
+                        >
+                          <Crown className="mr-1.5 h-4 w-4" />
+                          Pay by card
+                        </Button>
+                      )}
+                    </div>
+                  )}
+
+                  {needsPayment && selectedPlan && !isFrench && (
                     <div className="flex flex-col gap-3 rounded-2xl border border-blue-200 bg-blue-50/60 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
                       <div className="flex items-center gap-3">
                         <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm sm:flex">
@@ -889,22 +932,6 @@ export default function OnboardingFlow({
                     </div>
                   )}
 
-                  {/* Phones finish from the footer's button, so this row starts at md. */}
-                  <div className="hidden flex-wrap items-center justify-between gap-4 md:flex">
-                    <span className="flex items-center gap-2 text-slate-500 text-xs font-medium">
-                      <ShieldCheck className="h-4 w-4 text-blue-600" />
-                      Instant activation · No hidden fees
-                    </span>
-                    <Button
-                      type="button"
-                      onClick={() => void finish('/dashboard')}
-                      disabled={saving || !selectedPlan}
-                      className="h-12 rounded-full bg-blue-600 px-8 text-sm font-bold text-white shadow-md shadow-blue-500/20 hover:bg-blue-700"
-                    >
-                      {saving ? 'Setting up...' : selectedPlan?.priceNPR === 0 ? 'Start Free' : 'Continue to Dashboard'}
-                      <ArrowRight className="ml-2 h-4 w-4" />
-                    </Button>
-                  </div>
                 </div>
               )}
             </div>
