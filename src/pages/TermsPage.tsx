@@ -287,7 +287,7 @@ export default function TermsPage() {
           <div className="p-4 rounded-xl bg-card border border-border text-sm space-y-1">
             <p className="font-semibold text-foreground">Prepyo Legal & Compliance</p>
             <p className="text-muted-foreground">Kathmandu, Nepal</p>
-            <p className="text-muted-foreground">Email: legal@prepyo.com</p>
+            <p className="text-muted-foreground">Email: contact@prepyo.online</p>
           </div>
         </section>
       </main>
