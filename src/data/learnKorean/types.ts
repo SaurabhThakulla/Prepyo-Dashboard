@@ -80,7 +80,7 @@ export interface Lesson {
   summary: string;
   exercises: Exercise[];
   /** Exam-task lessons only: the practice page for the task this lesson introduces. */
-  practice?: { code: string; skill: 'reading' | 'listening'; typeKey: string };
+  practice?: { code: string; skill: 'reading' | 'listening' | 'writing' | 'speaking'; typeKey: string };
   /** The unit test (lib/learn/unitTest): its questions are dealt when it starts. */
   test?: boolean;
 }

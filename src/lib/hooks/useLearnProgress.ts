@@ -14,8 +14,8 @@ import {
 } from '@/lib/learn/progress';
 
 /**
- * The learner's place in a beginner course: Korean for EPS-TOPIK, Japanese
- * for JLPT, each with its own record.
+ * The learner's place in a Learn course: Korean for EPS-TOPIK, Japanese for
+ * JLPT, French for FRENCH, each with its own record.
  *
  * Kept in this browser, one record per signed-in account and course, and
  * shared through one store so the sidebar and the lesson page always agree. A

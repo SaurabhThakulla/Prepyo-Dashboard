@@ -330,8 +330,8 @@ export function buildSections(
         return links;
       }),
     },
-    // The beginner courses start from the alphabet: Korean for EPS-TOPIK,
-    // Japanese for JLPT. The other exams have none.
+    // The Learn courses: Korean for EPS-TOPIK, Japanese for JLPT, French for
+    // FRENCH. The other exams have none.
     ...(hasLearnCourse(activeExam) ? [learnSection(learnProgress, courseForLearner(activeExam, user))] : []),
     {
       id: 'mock',
@@ -368,8 +368,8 @@ export function buildSections(
         },
       ],
     },
-    // No videos exist for UPSC CDS or NCC yet, so they have no Tutorials tab.
-    ...(isCds || isNcc ? [] : [{
+    // No videos exist for UPSC CDS, NCC or French yet, so they have no Tutorials tab.
+    ...(isCds || isNcc || activeExam === 'FRENCH' ? [] : [{
       id: 'tutorials',
       label: 'Tutorials',
       icon: Video,

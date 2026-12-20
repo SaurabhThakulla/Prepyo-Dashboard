@@ -7,6 +7,8 @@ import { useLearnProgress } from '@/lib/hooks/useLearnProgress';
 import { useLearnCourse } from '@/lib/learn/course';
 import { CLOUD_PUFFS, sceneImage, SKY_CLOUDS, UNIT_SCENE_KIND, windAt } from '@/lib/learn/scenes';
 import type { SceneKind } from '@/lib/learn/scenes';
+import { boxYToImageY, coverPointToPx, SCENE_PATH_POINTS, xAtY } from '@/lib/learn/scenePaths';
+import { frenchRichBackdropUrl } from '@/lib/learn/frenchRichBackdrops';
 import { lessonStars, levelNumber, lessonState, nextLesson, unitDoneCount } from '@/lib/learn/progress';
 
 /** Each unit's colours. Written out in full so Tailwind keeps every class. */
@@ -37,6 +39,28 @@ const UNIT_STYLE: Record<string, { banner: string; node: string; ring: string }>
   'ssw-foodmfg': { banner: 'from-yellow-500 to-amber-600', node: 'bg-yellow-500 border-yellow-700', ring: 'ring-yellow-300' },
   'ssw-build': { banner: 'from-stone-500 to-stone-700', node: 'bg-stone-500 border-stone-700', ring: 'ring-stone-300' },
   'ssw-hotel': { banner: 'from-violet-500 to-purple-600', node: 'bg-violet-500 border-violet-700', ring: 'ring-violet-300' },
+  'fr-sounds': { banner: 'from-sky-500 to-blue-600', node: 'bg-sky-500 border-sky-700', ring: 'ring-sky-300' },
+  'fr-articles': { banner: 'from-amber-500 to-orange-600', node: 'bg-amber-500 border-amber-700', ring: 'ring-amber-300' },
+  'fr-numbers': { banner: 'from-yellow-500 to-amber-600', node: 'bg-yellow-500 border-yellow-700', ring: 'ring-yellow-300' },
+  'fr-everyday': { banner: 'from-purple-500 to-violet-600', node: 'bg-purple-500 border-purple-700', ring: 'ring-purple-300' },
+  'fr-present': { banner: 'from-cyan-500 to-teal-600', node: 'bg-cyan-500 border-cyan-700', ring: 'ring-cyan-300' },
+  'fr-sentences': { banner: 'from-emerald-500 to-green-600', node: 'bg-emerald-500 border-emerald-700', ring: 'ring-emerald-300' },
+  'fr-past-future': { banner: 'from-pink-500 to-rose-600', node: 'bg-pink-500 border-pink-700', ring: 'ring-pink-300' },
+  'fr-daily': { banner: 'from-orange-500 to-amber-600', node: 'bg-orange-500 border-orange-700', ring: 'ring-orange-300' },
+  'fr-int-imperfect-future': { banner: 'from-amber-600 to-orange-700', node: 'bg-amber-600 border-amber-800', ring: 'ring-amber-300' },
+  'fr-int-cond-subj': { banner: 'from-indigo-500 to-purple-600', node: 'bg-indigo-500 border-indigo-700', ring: 'ring-indigo-300' },
+  'fr-int-preps-verbs': { banner: 'from-blue-500 to-cyan-600', node: 'bg-blue-500 border-blue-700', ring: 'ring-blue-300' },
+  'fr-int-pronouns': { banner: 'from-teal-500 to-cyan-600', node: 'bg-teal-500 border-teal-700', ring: 'ring-teal-300' },
+  'fr-int-adj-adv': { banner: 'from-rose-500 to-pink-600', node: 'bg-rose-500 border-rose-700', ring: 'ring-rose-300' },
+  'fr-int-convo-news': { banner: 'from-indigo-600 to-blue-700', node: 'bg-indigo-600 border-indigo-800', ring: 'ring-indigo-300' },
+  'fr-int-canada': { banner: 'from-red-500 to-rose-600', node: 'bg-red-500 border-red-700', ring: 'ring-red-300' },
+  'fr-adv-tenses-voice': { banner: 'from-amber-500 to-yellow-600', node: 'bg-amber-500 border-amber-700', ring: 'ring-amber-300' },
+  'fr-adv-connectors-letters': { banner: 'from-violet-500 to-indigo-600', node: 'bg-violet-500 border-violet-700', ring: 'ring-violet-300' },
+  'fr-adv-verbs-idioms': { banner: 'from-emerald-600 to-teal-700', node: 'bg-emerald-600 border-emerald-800', ring: 'ring-emerald-300' },
+  'fr-adv-ideas-society': { banner: 'from-sky-600 to-blue-700', node: 'bg-sky-600 border-sky-800', ring: 'ring-sky-300' },
+  'fr-adv-arguing': { banner: 'from-fuchsia-500 to-purple-600', node: 'bg-fuchsia-500 border-fuchsia-700', ring: 'ring-fuchsia-300' },
+  'fr-exam-tcf': { banner: 'from-rose-500 to-red-600', node: 'bg-rose-500 border-rose-700', ring: 'ring-rose-300' },
+  'fr-exam-tef': { banner: 'from-rose-500 to-red-600', node: 'bg-rose-500 border-rose-700', ring: 'ring-rose-300' },
 };
 
 /** Each unit's colour as hex, for the glossy level spheres (the same as the app's UNIT_COLORS). */
@@ -47,6 +71,51 @@ const UNIT_HEX: Record<string, string> = {
   'jp-kanji': '#84cc16', 'jlpt-n5': '#f43f5e', 'ssw-life': '#14b8a6', 'ssw-jft': '#2563eb', 'ssw-care': '#ec4899',
   'ssw-food': '#f97316', 'ssw-farm': '#16a34a', 'ssw-clean': '#0891b2', 'ssw-foodmfg': '#d97706', 'ssw-build': '#57534e',
   'ssw-hotel': '#7c3aed',
+  'fr-sounds': '#0ea5e9', 'fr-articles': '#f59e0b', 'fr-numbers': '#eab308', 'fr-everyday': '#9333ea',
+  'fr-present': '#06b6d4', 'fr-sentences': '#10b981', 'fr-past-future': '#ec4899', 'fr-daily': '#f97316',
+  'fr-int-imperfect-future': '#d97706', 'fr-int-cond-subj': '#6366f1', 'fr-int-preps-verbs': '#3b82f6',
+  'fr-int-pronouns': '#14b8a6', 'fr-int-adj-adv': '#f43f5e', 'fr-int-convo-news': '#4f46e5',
+  'fr-int-canada': '#ef4444', 'fr-adv-tenses-voice': '#f59e0b', 'fr-adv-connectors-letters': '#8b5cf6',
+  'fr-adv-verbs-idioms': '#059669', 'fr-adv-ideas-society': '#0284c7', 'fr-adv-arguing': '#d946ef',
+  'fr-exam-tcf': '#f43f5e', 'fr-exam-tef': '#f43f5e',
+};
+
+/**
+ * Unique generated 3D Candy-Crush diorama backgrounds per unit (zero repeats).
+ * Ordered so consecutive units flow smoothly by geography, palette and lighting:
+ * Parisian Café → Library → Bakery Terrace → Clocktower Square → Lavender Village
+ * → Tulip Garden → Chateau Maze → Chateau Valley & River → Canal Town
+ * → Seaside Boardwalk → Sky Islands → Alpine Peaks → Autumn Park.
+ */
+const UNIT_SCENE_IMAGE: Record<string, string> = {
+  'fr-sounds': '/learn-scenes/fr-sounds.jpg',
+  'fr-articles': '/learn-scenes/fr-articles.jpg',
+  'fr-numbers': '/learn-scenes/fr-daily.jpg',
+  'fr-everyday': '/learn-scenes/fr-numbers.jpg',
+  'fr-present': '/learn-scenes/fr-everyday.jpg',
+  'fr-sentences': '/learn-scenes/fr-int-adj-adv.jpg',
+  'fr-past-future': '/learn-scenes/fr-sentences.jpg',
+  'fr-daily': '/learn-scenes/fr-past-future.jpg',
+  'fr-int-imperfect-future': '/learn-scenes/fr-int-pronouns.jpg',
+  'fr-int-cond-subj': '/learn-scenes/fr-present.jpg',
+  'fr-int-preps-verbs': '/learn-scenes/fr-int-cond-subj.jpg',
+  'fr-int-adj-adv': '/learn-scenes/fr-int-imperfect-future.jpg',
+};
+
+/** Soft edge tint each 3D scene dissolves into at its top/bottom boundary so neighboring units blend smoothly. */
+const UNIT_EDGE_TINT: Record<string, [string, string]> = {
+  'fr-sounds': ['rgba(246, 224, 194, 0.42)', 'rgba(232, 206, 178, 0.38)'],
+  'fr-articles': ['rgba(232, 206, 178, 0.38)', 'rgba(244, 222, 190, 0.38)'],
+  'fr-numbers': ['rgba(244, 222, 190, 0.38)', 'rgba(248, 214, 168, 0.38)'],
+  'fr-everyday': ['rgba(248, 214, 168, 0.38)', 'rgba(220, 210, 236, 0.36)'],
+  'fr-present': ['rgba(220, 210, 236, 0.36)', 'rgba(202, 232, 205, 0.36)'],
+  'fr-sentences': ['rgba(202, 232, 205, 0.36)', 'rgba(182, 224, 194, 0.36)'],
+  'fr-past-future': ['rgba(182, 224, 194, 0.36)', 'rgba(236, 214, 222, 0.36)'],
+  'fr-daily': ['rgba(236, 214, 222, 0.36)', 'rgba(182, 226, 234, 0.38)'],
+  'fr-int-imperfect-future': ['rgba(182, 226, 234, 0.38)', 'rgba(164, 224, 238, 0.40)'],
+  'fr-int-cond-subj': ['rgba(164, 224, 238, 0.40)', 'rgba(210, 224, 246, 0.42)'],
+  'fr-int-preps-verbs': ['rgba(210, 224, 246, 0.42)', 'rgba(220, 234, 248, 0.44)'],
+  'fr-int-adj-adv': ['rgba(238, 214, 184, 0.40)', 'rgba(196, 214, 220, 0.34)'],
 };
 
 /** A glossy sphere in `base`: a white shine top-left, shaded to a darker rim, sitting on a soft shadow. */
@@ -104,34 +173,36 @@ export default function LearnPage() {
     scroller.scrollTop = focusUnit ? y + target.offsetHeight - scroller.clientHeight : y - scroller.clientHeight * 0.6;
   }, [focusUnit, upNextKey]);
 
-  return (
-    // The world: a sky and the map rolling away over a low horizon, as on a game map.
-    <div className="learn-world">
-    <WorldSky />
-    <HorizonGlow />
-    <div className="learn-globe">
-      <GlobeBend>
-      <div className="learn-globe-scroll">
-
+  const isFrench = course.id === 'french';
+  const mapContent = (
+    <div className="learn-globe-scroll">
       {/* Bottom to top, like a game map: Unit 1 at the foot of the page. */}
       <div className="flex w-full flex-col-reverse overflow-hidden">
-      {course.units.map(unit => (
-        <UnitPath
-          units={course.units}
-          key={unit.id}
-          unit={unit}
-          lang={course.lang}
-          upNextKey={upNextKey}
-          states={unit.lessons.map((_, i) => lessonState(progress, unit, i, course.units))}
-          done={unitDoneCount(progress, unit)}
-          stars={unit.lessons.map(l => lessonStars(progress, unit.id, l.id))}
-        />
-      ))}
+        {course.units.map(unit => (
+          <UnitPath
+            units={course.units}
+            key={unit.id}
+            unit={unit}
+            lang={course.lang}
+            upNextKey={upNextKey}
+            states={unit.lessons.map((_, i) => lessonState(progress, unit, i, course.units))}
+            done={unitDoneCount(progress, unit)}
+            stars={unit.lessons.map(l => lessonStars(progress, unit.id, l.id))}
+          />
+        ))}
       </div>
-      </div>
-      </GlobeBend>
     </div>
-    <MusicToggle />
+  );
+
+  return (
+    // French uses a crisp full-bleed map without the top cloud/moon horizon bend; Korean & Japanese keep theirs.
+    <div className="learn-world">
+      {!isFrench && <WorldSky />}
+      {!isFrench && <HorizonGlow />}
+      <div className="learn-globe">
+        {isFrench ? mapContent : <GlobeBend>{mapContent}</GlobeBend>}
+      </div>
+      <MusicToggle />
     </div>
   );
 }
@@ -153,48 +224,115 @@ function UnitPath({
   upNextKey?: string;
   units: Unit[];
 }) {
-  const style = UNIT_STYLE[unit.id] ?? UNIT_STYLE.hangul;
   const hex = UNIT_HEX[unit.id] ?? '#0ea5e9';
-  const scene = useMemo(() => sceneImage(unit.id), [unit.id]);
+  const sceneImg = UNIT_SCENE_IMAGE[unit.id];
+  const richBackdrop = useMemo(() => (sceneImg ? undefined : frenchRichBackdropUrl(unit.id)), [sceneImg, unit.id]);
+  const isModernFrench = Boolean(sceneImg || richBackdrop);
+  const scenePath = sceneImg ? SCENE_PATH_POINTS[sceneImg] : undefined;
+  const scene = useMemo(() => (sceneImg ? `url("${sceneImg}")` : sceneImage(unit.id)), [sceneImg, unit.id]);
+  const sectionRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
+  const [shifts, setShifts] = useState<number[]>([]);
   const [openAt, setOpenAt] = useState<number | null>(null);
   const openLesson = openAt === null ? undefined : unit.lessons[openAt];
   const nodeRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  // Keep every medallion locked horizontally to the exact 3D road pixel behind its row at ANY screen width.
+  useEffect(() => {
+    if (!scenePath) {
+      setShifts([]);
+      return;
+    }
+    const sec = sectionRef.current;
+    const list = listRef.current;
+    if (!sec || !list) return;
+    const align = () => {
+      const secW = sec.clientWidth;
+      const secH = sec.clientHeight;
+      if (secW <= 0 || secH <= 0) return;
+      const listCenterX = list.offsetLeft + list.clientWidth / 2;
+      const next = unit.lessons.map((_, i) => {
+        const node = nodeRefs.current[i];
+        const li = node?.closest('li');
+        if (!node || !li) return 0;
+        const yInSec = list.offsetTop + li.offsetTop + node.offsetTop + node.offsetHeight / 2;
+        const yNorm = boxYToImageY(secW, secH, yInSec);
+        const xNorm = xAtY(scenePath, yNorm);
+        const [xInSec] = coverPointToPx(secW, secH, xNorm, yNorm);
+        const rawShift = xInSec - listCenterX;
+        // Clamp so medallions always stay comfortably inside the viewport on narrow phones.
+        const maxShift = Math.max(0, secW / 2 - 42);
+        return Math.max(-maxShift, Math.min(maxShift, rawShift));
+      });
+      setShifts(next);
+    };
+    align();
+    const ro = new ResizeObserver(align);
+    ro.observe(sec);
+    ro.observe(list);
+    return () => ro.disconnect();
+  }, [scenePath, unit.lessons]);
   // The track is gold as far as the learner has gone: up to the first stop not yet done.
   const firstOpen = states.findIndex(s => s !== 'done');
   const reached = firstOpen === -1 ? states.length : firstOpen;
 
   return (
-    <section id={`unit-${unit.id}`} className={`relative isolate flex scroll-mt-20 flex-col-reverse gap-6 overflow-hidden px-2 pt-8 sm:px-3 ${unit.number === 1 ? 'pb-[calc(var(--mobile-nav-h,0px)+1.5rem)]' : 'pb-6'}`}>
+    <section ref={sectionRef} id={`unit-${unit.id}`} className={`relative isolate flex scroll-mt-20 flex-col-reverse gap-6 overflow-hidden px-2 pt-8 sm:px-3 ${unit.number === 1 ? 'pb-[calc(var(--mobile-nav-h,0px)+1.5rem)]' : 'pb-6'}`}>
       {/* The unit's own landscape, sky to ground, drawn behind its path. */}
       {/* At one scale on every screen (a scene unit is a pixel), repeated down a tall unit rather than stretched,
           so its trees and houses keep their size and stay in the side columns, clear of the road. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 dark:brightness-[.8]"
-        style={{ backgroundImage: scene, backgroundSize: '1800px 1000px', backgroundPosition: 'center top', backgroundRepeat: 'repeat' }}
+        className="pointer-events-none absolute inset-0 -z-10 dark:brightness-[.78]"
+        style={
+          sceneImg
+            ? {
+                backgroundImage: `linear-gradient(to bottom, ${UNIT_EDGE_TINT[unit.id]?.[0] ?? 'rgba(0,0,0,0.14)'} 0%, rgba(0,0,0,0.03) 14%, rgba(0,0,0,0.03) 86%, ${UNIT_EDGE_TINT[unit.id]?.[1] ?? 'rgba(0,0,0,0.22)'} 100%), url("${sceneImg}")`,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center center',
+                backgroundRepeat: 'no-repeat',
+              }
+            : richBackdrop
+              ? {
+                  backgroundImage: richBackdrop,
+                  backgroundSize: '1200px 900px',
+                  backgroundPosition: 'center top',
+                  backgroundRepeat: 'repeat-y',
+                }
+              : { backgroundImage: scene, backgroundSize: '1800px 1000px', backgroundPosition: 'center top', backgroundRepeat: 'repeat' }
+        }
       />
-      {/* Half a river at each edge: two units meet in one stream with soft banks, not a hard line. */}
-      <Shore at="top" />
-      <Shore at="bottom" />
-      {/* The unit's signboard on the map: solid colour with a candy edge, so it keeps its colour in dark mode too. */}
-      <div className={`globe-item relative z-[3] mx-auto flex w-full max-w-md items-center gap-3 rounded-3xl border-b-[6px] ${style.node} px-4 py-3 text-white shadow-lg`}>
-        <div lang={lang} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white font-display text-2xl font-bold text-slate-800 shadow-inner">
-          {unit.emoji}
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-extrabold uppercase tracking-widest text-white/85">Unit {unit.number}</p>
-          <h2 className="truncate font-display text-lg font-extrabold leading-tight drop-shadow-sm sm:text-xl">{unit.title}</h2>
-          <div className="mt-1.5 flex items-center gap-2">
-            <div className="h-2 flex-1 overflow-hidden rounded-full bg-black/20">
-              <div className="h-full rounded-full bg-amber-300" style={{ width: `${(done / unit.lessons.length) * 100}%` }} />
-            </div>
-            <span className="text-xs font-bold tabular-nums">
-              {done}/{unit.lessons.length}
-            </span>
-          </div>
-        </div>
-      </div>
+      {/* On 3D dioramas and modern French backdrops, frame cleanly with soft mist (zero cartoon SVG river/objects). */}
+      {isModernFrench ? (
+        <>
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-0 -z-[5] h-28"
+            style={{
+              background: `linear-gradient(to bottom, ${UNIT_EDGE_TINT[unit.id]?.[0] ?? 'rgba(255,248,236,0.28)'} 0%, transparent 100%)`,
+            }}
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 bottom-0 -z-[5] h-32"
+            style={{
+              background: `linear-gradient(to top, ${UNIT_EDGE_TINT[unit.id]?.[1] ?? 'rgba(255,248,236,0.28)'} 0%, transparent 100%)`,
+            }}
+          />
+        </>
+      ) : (
+        <>
+          <Shore at="top" />
+          <Shore at="bottom" />
+        </>
+      )}
+      {/* The unit's carved 3D stone-and-gold archway gate, anchored over where this unit's road begins. */}
+      <UnitGate
+        unit={unit}
+        hex={hex}
+        lang={lang}
+        done={done}
+        shift={scenePath && shifts[0] !== undefined ? Math.max(-80, Math.min(80, shifts[0])) : undefined}
+      />
 
       <ol ref={listRef} className="relative flex flex-col-reverse items-center gap-11 py-6">
         {unit.lessons.map((lesson, i) => {
@@ -214,7 +352,14 @@ function UnitPath({
               {lesson.test ? (
                 <Trophy className="h-9 w-9 drop-shadow-[0_2px_0_rgba(0,0,0,.35)]" />
               ) : (
-                <span className="level-number">{levelNumber(units, unit.id, i)}</span>
+                (() => {
+                  const num = levelNumber(units, unit.id, i);
+                  return (
+                    <span className={`level-number whitespace-nowrap ${num >= 100 ? 'text-[17px]' : ''}`}>
+                      {num}
+                    </span>
+                  );
+                })()
               )}
               {state === 'locked' && (
                 <Lock className="absolute -bottom-1 -right-1 h-6 w-6 rounded-full border-2 border-white bg-slate-500 p-1 text-white" />
@@ -234,7 +379,16 @@ function UnitPath({
           );
 
           return (
-            <li key={lesson.id} id={current ? 'learn-up-next' : undefined} style={{ transform: `translateX(calc(${offset} * min(56px, 13vw)))` }} className="relative z-[1] flex flex-col items-center">
+            <li
+              key={lesson.id}
+              id={current ? 'learn-up-next' : undefined}
+              style={{
+                transform: scenePath
+                  ? `translateX(${(shifts[i] ?? 0).toFixed(1)}px)`
+                  : `translateX(calc(${offset} * min(56px, 13vw)))`,
+              }}
+              className="relative z-[1] flex flex-col items-center"
+            >
               {state === 'locked' ? (
                 <div title={`${lesson.title}: finish what comes before this to open it`} aria-label={`${lesson.title}, locked`}>
                   {node}
@@ -257,6 +411,8 @@ function UnitPath({
           nodeRefs={nodeRefs}
           reached={reached}
           count={unit.lessons.length}
+          overlayOnly={Boolean(sceneImg)}
+          layoutKey={scenePath ? shifts.map(s => Math.round(s)).join(',') : undefined}
         />
       </ol>
 
@@ -333,11 +489,15 @@ function Track({
   nodeRefs,
   reached,
   count,
+  overlayOnly = false,
+  layoutKey,
 }: {
   listRef: React.RefObject<HTMLOListElement | null>;
   nodeRefs: React.MutableRefObject<(HTMLSpanElement | null)[]>;
   reached: number;
   count: number;
+  overlayOnly?: boolean;
+  layoutKey?: string;
 }) {
   const [points, setPoints] = useState<(Point | null)[]>([]);
 
@@ -362,15 +522,20 @@ function Track({
     const observer = new ResizeObserver(measure);
     observer.observe(list);
     return () => observer.disconnect();
-  }, [listRef, nodeRefs, count]);
+  }, [listRef, nodeRefs, count, layoutKey]);
 
   if (points.length < 2) return null;
-  // One map: the road runs on out of the unit (under the next unit's banner and over the bridge) into the next unit's first stop.
+  // One map: both stubs curve smoothly to the shared horizontal center so consecutive units always connect seamlessly.
   const first = points[0];
   const last = points[points.length - 1];
+  const centerX = listRef.current ? listRef.current.clientWidth / 2 : (first?.[0] ?? 0);
   const roads: { d: string; gold: boolean }[] = [
-    ...(first ? [{ d: `M${first[0]} ${first[1]} V${first[1] + 600}`, gold: reached > 0 }] : []),
-    ...(last ? [{ d: `M${last[0]} ${last[1]} V${last[1] - 600}`, gold: reached >= points.length }] : []),
+    ...(first
+      ? [{ d: `M${first[0]} ${first[1]} C${first[0]} ${first[1] + 90} ${centerX} ${first[1] + 90} ${centerX} ${first[1] + 190} V${first[1] + 600}`, gold: reached > 0 }]
+      : []),
+    ...(last
+      ? [{ d: `M${last[0]} ${last[1]} C${last[0]} ${last[1] - 60} ${centerX} ${last[1] - 60} ${centerX} ${last[1] - 120} V${last[1] - 600}`, gold: reached >= points.length }]
+      : []),
     ...points.slice(1).flatMap((to, i) => {
       const from = points[i];
       if (!from || !to) return [];
@@ -380,18 +545,34 @@ function Track({
   ];
   return (
     <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
-      {/* Layer by layer, so a bend never paints over its neighbour's line: grass edge, sand, then the candy stripe. */}
-      {(['edge', 'sand', 'shine', 'stripe'] as const).map(layer => (
-        <g key={layer} fill="none" strokeLinecap="round">
-          {roads.map(({ d, gold }, k) => (
-            <path
-              key={k}
-              d={d}
-              {...ROAD_LAYER[layer](gold)}
-            />
-          ))}
-        </g>
-      ))}
+      {overlayOnly ? (
+        // On real 3D diorama images, let the scene's own stone path be the road and trace a soft dotted guide along it.
+        <>
+          <g fill="none" strokeLinecap="round">
+            {roads.map(({ d }, k) => (
+              <path key={`glow-${k}`} d={d} stroke="#ffffff" strokeOpacity={0.32} strokeWidth={18} />
+            ))}
+          </g>
+          <g fill="none" strokeLinecap="round">
+            {roads.map(({ d, gold }, k) => (
+              <path key={`dot-${k}`} d={d} stroke={gold ? '#fcc419' : '#ffffff'} strokeOpacity={gold ? 0.95 : 0.9} strokeWidth={7} strokeDasharray="1 16" />
+            ))}
+          </g>
+        </>
+      ) : (
+        // Layer by layer, so a bend never paints over its neighbour's line: grass edge, sand, then the candy stripe.
+        (['edge', 'sand', 'shine', 'stripe'] as const).map(layer => (
+          <g key={layer} fill="none" strokeLinecap="round">
+            {roads.map(({ d, gold }, k) => (
+              <path
+                key={k}
+                d={d}
+                {...ROAD_LAYER[layer](gold)}
+              />
+            ))}
+          </g>
+        ))
+      )}
     </svg>
   );
 }
@@ -691,6 +872,252 @@ function WorldSky() {
   );
 }
 
+/** Ornate carved 3D stone-and-gold archway gate straddling each unit's road entrance. */
+function UnitGate({
+  unit,
+  hex,
+  lang,
+  done,
+  shift,
+}: {
+  unit: Unit;
+  hex: string;
+  lang: string;
+  done: number;
+  shift?: number;
+}) {
+  const pct = Math.round((done / Math.max(1, unit.lessons.length)) * 100);
+  const stoneLight = '#fbf4e6';
+  const stoneMid = '#e6d3b3';
+  const stoneDark = '#b89a6f';
+  const goldLight = '#fef0a8';
+  const goldMid = '#e4ad3b';
+  const goldDark = '#996515';
+
+  // Carved brass scrollwork flourish flanking the keystone crest.
+  const scrollSvg = (flip = false) => (
+    <svg
+      aria-hidden
+      viewBox="0 0 90 22"
+      className={`h-4 w-14 shrink-0 sm:h-5 sm:w-20 ${flip ? '-scale-x-100' : ''}`}
+      fill="none"
+    >
+      <path
+        d="M4 17 C20 17 24 4 42 5 C56 6 58 18 72 15 C80 13 84 8 86 6"
+        stroke={goldLight}
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        opacity="0.95"
+      />
+      <path
+        d="M14 14 C24 14 26 9 36 10 C42 11 43 16 38 17 C34 18 32 14 35 12"
+        stroke={goldMid}
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+      <circle cx="8" cy="17" r="2.2" fill={goldLight} />
+      <circle cx="66" cy="10" r="1.8" fill={goldLight} opacity="0.85" />
+    </svg>
+  );
+
+  // Carved fluted stone column with stepped capital, glowing lantern sconce, and stone base.
+  const pillar = (side: 'left' | 'right') => (
+    <div className="relative flex flex-col items-center">
+      {/* Warm glowing glass lantern sitting on the carved pillar cap */}
+      <div className="relative z-[4] -mb-1 flex flex-col items-center">
+        <div
+          className="h-1.5 w-3 rounded-t-full"
+          style={{ background: `linear-gradient(to right, ${goldDark}, ${goldLight}, ${goldDark})` }}
+        />
+        <div
+          className="h-5 w-4 rounded-sm border"
+          style={{
+            borderColor: goldDark,
+            background: 'radial-gradient(circle at 42% 35%, #fffef2 0%, #fde68a 42%, #f59e0b 82%, #b45309 100%)',
+            boxShadow: '0 0 18px 5px rgba(251, 191, 36, 0.72), inset 0 0 4px rgba(255,255,255,0.9)',
+          }}
+        />
+        <div
+          className="h-1.5 w-5 rounded-b-sm"
+          style={{ background: `linear-gradient(to right, ${goldDark}, ${goldMid}, ${goldDark})` }}
+        />
+      </div>
+      {/* Stepped carved capital */}
+      <div
+        className="h-2.5 w-9 rounded-sm border sm:w-11"
+        style={{
+          borderColor: stoneDark,
+          background: `linear-gradient(to bottom, ${stoneLight}, ${stoneMid} 65%, ${stoneDark})`,
+          boxShadow: '0 3px 5px rgba(0,0,0,0.28)',
+        }}
+      />
+      <div
+        className="h-1.5 w-7 sm:w-9"
+        style={{ background: `linear-gradient(to right, ${stoneDark}, ${stoneLight} 35%, ${stoneMid} 70%, ${stoneDark})` }}
+      />
+      {/* Fluted stone shaft */}
+      <div
+        className="relative flex h-12 w-6 justify-evenly border-x sm:h-14 sm:w-8"
+        style={{
+          borderColor: stoneDark,
+          background:
+            side === 'left'
+              ? `linear-gradient(to right, ${stoneDark}, ${stoneLight} 28%, ${stoneMid} 65%, ${stoneDark})`
+              : `linear-gradient(to right, ${stoneDark}, ${stoneMid} 35%, ${stoneLight} 72%, ${stoneDark})`,
+          boxShadow: '0 8px 16px rgba(0,0,0,0.34)',
+        }}
+      >
+        {[0, 1, 2].map(k => (
+          <span
+            key={k}
+            aria-hidden
+            className="h-full w-[2px] rounded-full opacity-45"
+            style={{ background: `linear-gradient(to bottom, ${stoneDark}, ${stoneLight}, ${stoneDark})` }}
+          />
+        ))}
+      </div>
+      {/* Stepped carved stone pedestal base */}
+      <div
+        className="h-2 w-8 rounded-t-sm border-x border-t sm:w-10"
+        style={{
+          borderColor: stoneDark,
+          background: `linear-gradient(to bottom, ${stoneLight}, ${stoneMid})`,
+        }}
+      />
+      <div
+        className="h-2.5 w-10 rounded-sm border sm:w-12"
+        style={{
+          borderColor: '#8d6e46',
+          background: `linear-gradient(to bottom, ${stoneMid}, ${stoneDark})`,
+          boxShadow: '0 5px 10px rgba(0,0,0,0.42)',
+        }}
+      />
+    </div>
+  );
+
+  return (
+    <div
+      className="globe-item relative z-[3] mx-auto w-full max-w-[33rem] px-2 pt-4"
+      style={shift !== undefined ? { transform: `translateX(${shift.toFixed(1)}px)` } : undefined}
+    >
+      <div className="relative flex flex-col items-center">
+        {/* Main carved stone arch + jewel-enameled plaque */}
+        <div
+          className="relative w-[94%] rounded-t-[2.4rem] rounded-b-xl p-[6px]"
+          style={{
+            background: `linear-gradient(to bottom, ${goldLight} 0%, ${goldMid} 36%, ${goldDark} 100%)`,
+            boxShadow:
+              '0 14px 28px rgba(0,0,0,0.45), inset 0 2px 2px rgba(255,255,255,0.75), inset 0 -3px 6px rgba(0,0,0,0.35)',
+          }}
+        >
+          {/* Inner carved stone cornice border */}
+          <div
+            className="relative rounded-t-[2rem] rounded-b-lg p-[5px]"
+            style={{
+              background: `linear-gradient(to bottom, ${stoneLight} 0%, ${stoneMid} 55%, ${stoneDark} 100%)`,
+              boxShadow: 'inset 0 2px 4px rgba(255,255,255,0.65), inset 0 -2px 4px rgba(0,0,0,0.22)',
+            }}
+          >
+            {/* Gilded keystone emblem medallion mounted at the arch peak */}
+            <div
+              lang={lang}
+              className="absolute -top-9 left-1/2 z-[5] flex h-16 w-16 -translate-x-1/2 items-center justify-center rounded-full font-display text-3xl text-slate-800"
+              style={{
+                background: `radial-gradient(circle at 35% 28%, #ffffff 0%, #fff7e0 60%, #e9d2a2 100%)`,
+                border: `4px solid ${goldMid}`,
+                boxShadow:
+                  `0 0 0 2px ${goldDark}, 0 8px 18px rgba(0,0,0,0.4), inset 0 2px 4px rgba(255,255,255,0.9)`,
+              }}
+            >
+              {unit.emoji}
+            </div>
+
+            {/* Jewel-toned enameled unit plaque (100% inline gradient — never turns black) */}
+            <div
+              className="relative overflow-hidden rounded-t-[1.6rem] rounded-b-md px-5 pb-3.5 pt-8 text-center text-white"
+              style={{
+                background: `radial-gradient(ellipse at 50% 0%, color-mix(in srgb, ${hex} 72%, white) 0%, ${hex} 48%, color-mix(in srgb, ${hex} 62%, black) 100%)`,
+                boxShadow:
+                  `inset 0 2px 0 rgba(255,255,255,0.45), inset 0 -6px 14px rgba(0,0,0,0.28), inset 0 0 0 1px rgba(254,240,168,0.45)`,
+              }}
+            >
+              {/* Corner brass rivets */}
+              {['left-2.5 top-2.5', 'right-2.5 top-2.5', 'left-2.5 bottom-2.5', 'right-2.5 bottom-2.5'].map(pos => (
+                <span
+                  key={pos}
+                  aria-hidden
+                  className={`pointer-events-none absolute ${pos} h-2 w-2 rounded-full`}
+                  style={{
+                    background: `radial-gradient(circle at 35% 30%, ${goldLight}, ${goldMid} 60%, ${goldDark})`,
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.5)',
+                  }}
+                />
+              ))}
+
+              {/* Carved filigree flanking the UNIT badge */}
+              <div className="flex items-center justify-center gap-1.5">
+                {scrollSvg(false)}
+                <span
+                  className="rounded-full px-3.5 py-0.5 text-[10px] font-black uppercase tracking-[0.24em]"
+                  style={{
+                    color: '#432806',
+                    background: `linear-gradient(to bottom, ${goldLight}, ${goldMid})`,
+                    border: `1px solid ${goldDark}`,
+                    boxShadow: '0 2px 5px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.8)',
+                  }}
+                >
+                  Unit {unit.number}
+                </span>
+                {scrollSvg(true)}
+              </div>
+
+              <h2
+                className="mt-1.5 truncate font-display text-lg font-extrabold leading-tight tracking-tight sm:text-2xl"
+                style={{ textShadow: '0 2px 4px rgba(0,0,0,0.45)' }}
+              >
+                {unit.title}
+              </h2>
+
+              {/* Engraved recessed progress track with gleaming gold fill */}
+              <div className="mx-auto mt-2.5 flex max-w-xs items-center gap-2.5">
+                <div
+                  className="h-3 flex-1 overflow-hidden rounded-full p-[2px]"
+                  style={{
+                    background: 'rgba(10, 14, 24, 0.38)',
+                    boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.55), 0 1px 0 rgba(255,255,255,0.2)',
+                  }}
+                >
+                  <div
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{
+                      width: `${pct}%`,
+                      minWidth: pct > 0 ? 10 : 0,
+                      background: `linear-gradient(to bottom, #fff7c2 0%, ${goldLight} 35%, ${goldMid} 85%, ${goldDark} 100%)`,
+                      boxShadow: pct > 0 ? '0 0 8px rgba(251, 191, 36, 0.7)' : undefined,
+                    }}
+                  />
+                </div>
+                <span
+                  className="text-xs font-extrabold tabular-nums"
+                  style={{ color: goldLight, textShadow: '0 1px 3px rgba(0,0,0,0.65)' }}
+                >
+                  {done}/{unit.lessons.length}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Twin carved fluted stone pillars flanking the road beneath the arch */}
+        <div className="pointer-events-none relative -mt-3 flex w-[99%] items-start justify-between px-1 sm:px-2">
+          {pillar('left')}
+          {pillar('right')}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /**
  * Half of the river that runs between two units, at one edge of a unit: water up
  * to the edge, a wavy grassy bank with a sandy rim, ripples, and half a wooden
@@ -707,10 +1134,15 @@ const SHORE = (() => {
     '</g></svg>';
   return { top: svg(false), bottom: svg(true) };
 })();
-function Shore({ at }: { at: 'top' | 'bottom' }) {
+function Shore({ at, soft = false }: { at: 'top' | 'bottom'; soft?: boolean }) {
   return (
-    <div aria-hidden className={`pointer-events-none absolute inset-x-0 -z-[5] h-9 ${at === 'top' ? 'top-0' : 'bottom-0'}`}>
-      <div className="h-full w-full" dangerouslySetInnerHTML={{ __html: SHORE[at] }} />
+    <div aria-hidden className={`pointer-events-none absolute inset-x-0 -z-[5] h-10 ${at === 'top' ? 'top-0' : 'bottom-0'}`}>
+      {soft && (
+        <div
+          className={`absolute inset-x-0 h-14 ${at === 'top' ? 'top-0 bg-gradient-to-b' : 'bottom-0 bg-gradient-to-t'} from-white/35 via-sky-100/18 to-transparent dark:from-slate-900/45 dark:via-slate-800/20`}
+        />
+      )}
+      <div className={`h-full w-full ${soft ? 'opacity-80 blur-[0.4px]' : ''}`} dangerouslySetInnerHTML={{ __html: SHORE[at] }} />
       {/* Half the bridge, planks across the water. */}
       <div
         className={`absolute left-1/2 h-full w-16 -translate-x-1/2 ${at === 'top' ? 'top-0 rounded-b-md' : 'bottom-0 rounded-t-md'}`}
