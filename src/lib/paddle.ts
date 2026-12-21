@@ -13,6 +13,14 @@ export interface PaddleConfig {
   clientToken: string;
   /** plan id -> Paddle price id */
   prices: Record<string, string>;
+  /** Plans whose price renews until cancelled; the others are paid once. */
+  renewing?: string[];
+}
+
+/** What a card buyer must know before paying for a plan that renews, or null for a one-time price. */
+export function renewalNote(planId: string, options?: CheckoutOptions | null): string | null {
+  if (!options?.paddle?.renewing?.includes(planId)) return null;
+  return `Renews automatically every ${planId.endsWith('_annual') ? 'year' : 'month'}. Cancel anytime.`;
 }
 
 /** The learner's country: the IP's, else the browser's timezone for the two local-payment countries. */
@@ -90,6 +98,7 @@ export async function openPaddleCheckout(
   const paddle = await loadPaddle(config);
   onCompleted = args.onCompleted;
   paddle.Checkout.open({
+    settings: { variant: 'one-page' },
     items: [{ priceId: args.priceId, quantity: 1 }],
     ...(args.email && { customer: { email: args.email } }),
     customData: { userId: args.userId, planId: args.planId },

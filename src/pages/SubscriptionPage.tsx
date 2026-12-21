@@ -7,10 +7,11 @@ import { Card, CardTitle, CardDescription } from '@/components/ui/card';
 import { ExamType, isCdsSchemaExam, isInstitutionStudent, SubscriptionPlan } from '@/lib/types';
 import { errorMessage } from '@/lib/api';
 import { useCheckoutOptions, useSubscriptionPlans } from '@/lib/hooks/useResources';
-import { paddlePriceFor } from '@/lib/paddle';
+import { paddlePriceFor, renewalNote } from '@/lib/paddle';
 import { buildSubscriptionCards, formatPlanName, formatPlanPrice, upgradeHeadlineFor } from '@/lib/subscriptions';
 import QRPaymentCheckoutDialog from '@/components/subscription/QRPaymentCheckoutDialog';
 import QueuedPlansCard from '@/components/subscription/QueuedPlansCard';
+import RenewalCard from '@/components/subscription/RenewalCard';
 
 /** A consultancy's students are on its plan: they never see this page. */
 export default function SubscriptionPage() {
@@ -93,6 +94,7 @@ function SubscriptionPlans() {
 
   return (
     <div className="w-full pt-5 sm:pt-8 pb-16 space-y-4 sm:space-y-6">
+      <RenewalCard />
       <QueuedPlansCard />
 
       <div className="px-4 sm:px-6 lg:px-8 text-center">
@@ -196,6 +198,9 @@ function SubscriptionPlans() {
                 >
                   {buttonLabel(plan)}
                 </button>
+                {paddleFor(plan) && !buttonDisabled(plan) && renewalNote(plan.id, checkout.data) && (
+                  <p className="mt-2 text-center text-xs text-muted-foreground">{renewalNote(plan.id, checkout.data)}</p>
+                )}
               </Card>
             ))}
           </div>

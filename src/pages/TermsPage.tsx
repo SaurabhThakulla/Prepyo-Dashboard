@@ -157,6 +157,9 @@ export default function TermsPage() {
               <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm">
                 <li>Prices are shown in US dollars. Paddle adds any sales tax or VAT due in your country at checkout and sends your receipt.</li>
                 <li>
+                  Where checkout says a monthly or yearly plan renews, Paddle charges the same payment method the plan&apos;s price at the start of each new period until you cancel. You can cancel at any time on the plans page or with the link in Paddle&apos;s emails: you are not charged again and keep the time you have paid for. Buying another renewing plan stops the renewal of the one before. Mock packs, the NCC 3-Year Pass and payments by eSewa, Khalti or UPI never renew.
+                </li>
+                <li>
                   These purchases are non-refundable, as set out above. They follow{' '}
                   <a href="https://www.paddle.com/legal/refund-policy" target="_blank" rel="noopener noreferrer" className="font-semibold text-primary underline underline-offset-2">Paddle&apos;s refund policy</a>{' '}
                   and{' '}

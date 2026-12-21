@@ -32,7 +32,7 @@ import { CdsTrack, cdsApi, type NccWing } from '@/cds/cdsApi';
 import { CDS_TRACKS, NCC_WINGS } from '@/cds/cdsShared';
 import { errorMessage } from '@/lib/api';
 import { useCheckoutOptions, useSubscriptionPlans } from '@/lib/hooks/useResources';
-import { paddlePriceFor } from '@/lib/paddle';
+import { paddlePriceFor, renewalNote } from '@/lib/paddle';
 import QRPaymentCheckoutDialog from '@/components/subscription/QRPaymentCheckoutDialog';
 import {
   DEFAULT_PLANS,
@@ -878,7 +878,7 @@ export default function OnboardingFlow({
                           {paymentSubmitted
                             ? 'Your plan starts as soon as the payment goes through.'
                             : cardCheckout
-                              ? 'Card, PayPal, Apple Pay or Google Pay.'
+                              ? ['Card, PayPal, Apple Pay or Google Pay.', renewalNote(selectedPlan.id, checkoutOptions.data)].filter(Boolean).join(' ')
                               : 'Card payment opens soon. Start free for now and upgrade from the plans page.'}
                         </p>
                       </div>
