@@ -2,10 +2,10 @@
 // Each spoken text of the Learn French course, mapped to its stored audio in
 // question_assets, served at /api/v1/questions/assets/<id>.
 export const LEARN_AUDIO_FR: Record<string, string> = {
-  "A, B, C, D, E, F": "tts_fr_72b08640f1e19012ab48",
-  "G, H, I, J, K, L": "tts_fr_4aee6a4d24e378cda5e8",
-  "M, N, O, P, Q, R": "tts_fr_8c7487106975710ffc47",
-  "S, T, U, V, W, X, Y, Z": "tts_fr_c5a9c3d3fb2ab49ac48a",
+  "A, B, C, D, E, F": "tts_fr_db70b6f73bdce6b63764",
+  "G, H, I, J, K, L": "tts_fr_e64a8b66d4163b307bf4",
+  "M, N, O, P, Q, R": "tts_fr_08c574ef56c75c7e19ab",
+  "S, T, U, V, W, X, Y, Z": "tts_fr_ab991430f94d00f1301a",
   "la lettre": "tts_fr_eba19b976ed61ae937d3",
   "l'alphabet": "tts_fr_63893b9f2d0b230bb1bd",
   "é": "tts_fr_06c5c500812f9fa38643",
