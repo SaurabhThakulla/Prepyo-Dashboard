@@ -28,11 +28,11 @@ export function premiumPlanIdFor(exam: ExamType, currentPlanId?: string | null):
 
 const INR_TIERS = new Set<string>(['cds_monthly', 'cds_annual', 'ncc_monthly', 'ncc_pass']);
 
-const USD_TIERS = new Set<string>(['french_monthly', 'french_annual']);
+const CAD_TIERS = new Set<string>(['french_monthly', 'french_annual']);
 
-/** Currency shown for an exam or plan tier: INR for CDS and NCC, USD for French, NPR otherwise. */
-export function planCurrency(planIdOrExam?: string | null): 'INR' | 'NPR' | 'USD' {
-  if (planIdOrExam === 'FRENCH' || (planIdOrExam && USD_TIERS.has(planIdOrExam))) return 'USD';
+/** Currency shown for an exam or plan tier: INR for CDS and NCC, CAD for French, NPR otherwise. */
+export function planCurrency(planIdOrExam?: string | null): 'INR' | 'NPR' | 'CAD' {
+  if (planIdOrExam === 'FRENCH' || (planIdOrExam && CAD_TIERS.has(planIdOrExam))) return 'CAD';
   if (planIdOrExam === 'CDS' || planIdOrExam === 'NCC' || (planIdOrExam && INR_TIERS.has(planIdOrExam))) {
     return 'INR';
   }
@@ -44,6 +44,11 @@ export function formatPlanPrice(plan: Pick<SubscriptionPlan, 'id' | 'priceNPR'>,
   if (plan.priceNPR === 0) return 'Free';
   const currency = exam ? planCurrency(exam) : planCurrency(plan.id);
   return `${currency} ${plan.priceNPR.toLocaleString('en-US')}`;
+}
+
+/** What Paddle charges for a plan (plans.price_usd): Canadian dollars for French, US dollars for the others. */
+export function formatCardPrice(planId: string, amount?: number): string {
+  return `${planCurrency(planId) === 'CAD' ? 'CAD' : 'USD'} ${amount}`;
 }
 
 /** Short upgrade banner subtitle matching what an active exam actually unlocks. */
@@ -413,7 +418,7 @@ export const DEFAULT_PLANS: SubscriptionPlan[] = [
   {
     id: 'french_annual',
     name: 'French 1-Year Pass',
-    priceNPR: 100,
+    priceNPR: 99,
     durationMonths: 12,
     durationDays: 365,
     bonusDays: 0,

@@ -8,7 +8,7 @@ import { ExamType, isCdsSchemaExam, isInstitutionStudent, SubscriptionPlan } fro
 import { errorMessage } from '@/lib/api';
 import { useCheckoutOptions, useSubscriptionPlans } from '@/lib/hooks/useResources';
 import { paddlePriceFor, renewalNote } from '@/lib/paddle';
-import { buildSubscriptionCards, formatPlanName, formatPlanPrice, upgradeHeadlineFor } from '@/lib/subscriptions';
+import { buildSubscriptionCards, formatCardPrice, formatPlanName, formatPlanPrice, upgradeHeadlineFor } from '@/lib/subscriptions';
 import QRPaymentCheckoutDialog from '@/components/subscription/QRPaymentCheckoutDialog';
 import QueuedPlansCard from '@/components/subscription/QueuedPlansCard';
 import RenewalCard from '@/components/subscription/RenewalCard';
@@ -45,11 +45,11 @@ function SubscriptionPlans() {
 
   const cards = buildSubscriptionCards(exam, plans, hasActivePaidPlan ? currentPlanId : null);
 
-  // A learner who pays through Paddle sees the plan's US dollar price, which Paddle charges.
+  // A learner who pays through Paddle sees the plan's dollar price, which Paddle charges.
   const checkout = useCheckoutOptions();
   const paddleFor = (plan: SubscriptionPlan) =>
     plan.id !== 'free' && Boolean(plan.priceUSD) && Boolean(paddlePriceFor(plan.id, checkout.data));
-  const priceOf = (plan: SubscriptionPlan, fallback: string) => (paddleFor(plan) ? `USD ${plan.priceUSD}` : fallback);
+  const priceOf = (plan: SubscriptionPlan, fallback: string) => (paddleFor(plan) ? formatCardPrice(plan.id, plan.priceUSD) : fallback);
   const paysByPaddle = cards.some(c => paddleFor(c.plan));
 
   const handleOpenCheckout = (plan: SubscriptionPlan) => {
@@ -59,7 +59,7 @@ function SubscriptionPlans() {
 
   const isFrench = exam === 'FRENCH';
   // Defence and French plans open checkout only once the server lists them on sale;
-  // French (USD) also needs Paddle, since no local method takes dollars.
+  // French (CAD) also needs Paddle, since no local method takes dollars.
   const isServerOnSale = (plan: SubscriptionPlan) =>
     !(isDefenceExam || isFrench) || (plans.some(p => p.id === plan.id) && (!isFrench || paddleFor(plan)));
   const coveredByFrenchPass = hasActivePaidPlan && currentPlanId === 'french_annual';
@@ -106,12 +106,12 @@ function SubscriptionPlans() {
       {paysByPaddle ? (
         <p className="px-4 sm:px-6 lg:px-8 flex items-center justify-center gap-1.5 text-center text-xs sm:text-sm text-muted-foreground">
           <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden />
-          US dollars · card, PayPal, Apple Pay or Google Pay
+          {isFrench ? 'Canadian dollars' : 'US dollars'} · card, PayPal, Apple Pay or Google Pay
         </p>
       ) : isFrench ? (
         <p className="px-4 sm:px-6 lg:px-8 flex items-center justify-center gap-1.5 text-center text-xs sm:text-sm text-muted-foreground">
           <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden />
-          US dollars · card payment opens soon
+          Canadian dollars · card payment opens soon
         </p>
       ) : isDefenceExam ? (
         <div className="px-4 sm:px-6 lg:px-8 flex justify-center">

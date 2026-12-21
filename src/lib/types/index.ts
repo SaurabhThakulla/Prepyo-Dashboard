@@ -862,7 +862,7 @@ export interface SubscriptionPlan {
   id: SubscriptionTier | MockPackId;
   name: string;
   priceNPR: number;
-  /** Paddle's price in whole US dollars, for learners who pay through Paddle (lib/paddle.ts). */
+  /** Paddle's price in whole US dollars (Canadian for the French plans), for learners who pay through Paddle (lib/paddle.ts). */
   priceUSD?: number;
   durationMonths: number;
   durationDays: number;

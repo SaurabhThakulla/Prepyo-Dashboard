@@ -41,7 +41,7 @@ export function paddlePriceFor(planId: string, options?: CheckoutOptions | null,
   const priceId = options?.paddle?.prices[planId];
   if (!priceId) return null;
   const currency = planCurrency(planId);
-  if (currency === 'USD') return priceId; // no local method takes dollars
+  if (currency === 'CAD') return priceId; // no local method takes dollars
   const country = learnerCountry(options!.country, timeZone);
   const local = country === '' || (country === 'NP' && currency === 'NPR') || (country === 'IN' && currency === 'INR');
   return local ? null : priceId;

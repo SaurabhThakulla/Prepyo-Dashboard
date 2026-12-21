@@ -155,7 +155,7 @@ export default function TermsPage() {
                 Payments made by card, PayPal, Apple Pay or Google Pay, which is how learners outside Nepal and India pay, are processed by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all these orders. Paddle provides all customer service inquiries about the payment and handles returns.
               </p>
               <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm">
-                <li>Prices are shown in US dollars. Paddle adds any sales tax or VAT due in your country at checkout and sends your receipt.</li>
+                <li>Prices are shown in US dollars, or in Canadian dollars for the French (TCF/TEF Canada) plans. Paddle adds any sales tax or VAT due in your country at checkout and sends your receipt.</li>
                 <li>
                   Where checkout says a monthly or yearly plan renews, Paddle charges the same payment method the plan&apos;s price at the start of each new period until you cancel. You can cancel at any time on the plans page or with the link in Paddle&apos;s emails: you are not charged again and keep the time you have paid for. Buying another renewing plan stops the renewal of the one before. Mock packs, the NCC 3-Year Pass and payments by eSewa, Khalti or UPI never renew.
                 </li>

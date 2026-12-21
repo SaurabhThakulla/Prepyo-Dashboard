@@ -355,7 +355,7 @@ export default function OnboardingFlow({
   const displayPlans = isCds ? cdsPlans : isNcc ? nccPlans : isFrench ? frenchPlans : standardExamPlans;
   const selectedPlan = displayPlans.find(plan => plan.id === planId) ?? null;
   const needsPayment = selectedPlan !== null && selectedPlan.priceNPR > 0 && selectedPlan.id !== currentPaidPlan;
-  // French is paid in US dollars, which only Paddle takes: until it is set up, the paid plans cannot be bought yet.
+  // French is paid in Canadian dollars, which only Paddle takes: until it is set up, the paid plans cannot be bought yet.
   const checkoutOptions = useCheckoutOptions();
   const cardCheckout = isFrench && selectedPlan !== null && Boolean(paddlePriceFor(selectedPlan.id, checkoutOptions.data));
 

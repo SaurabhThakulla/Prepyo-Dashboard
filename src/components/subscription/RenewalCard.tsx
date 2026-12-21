@@ -6,7 +6,7 @@ import { Card, CardTitle, CardDescription } from '@/components/ui/card';
 import { useToast } from '@/components/ui/toast';
 import { useApp } from '@/context/AppContext';
 import { api, errorMessage } from '@/lib/api';
-import { formatPlanName } from '@/lib/subscriptions';
+import { formatCardPrice, formatPlanName } from '@/lib/subscriptions';
 
 interface Renewal {
   planId: string;
@@ -53,7 +53,7 @@ export default function RenewalCard() {
   let text = 'Your plan renews automatically.';
   if (renewal.cancelAt) text = `Renewal is off. You will not be charged again, and you keep ${name} for the time you paid for.`;
   else if (renewal.status === 'past_due') text = 'The last payment did not go through. Update your card with the link in the email from Paddle, or cancel here.';
-  else if (renewal.nextBilledAt) text = `Renews on ${day(renewal.nextBilledAt)} for USD ${renewal.priceUSD}, plus any tax.`;
+  else if (renewal.nextBilledAt) text = `Renews on ${day(renewal.nextBilledAt)} for ${formatCardPrice(renewal.planId, renewal.priceUSD)}, plus any tax.`;
 
   return (
     <div className="px-3 sm:px-6 lg:px-8">
