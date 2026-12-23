@@ -112,7 +112,7 @@ export function syllabusFor(
   const parts = partsOf(exam, skill);
   if (parts.length > 0) return parts.map(part => part.name);
   // A topic with no level is JLPT's, for N5 and N4; JFT-Basic has only its own.
-  // A French writing or speaking task is TCF's or TEF's: a learner sees their own test's.
+  // A French writing, speaking or picture-listening task is TCF's or TEF's: a learner sees their own test's.
   return topics
     .filter(topic => (!topic.module || topic.module === module) && (topic.level ? topic.level === level : level !== 'JFT'))
     .filter(topic => !topic.test || topic.test === frenchTest)

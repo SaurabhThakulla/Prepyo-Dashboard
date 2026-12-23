@@ -761,6 +761,16 @@
           "description": "Short recordings: everyday questions, announcements and conversations",
           "topics": [
             {
+              "name": "Picture and Statements",
+              "test": "TCF_CANADA",
+              "simpleDescription": "Look at a picture, hear four statements and pick the one that matches"
+            },
+            {
+              "name": "Match the Drawing",
+              "test": "TEF_CANADA",
+              "simpleDescription": "Hear two people talk and pick the drawing that matches"
+            },
+            {
               "name": "Choose the Reply",
               "simpleDescription": "Hear a question and pick the reply that fits"
             },

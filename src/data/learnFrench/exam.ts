@@ -177,6 +177,32 @@ const SHARED_TASK_LESSONS: Lesson[] = [
   ),
 ];
 
+const TCF_PICTURE = taskLesson(
+  'fr-co0-tcf', 'CO0', 'listening', 'Picture and Statements',
+  'Look at a picture and choose the one spoken statement that matches it (A1–A2).',
+  'You see one picture and hear four short statements, A to D. The statements are not printed: you choose the letter of the one that describes the picture.',
+  [
+    'Before the audio, look at who is there, where they are and what they are doing.',
+    'Judge each statement as you hear it: right, wrong or maybe.',
+    'Reject a statement as soon as one detail is wrong: the place, the person or the action.',
+  ],
+  'Wrong statements often name something you can see but get the action or the place wrong.',
+  [['il y a', 'there is; there are'], ['devant', 'in front of'], ['en train de', 'in the middle of']],
+);
+
+const TEF_DRAWING = taskLesson(
+  'fr-co0-tef', 'CO0', 'listening', 'Match the Drawing',
+  'Listen to a short conversation and choose the drawing that matches (A1–A2).',
+  'You see four drawings, A to D, and hear a short conversation between two people. In the test, these are questions 1 to 4.',
+  [
+    'Compare the drawings first and find what changes from one to the next.',
+    'Listen for exactly those details: objects, places, times or clothes.',
+    'Watch for « ne… pas », « avant » and « maintenant »: a thing that is mentioned may not be the answer.',
+  ],
+  'Two drawings usually share one correct detail, so wait for the second detail before you answer.',
+  [['sur / sous', 'on / under'], ['à gauche / à droite', 'on the left / on the right'], ['ne… plus', 'no longer']],
+);
+
 const TCF_WRITING_SPEAKING: Lesson[] = [
   taskLesson(
     'fr-ee1', 'EE1', 'writing', 'Task 1 · Short Message',
@@ -310,7 +336,7 @@ export const FR_EXAM_TCF: Unit = {
   description: 'A short guide to every TCF Canada task: what it tests, how to answer, tips and a direct link to practice.',
   emoji: '🎯',
   anyOrder: true,
-  lessons: [...SHARED_TASK_LESSONS, ...TCF_WRITING_SPEAKING],
+  lessons: [...SHARED_TASK_LESSONS, TCF_PICTURE, ...TCF_WRITING_SPEAKING],
 };
 
 export const FR_EXAM_TEF: Unit = {
@@ -320,5 +346,5 @@ export const FR_EXAM_TEF: Unit = {
   description: 'A short guide to every TEF Canada task: what it tests, how to answer, tips and a direct link to practice.',
   emoji: '🎯',
   anyOrder: true,
-  lessons: [...SHARED_TASK_LESSONS, ...TEF_WRITING_SPEAKING],
+  lessons: [...SHARED_TASK_LESSONS, TEF_DRAWING, ...TEF_WRITING_SPEAKING],
 };

@@ -609,6 +609,9 @@ export default function LanguageSetPractice({
                         question.typeId === 'jft-v-meaning' ? (
                           // A word picture: small, with no zoom. Its alt text must not name the word.
                           <img src={question.imageUrl} alt={`Picture for ${question.title}`} className="mx-auto w-full max-w-[14rem] rounded-xl border border-border bg-white" />
+                        ) : question.typeId === 'tcf-co-image' ? (
+                          // Small enough to stay in view with the choices while the statements play.
+                          <img src={question.imageUrl} alt={question.title} className="mx-auto w-full max-w-sm rounded-xl" />
                         ) : (
                           <QuestionFigure src={question.imageUrl} alt={question.title} className="w-full rounded-xl" />
                         )
@@ -686,7 +689,7 @@ export default function LanguageSetPractice({
                               return (
                                 <label
                                   key={opt.id}
-                                  className={`flex items-center gap-3 rounded-xl border px-3.5 py-2.5 cursor-pointer text-[15px] transition-colors ${
+                                  className={`flex items-center gap-3 rounded-xl border px-3.5 py-2.5 cursor-pointer text-[15px] transition-colors ${opt.imageUrl && question.exam === 'FRENCH' ? 'max-sm:flex-col max-sm:gap-2 max-sm:px-2' : ''} ${
                                     key
                                       ? OPTION_MARK_CLASS[mark]
                                       : checked
@@ -711,7 +714,7 @@ export default function LanguageSetPractice({
                                     }
                                     className="h-4 w-4 shrink-0 rounded border-input text-primary focus:ring-primary"
                                   />
-                                  <OptionContent option={opt} index={optIdx} />
+                                  <OptionContent option={opt} index={optIdx} label={question.exam === 'FRENCH' ? `Dessin ${opt.id}` : undefined} />
                                   {OPTION_MARK_LABEL[mark] && (
                                     <span
                                       className={`ml-auto shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold ${

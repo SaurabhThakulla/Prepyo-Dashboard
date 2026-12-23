@@ -2,6 +2,7 @@ import React from 'react';
 import { BookOpen, Flag, Headphones, Mic, PenLine } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import OptionContent, { hasPictureOptions } from '@/components/practice/OptionContent';
 import PromptAudio from '@/components/practice/PromptAudio';
 import SpokenAnswer from '@/components/mocks/SpokenAnswer';
 import type { AnswerSubmission, Question, SkillType } from '@/lib/types';
@@ -65,6 +66,8 @@ export default function FrenchQuestion({ question, number, answer, onChange, fla
         </article>
       )}
 
+      {question.imageUrl && <img src={question.imageUrl} alt={question.title} className="mx-auto w-full max-w-sm rounded-xl" />}
+
       {question.skill === 'listening' && (
         <div className="space-y-2">
           <PromptAudio
@@ -96,7 +99,7 @@ export default function FrenchQuestion({ question, number, answer, onChange, fla
       )}
 
       {question.options && question.options.length > 0 && (
-        <div role="radiogroup" aria-label={`Question ${number}`} className="space-y-2.5">
+        <div role="radiogroup" aria-label={`Question ${number}`} className={hasPictureOptions(question.options) ? 'grid grid-cols-2 gap-2.5' : 'space-y-2.5'}>
           {question.options.map((option, i) => {
             const checked = answer?.selectedOptions?.[0] === option.id;
             return (
@@ -106,7 +109,7 @@ export default function FrenchQuestion({ question, number, answer, onChange, fla
                 role="radio"
                 aria-checked={checked}
                 onClick={() => onChange({ selectedOptions: [option.id] })}
-                className={`flex w-full items-center gap-4 rounded-xl border px-4 py-3.5 text-left transition-colors ${
+                className={`flex w-full items-center gap-4 rounded-xl border px-4 py-3.5 text-left transition-colors ${option.imageUrl ? 'max-sm:flex-col max-sm:gap-2 max-sm:px-2' : ''} ${
                   checked
                     ? 'border-primary bg-primary/[0.07] ring-1 ring-primary'
                     : 'border-border bg-card hover:border-primary/40 hover:bg-primary/[0.03]'
@@ -117,7 +120,12 @@ export default function FrenchQuestion({ question, number, answer, onChange, fla
                 }`}>
                   {String.fromCharCode(65 + i)}
                 </span>
-                <span lang="fr" className="text-[15px] leading-snug text-foreground">{option.text}</span>
+                {option.imageUrl ? (
+                  <OptionContent option={option} index={i} label={`Dessin ${option.id}`} />
+                ) : (
+                  // A statement that is only heard (TCF pictures) has just its letter, shown in the circle.
+                  option.text !== option.id && <span lang="fr" className="text-[15px] leading-snug text-foreground">{option.text}</span>
+                )}
               </button>
             );
           })}

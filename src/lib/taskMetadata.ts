@@ -432,6 +432,7 @@ const JLPT_TASK_META: Record<string, TaskMeta> = Object.fromEntries(
 const FRENCH_COMPREHENSION: Record<string, string> = {
   'Notices and Signs': 'CE1', 'Messages and Emails': 'CE2', 'Articles and Reports': 'CE3', 'Letters and Opinions': 'CE4',
   'Essays and Analysis': 'CE5', 'Literary and Specialist Texts': 'CE6',
+  'Picture and Statements': 'CO0', 'Match the Drawing': 'CO0', // the tests open with these (000362)
   'Choose the Reply': 'CO1', 'Announcements and Conversations': 'CO2', 'News and Reports': 'CO3', 'Talks and Messages': 'CO4',
   'Lectures and Talks': 'CO5', 'Radio Commentary': 'CO6',
 };

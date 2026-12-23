@@ -27,7 +27,7 @@ import { FR_EXAM_TCF, FR_EXAM_TEF } from './exam';
  * - Beginner: 8 units (96 lessons)
  * - Intermediate: 7 units (84 lessons)
  * - Advanced: 5 units (60 lessons)
- * - Exam task units (last unit on every path): TCF (18 lessons), TEF (16 lessons)
+ * - Exam task units (last unit on every path): TCF (19 lessons), TEF (17 lessons)
  *
  * Every taught unit gets extra listening questions via `withListening`.
  */
