@@ -95,7 +95,7 @@ export default function KoreanHelp({ questionId, premium, institution = false, i
           </p>
           <p className="text-xs text-foreground/80 leading-relaxed">
             {language === 'French'
-              ? 'Stuck on a task? Premium shows the French text of every task in English, so you can check your understanding as you practise.'
+              ? 'Stuck on a question or a task? Premium shows its French text in English, so you can check your understanding as you practise.'
               : `Stuck on a question? Premium shows every ${language} question in English, with its choices, and reads it aloud, so you can check your understanding as you practise.`}
           </p>
           {institution ? (

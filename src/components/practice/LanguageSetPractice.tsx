@@ -664,7 +664,7 @@ export default function LanguageSetPractice({
                         <KoreanHelp
                           key={`help-${question.id}-${reviewed?.audioTranslation ? 'rev' : 'q'}`}
                           questionId={question.id}
-                          language={isJLPT ? 'Japanese' : 'Korean'}
+                          language={isJLPT ? 'Japanese' : question.exam === 'FRENCH' ? 'French' : 'Korean'}
                           premium={isPremiumUser(user)}
                           institution={isInstitutionStudent(user)}
                           passage={passageText(question)}
