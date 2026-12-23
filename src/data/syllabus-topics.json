@@ -763,11 +763,13 @@
             {
               "name": "Picture and Statements",
               "test": "TCF_CANADA",
+              "everyLevel": true,
               "simpleDescription": "Look at a picture, hear four statements and pick the one that matches"
             },
             {
               "name": "Match the Drawing",
               "test": "TEF_CANADA",
+              "everyLevel": true,
               "simpleDescription": "Hear two people talk and pick the drawing that matches"
             },
             {

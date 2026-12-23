@@ -41,10 +41,10 @@ const JLPT_SECTION_ICON: Record<JlptSection, LucideIcon> = { vocabulary: Languag
 import { hasMaterials, providersFor } from '@/data/materials';
 import { courseForLearner, hasLearnCourse, LearnCourse, lessonCount } from '@/data/learnCourses';
 import { dueCount, EMPTY_PROGRESS, LearnProgress, learnedWords, lessonState, lockedReason, unitDoneCount } from '@/lib/learn/progress';
-import { forFrenchLevel, SYLLABUS, syllabusFor, taskSummary, typeKey } from '@/lib/syllabus';
+import { forFrenchLevel, frenchLevelOf, SYLLABUS, syllabusFor, taskSummary, typeKey } from '@/lib/syllabus';
 import { typeIdsFor } from '@/lib/readingTypes';
 import { getTaskMetadata } from '@/lib/taskMetadata';
-import { EXAM_LABELS, examLabel, ExamType, FIELD_TASK, ieltsModuleOf, isAdmin, jlptLevelOf, SkillType, skillsFor, UserProfile } from '@/lib/types';
+import { EXAM_LABELS, examLabel, ExamType, FIELD_TASK, FRENCH_LEVELS, ieltsModuleOf, isAdmin, jlptLevelOf, SkillType, skillsFor, UserProfile } from '@/lib/types';
 import { PTE_MOCK_KINDS, pteMockHref } from '@/lib/pteMock/catalog';
 import { getPteTaskWeight, getPteTaskContributions, isPteTaskAvailable, getPteTaskLockedReason, PteExamVariant, PteSkillContribution } from '@/lib/pteExamConfig';
 
@@ -299,13 +299,17 @@ export function buildSections(
           const pteLockedReason = isPTE && !pteAvailable ? getPteTaskLockedReason(pteVariant, name) : undefined;
           // The French task nearest the learner's level comes first: the one to start on.
           const startHere = isFrenchLearner && i === 0 && (skill === 'writing' || skill === 'speaking');
+          // A reading or listening topic from another level says which.
+          const otherLevel = isFrenchLearner && (skill === 'reading' || skill === 'listening') && frenchLevelOf(name) !== frenchLevel
+            ? FRENCH_LEVELS.find(l => l.id === frenchLevelOf(name))?.label
+            : undefined;
           return {
             href: `/practice?skill=${skill}&type=${typeKey(name)}`,
             label: name,
             icon,
             sublabel: pteLockedReason ?? sublabel,
             description: taskSummary(activeExam, skill, name),
-            badge: startHere ? 'Start here' : !pteAvailable ? (pteVariant === 'core' ? 'PTEA' : 'CORE') : aiBadgeFor(name),
+            badge: startHere ? 'Start here' : otherLevel ?? (!pteAvailable ? (pteVariant === 'core' ? 'PTEA' : 'CORE') : aiBadgeFor(name)),
             group: (activeExam === 'JLPT' && jlptGroup(name)) || label,
             groupHref: `/practice?skill=${skill}`,
             weight: pteWeight,
