@@ -51,6 +51,7 @@ const SkillMockPanel = lazy(() => import('@/components/practice/SkillMockPanel')
 const WritingMockPanel = lazy(() => import('@/components/practice/WritingMockPanel'));
 const ListeningMockPanel = lazy(() => import('@/components/practice/ListeningMockPanel'));
 const SpeakingMockPanel = lazy(() => import('@/components/practice/SpeakingMockPanel'));
+const FrenchCheatSheet = lazy(() => import('@/components/practice/FrenchCheatSheet'));
 const PracticeMockPaywall = lazy(() => import('@/components/practice/PracticeMockPaywall'));
 const AdminReadingAuthoring = lazy(() => import('@/components/admin/AdminReadingAuthoring'));
 const AdminQuestionAuthoring = lazy(() => import('@/components/admin/AdminQuestionAuthoring'));
@@ -1269,6 +1270,12 @@ function PracticePageContent() {
                         : undefined
                     }
                   />
+                )}
+
+                {currentQuestion.exam === 'FRENCH' && !isMockMode && (
+                  <Suspense fallback={null}>
+                    <FrenchCheatSheet key={`sheet-${currentQuestion.typeId}`} typeId={currentQuestion.typeId} />
+                  </Suspense>
                 )}
 
                 <div data-dictionary className="empty:hidden">

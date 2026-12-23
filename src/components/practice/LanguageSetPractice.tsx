@@ -59,6 +59,7 @@ import {
   hasCoach,
 } from '@/lib/types';
 
+const FrenchCheatSheet = React.lazy(() => import('@/components/practice/FrenchCheatSheet'));
 const AdminQuestionAuthoring = React.lazy(() => import('@/components/admin/AdminQuestionAuthoring'));
 
 export const SET_SIZE = 5;
@@ -530,6 +531,12 @@ export default function LanguageSetPractice({
               <p className="text-[13px] leading-snug text-muted-foreground sm:text-sm sm:leading-relaxed">{sharedInstruction}</p>
             )}
           </QuestionHeader>
+
+          {activeExam === 'FRENCH' && set.every(q => q.typeId === head.typeId) && (
+            <React.Suspense fallback={null}>
+              <FrenchCheatSheet key={head.typeId} typeId={head.typeId} />
+            </React.Suspense>
+          )}
 
           {setDone && (
             <Card className="p-5 sm:p-6 animate-in fade-in slide-in-from-bottom-2 duration-300">

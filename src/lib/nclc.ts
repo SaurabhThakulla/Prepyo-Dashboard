@@ -17,6 +17,14 @@ export const nclcLabel = (level?: string) => {
   return range[1] === 0 ? 'Below NCLC 1' : `NCLC ${range[0]}–${range[1]}`;
 };
 
+// IRCC's TEF Canada table for writing and speaking, NCLC 4 to 10 (canada.ca, Express Entry language test results, read 2026-12-24).
+// It is the "Équivalence ancien score" out of 450, the column Express Entry asks for, not the "Score / 699".
+const TEF_SCORES = ['181–225', '226–270', '271–309', '310–348', '349–370', '371–392', '393–450'];
+
+/** The TEF score range of a writing or speaking answer at this NCLC level; undefined for a TCF task. */
+export const tefScoreRange = (questionId: string | undefined, nclc: number) =>
+  questionId?.startsWith('tef-') ? TEF_SCORES[nclc - 4] ?? 'below 181' : undefined;
+
 /** True when the whole range is at or above the target. */
 export const reachesNclc = (level: string | undefined, target: number) => (level ? RANGES[level]?.[0] ?? 0 : 0) >= target;
 

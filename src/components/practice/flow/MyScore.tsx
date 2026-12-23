@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, ChevronRight, History, Loader2, Lock, Trash2, TrendingDown, TrendingUp, Users, XCircle } from 'lucide-react';
+import { tefScoreRange } from '@/lib/nclc';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle, dialogBand } from '@/components/ui/dialog';
@@ -298,6 +299,11 @@ export function summarise(entry: PastTry, questions?: Question[], reviews: Recor
     const score = e.estimatedScore;
     const criteria = e.criteria ?? [];
     // French, as its result card shows it: the TCF mark (the four /5 marks added, out of 20), NCLC under it.
+    // A TEF task shows the NCLC level and IRCC's TEF score range for it instead.
+    const tef = e.exam === 'FRENCH' && score !== null ? tefScoreRange(e.questionId, score) : undefined;
+    if (tef && score !== null) {
+      return { score: String(score), value: score, outOf: 10, fraction: score / 10, tone: toneFor(score / 10), breakdown: [`NCLC level · est. TEF ${tef} / 450`] };
+    }
     if (e.exam === 'FRENCH' && score !== null && criteria.length > 0) {
       const mark = criteria.reduce((sum, c) => sum + c.score, 0);
       return { score: String(mark), value: mark, outOf: 20, fraction: mark / 20, tone: toneFor(mark / 20), breakdown: [`TCF mark · NCLC ${score}`] };

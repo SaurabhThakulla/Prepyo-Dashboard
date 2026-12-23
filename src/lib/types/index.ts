@@ -775,6 +775,8 @@ export interface Evaluation {
   transcript?: string;
   /** What the learner wrote, on writing tasks rated since answers were kept. */
   answer?: string;
+  /** One good answer to the same task: French writing and speaking only. */
+  sampleAnswer?: string;
   /** Read Aloud / Repeat Sentence: the given text marked word by word. */
   words?: WordMark[];
   createdAt: string;
