@@ -272,6 +272,10 @@ export function replayClip(): boolean {
   return true;
 }
 
+/** Reconnections in a row, and the wait before each, before a recording that broke off part-way is given up. */
+const RESUME_TRIES = 5;
+const RESUME_WAIT_MS = 2000;
+
 /** Plays server clips one after another, fetching the next while one plays. */
 export function playClips(segments: Segment[], onProgress?: (fraction: number) => void, speed = 1): Playback {
   // One recording at a time: a new one stops whatever was playing.
@@ -282,13 +286,24 @@ export function playClips(segments: Segment[], onProgress?: (fraction: number) =
   audio.volume = 1;
   let stopped = false;
   let reject: (reason: unknown) => void = () => {};
+  let retry: ReturnType<typeof setTimeout> | undefined;
+  // A call or another app can pause the sound; the mocks have no play button,
+  // so coming back to the page, or any tap on it, carries on from there.
+  const resume = () => {
+    if (audio.paused && !audio.ended && !audio.error && !document.hidden) void audio.play()?.catch(() => {});
+  };
   const detach = () => {
+    clearTimeout(retry);
+    window.removeEventListener('click', resume, true);
+    document.removeEventListener('visibilitychange', resume);
     audio.ontimeupdate = null;
     audio.onended = null;
     audio.onerror = null;
   };
   const done = new Promise<void>((resolve, fail) => {
     reject = fail;
+    window.addEventListener('click', resume, true);
+    document.addEventListener('visibilitychange', resume);
     const next = (index: number) => {
       if (stopped) return;
       const segment = segments[index];
@@ -300,11 +315,28 @@ export function playClips(segments: Segment[], onProgress?: (fraction: number) =
       }
       const following = segments[index + 1];
       if (following) void fetch(following.url, { credentials: 'include' }).catch(() => {});
+      let heardTo = 0;
+      let tries = 0;
       audio.ontimeupdate = () => {
+        if (audio.currentTime > heardTo) tries = 0;
+        // Zero is a failed reload, not a place to carry on from.
+        if (audio.currentTime > 0) heardTo = audio.currentTime;
         if (audio.duration) onProgress?.((index + audio.currentTime / audio.duration) / segments.length);
       };
       audio.onended = () => next(index + 1);
       audio.onerror = () => {
+        // The connection dropped part-way: carry on from there, as it plays only once.
+        if (heardTo > 0 && tries < RESUME_TRIES) {
+          tries += 1;
+          retry = setTimeout(() => {
+            const rate = audio.playbackRate;
+            audio.src = segment.url;
+            audio.playbackRate = rate;
+            audio.currentTime = heardTo;
+            void audio.play()?.catch(() => {});
+          }, RESUME_WAIT_MS);
+          return;
+        }
         detach();
         fail(new Error('clip failed'));
       };
