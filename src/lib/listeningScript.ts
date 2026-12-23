@@ -47,7 +47,7 @@ export function splitTurns(script: string): ScriptTurn[] {
 // dialogue sound as different as the device allows.
 const ACCENT_ORDER = ['en-GB', 'en-AU', 'en-US', 'en-NZ', 'en-IE', 'en-CA', 'en-ZA', 'en-IN'];
 
-export type ScriptLanguage = 'en' | 'ko' | 'ja';
+export type ScriptLanguage = 'en' | 'ko' | 'ja' | 'fr';
 
 /**
  * The language a script is read in: Japanese if it has any kana, Korean if it
@@ -59,7 +59,7 @@ export function scriptLanguage(script: string): ScriptLanguage {
 }
 
 /** The voice language to fall back on when no voice was assigned. */
-export const FALLBACK_LANG: Record<ScriptLanguage, string> = { en: 'en-GB', ko: 'ko-KR', ja: 'ja-JP' };
+export const FALLBACK_LANG: Record<ScriptLanguage, string> = { en: 'en-GB', ko: 'ko-KR', ja: 'ja-JP', fr: 'fr-FR' };
 
 /**
  * Chooses a voice for each speaker, in order of first appearance: a new accent

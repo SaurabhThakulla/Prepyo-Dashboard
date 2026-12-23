@@ -58,31 +58,31 @@ export default function KoreanHelp({ questionId, premium, institution = false, i
     }
   };
 
-  if (state === 'open' && translation) {
-    return (
-      <EnglishVersion
-        text={translation.text}
-        audioUrl={translation.audioUrl || undefined}
-        passage={passage}
-        answer={answer}
-        keepLines={language === 'French'}
-      />
-    );
-  }
+  const expanded = state === 'open' || state === 'upgrade';
 
   return (
     <div className="space-y-2">
       <button
         type="button"
-        onClick={state === 'upgrade' ? () => setState('closed') : open}
+        onClick={expanded ? () => setState('closed') : open}
         disabled={state === 'loading'}
-        aria-expanded={state === 'upgrade'}
+        aria-expanded={expanded}
         className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-bold text-foreground transition-colors hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60"
       >
         {state === 'loading' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LifeBuoy className="h-3.5 w-3.5 text-primary" />}
-        Help in English
+        {state === 'open' ? 'Hide English' : 'Help in English'}
         {!premium && <Crown className="h-3.5 w-3.5 text-amber-500" aria-label="Premium" />}
       </button>
+
+      {state === 'open' && translation && (
+        <EnglishVersion
+          text={translation.text}
+          audioUrl={translation.audioUrl || undefined}
+          passage={passage}
+          answer={answer}
+          keepLines={language === 'French'}
+        />
+      )}
 
       {state === 'error' && (
         <p role="alert" className="text-xs text-destructive">The English version couldn't load. Please try again.</p>
@@ -95,7 +95,7 @@ export default function KoreanHelp({ questionId, premium, institution = false, i
           </p>
           <p className="text-xs text-foreground/80 leading-relaxed">
             {language === 'French'
-              ? 'Stuck on a task? Premium shows the French text of every task in English, so you can check your understanding as you practise.'
+              ? 'Stuck on a question or a task? Premium shows its French text in English, so you can check your understanding as you practise.'
               : `Stuck on a question? Premium shows every ${language} question in English, with its choices, and reads it aloud, so you can check your understanding as you practise.`}
           </p>
           {institution ? (

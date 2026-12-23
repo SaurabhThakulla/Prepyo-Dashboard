@@ -243,7 +243,7 @@ export default function PrivacyPage() {
               <strong>Profile Updates:</strong> You may update your display name and email address at any time through your Profile settings.
             </li>
             <li>
-              <strong>Account Deletion:</strong> You may request complete deletion of your account and associated practice history by submitting a request to privacy@prepyo.com.
+              <strong>Account Deletion:</strong> You may request complete deletion of your account and associated practice history by submitting a request to contact@prepyo.online.
             </li>
             <li>
               <strong>Data Retention:</strong> Active account data is retained as long as your account remains open to preserve your practice trends and diagnostic records.
@@ -263,7 +263,7 @@ export default function PrivacyPage() {
           <div className="p-4 rounded-xl bg-card border border-border text-sm space-y-1">
             <p className="font-semibold text-foreground">Prepyo Privacy Officer</p>
             <p className="text-muted-foreground">Kathmandu, Nepal</p>
-            <p className="text-muted-foreground">Email: privacy@prepyo.com</p>
+            <p className="text-muted-foreground">Email: contact@prepyo.online</p>
           </div>
         </section>
       </main>

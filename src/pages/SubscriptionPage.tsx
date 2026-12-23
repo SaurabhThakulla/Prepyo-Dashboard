@@ -1,16 +1,17 @@
 import React, { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useApp } from '@/context/AppContext';
-import { Check, AlertCircle, ShieldCheck } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { SubscriptionPageSkeleton } from '@/components/layout/PageSkeleton';
 import { Card, CardTitle, CardDescription } from '@/components/ui/card';
 import { ExamType, isCdsSchemaExam, isInstitutionStudent, SubscriptionPlan } from '@/lib/types';
 import { errorMessage } from '@/lib/api';
 import { useCheckoutOptions, useSubscriptionPlans } from '@/lib/hooks/useResources';
-import { paddlePriceFor } from '@/lib/paddle';
-import { buildSubscriptionCards, formatPlanName, formatPlanPrice, upgradeHeadlineFor, upgradeSummaryFor } from '@/lib/subscriptions';
+import { paddlePriceFor, renewalNote } from '@/lib/paddle';
+import { buildSubscriptionCards, formatCardPrice, formatPlanName, formatPlanPrice, upgradeHeadlineFor } from '@/lib/subscriptions';
 import QRPaymentCheckoutDialog from '@/components/subscription/QRPaymentCheckoutDialog';
 import QueuedPlansCard from '@/components/subscription/QueuedPlansCard';
+import RenewalCard from '@/components/subscription/RenewalCard';
 
 /** A consultancy's students are on its plan: they never see this page. */
 export default function SubscriptionPage() {
@@ -44,11 +45,11 @@ function SubscriptionPlans() {
 
   const cards = buildSubscriptionCards(exam, plans, hasActivePaidPlan ? currentPlanId : null);
 
-  // A learner who pays through Paddle sees the plan's US dollar price, which Paddle charges.
+  // A learner who pays through Paddle sees the plan's dollar price, which Paddle charges.
   const checkout = useCheckoutOptions();
   const paddleFor = (plan: SubscriptionPlan) =>
     plan.id !== 'free' && Boolean(plan.priceUSD) && Boolean(paddlePriceFor(plan.id, checkout.data));
-  const priceOf = (plan: SubscriptionPlan, fallback: string) => (paddleFor(plan) ? `USD ${plan.priceUSD}` : fallback);
+  const priceOf = (plan: SubscriptionPlan, fallback: string) => (paddleFor(plan) ? formatCardPrice(plan.id, plan.priceUSD) : fallback);
   const paysByPaddle = cards.some(c => paddleFor(c.plan));
 
   const handleOpenCheckout = (plan: SubscriptionPlan) => {
@@ -58,7 +59,7 @@ function SubscriptionPlans() {
 
   const isFrench = exam === 'FRENCH';
   // Defence and French plans open checkout only once the server lists them on sale;
-  // French (USD) also needs Paddle, since no local method takes dollars.
+  // French (CAD) also needs Paddle, since no local method takes dollars.
   const isServerOnSale = (plan: SubscriptionPlan) =>
     !(isDefenceExam || isFrench) || (plans.some(p => p.id === plan.id) && (!isFrench || paddleFor(plan)));
   const coveredByFrenchPass = hasActivePaidPlan && currentPlanId === 'french_annual';
@@ -93,28 +94,25 @@ function SubscriptionPlans() {
 
   return (
     <div className="w-full pt-5 sm:pt-8 pb-16 space-y-4 sm:space-y-6">
+      <RenewalCard />
       <QueuedPlansCard />
 
       <div className="px-4 sm:px-6 lg:px-8 text-center">
-        <h1 className="font-display text-2xl sm:text-3xl font-black text-foreground">{upgradeHeadlineFor(exam)}</h1>
-        <p className="mt-1.5 text-sm sm:text-base text-muted-foreground">{upgradeSummaryFor(exam)}</p>
+        {/* No summary line: what each plan gives is on its card, so the free plan is never promised a paid one's limits. */}
+        <h1 className="font-display text-2xl sm:text-3xl font-bold text-foreground">{upgradeHeadlineFor(exam)}</h1>
       </div>
 
       {/* Accepted payment methods / INR pricing note */}
       {paysByPaddle ? (
-        <div className="px-4 sm:px-6 lg:px-8 flex justify-center">
-          <div className="inline-flex max-w-2xl items-center gap-2.5 rounded-2xl border border-sky-200/80 bg-sky-50/70 px-4 py-2.5 text-xs sm:text-sm font-medium text-sky-950 dark:border-sky-800/60 dark:bg-sky-950/30 dark:text-sky-100">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
-            <span>Priced in US dollars. Pay by card, PayPal, Apple Pay or Google Pay; your purchase starts as soon as the payment goes through.</span>
-          </div>
-        </div>
+        <p className="px-4 sm:px-6 lg:px-8 flex items-center justify-center gap-1.5 text-center text-xs sm:text-sm text-muted-foreground">
+          <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden />
+          {isFrench ? 'Canadian dollars' : 'US dollars'} · card, PayPal, Apple Pay or Google Pay
+        </p>
       ) : isFrench ? (
-        <div className="px-4 sm:px-6 lg:px-8 flex justify-center">
-          <div className="inline-flex max-w-2xl items-center gap-2.5 rounded-2xl border border-sky-200/80 bg-sky-50/70 px-4 py-2.5 text-xs sm:text-sm font-medium text-sky-950 dark:border-sky-800/60 dark:bg-sky-950/30 dark:text-sky-100">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
-            <span>Priced in US dollars. Card payment opens soon; until then, start free.</span>
-          </div>
-        </div>
+        <p className="px-4 sm:px-6 lg:px-8 flex items-center justify-center gap-1.5 text-center text-xs sm:text-sm text-muted-foreground">
+          <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden />
+          Canadian dollars · card payment opens soon
+        </p>
       ) : isDefenceExam ? (
         <div className="px-4 sm:px-6 lg:px-8 flex justify-center">
           <div className="inline-flex max-w-2xl items-center gap-2.5 rounded-2xl border border-blue-200/80 bg-blue-50/70 px-4 py-2.5 text-xs sm:text-sm font-medium text-blue-950 dark:border-blue-800/60 dark:bg-blue-950/30 dark:text-blue-100">
@@ -159,27 +157,31 @@ function SubscriptionPlans() {
             }`}
             aria-label="Subscription plans"
           >
-            {cards.map(({ plan, title, badge, highlight, blurb, price, per, note, features }) => (
+            {cards.map(({ plan, title, badge, highlight, price, per, features }) => (
               <Card
                 key={plan.id}
-                className={`relative flex flex-col p-5 sm:p-7 ${highlight ? 'border-primary/40 shadow-md' : ''}`}
+                className={`relative flex flex-col rounded-2xl p-6 sm:p-7 ${highlight ? 'border-primary ring-1 ring-primary/40' : ''}`}
               >
+                {/* On the top edge, so every card's title and price stay level. */}
                 {badge && (
-                  <span className="absolute -top-3 left-5 rounded-full bg-primary px-3 py-0.5 text-xs font-extrabold uppercase tracking-wider text-primary-foreground shadow-xs">
+                  <span
+                    className={`absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border bg-card px-3 py-0.5 text-xs font-semibold ${
+                      highlight ? 'border-primary/50 text-primary' : 'border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
+                    }`}
+                  >
                     {badge}
                   </span>
                 )}
-                <h2 className="text-lg sm:text-xl font-extrabold text-foreground">{title}</h2>
-                <p className="mt-1 text-sm text-muted-foreground">{blurb}</p>
-                <p className="mt-5 flex items-baseline gap-1.5">
-                  <span className="font-display text-4xl sm:text-5xl font-black text-foreground">{priceOf(plan, price)}</span>
-                  {per && <span className="text-sm font-bold text-muted-foreground">{per}</span>}
+                {/* Name, price, benefits, then the button at the bottom, level across the cards. */}
+                <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+                <p className="mt-4 flex items-baseline gap-1.5">
+                  <span className="font-display text-3xl font-bold text-foreground">{priceOf(plan, price)}</span>
+                  {per && <span className="text-sm text-muted-foreground">{per}</span>}
                 </p>
-                <p className="mt-4 text-xs font-semibold text-foreground/80">{note}</p>
-                <ul className="mt-4 flex-1 space-y-3">
+                <ul className="mt-5 flex-1 space-y-2.5 border-t border-border pt-5">
                   {features.map(feature => (
-                    <li key={feature} className="flex items-start gap-2.5 text-sm text-foreground/90">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500 stroke-[2.5]" />
+                    <li key={feature} className="flex items-start gap-2.5 text-sm text-muted-foreground">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" aria-hidden />
                       {feature}
                     </li>
                   ))}
@@ -188,14 +190,17 @@ function SubscriptionPlans() {
                   type="button"
                   disabled={buttonDisabled(plan)}
                   onClick={() => handleOpenCheckout(plan)}
-                  className={`mt-6 w-full rounded-xl px-4 py-3 text-sm font-bold transition-colors disabled:cursor-default disabled:opacity-60 ${
-                    plan.id === 'free'
-                      ? 'border border-border bg-background text-foreground'
+                  className={`mt-6 w-full rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-default ${
+                    plan.id === 'free' || buttonDisabled(plan)
+                      ? 'bg-muted text-muted-foreground'
                       : 'bg-primary text-primary-foreground hover:bg-primary/90'
                   }`}
                 >
                   {buttonLabel(plan)}
                 </button>
+                {paddleFor(plan) && !buttonDisabled(plan) && renewalNote(plan.id, checkout.data) && (
+                  <p className="mt-2 text-center text-xs text-muted-foreground">{renewalNote(plan.id, checkout.data)}</p>
+                )}
               </Card>
             ))}
           </div>

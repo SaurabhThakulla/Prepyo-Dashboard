@@ -62,6 +62,7 @@ export default function QuestionPrompt({
       {!isReadAloudTask(question) && <PromptAudio
         key={question.id}
         questionId={question.id}
+        lang={question.exam === 'FRENCH' ? 'fr' : undefined}
         audioUrl={question.audioUrl}
         audioTranscript={reviewTranscript ?? question.audioTranscript}
         scriptOnRequest={question.scriptOnRequest}

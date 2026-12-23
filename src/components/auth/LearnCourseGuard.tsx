@@ -5,8 +5,9 @@ import { CourseId, courseForExam, hasLearnCourse } from '@/data/learnCourses';
 import { ExamType, isAdmin, UserProfile } from '@/lib/types';
 
 /**
- * Only EPS-TOPIK (Korean) and JLPT (Japanese) learners — plus admins previewing
- * those exams via the switcher — may access /learn courses and progress sync.
+ * Only EPS-TOPIK (Korean), JLPT (Japanese) and FRENCH (French) learners — plus
+ * admins previewing those exams via the switcher — may access /learn courses
+ * and progress sync.
  */
 export function canAccessLearn(
   user: UserProfile | null,

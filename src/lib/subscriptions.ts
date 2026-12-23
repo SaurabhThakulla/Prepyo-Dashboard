@@ -1,4 +1,4 @@
-import { ExamType, PaidTier, SubscriptionPlan, SubscriptionState, SubscriptionTier } from './types';
+import { ExamType, hasCoach, PaidTier, SubscriptionPlan, SubscriptionState, SubscriptionTier } from './types';
 
 export const SUBSCRIPTION_TIERS: SubscriptionTier[] = ['free', 'weekly', 'pro', 'elite', 'elite_asia', 'cds_monthly', 'cds_annual', 'ncc_monthly', 'ncc_pass', 'french_monthly', 'french_annual'];
 
@@ -28,11 +28,11 @@ export function premiumPlanIdFor(exam: ExamType, currentPlanId?: string | null):
 
 const INR_TIERS = new Set<string>(['cds_monthly', 'cds_annual', 'ncc_monthly', 'ncc_pass']);
 
-const USD_TIERS = new Set<string>(['french_monthly', 'french_annual']);
+const CAD_TIERS = new Set<string>(['french_monthly', 'french_annual']);
 
-/** Currency shown for an exam or plan tier: INR for CDS and NCC, USD for French, NPR otherwise. */
-export function planCurrency(planIdOrExam?: string | null): 'INR' | 'NPR' | 'USD' {
-  if (planIdOrExam === 'FRENCH' || (planIdOrExam && USD_TIERS.has(planIdOrExam))) return 'USD';
+/** Currency shown for an exam or plan tier: INR for CDS and NCC, CAD for French, NPR otherwise. */
+export function planCurrency(planIdOrExam?: string | null): 'INR' | 'NPR' | 'CAD' {
+  if (planIdOrExam === 'FRENCH' || (planIdOrExam && CAD_TIERS.has(planIdOrExam))) return 'CAD';
   if (planIdOrExam === 'CDS' || planIdOrExam === 'NCC' || (planIdOrExam && INR_TIERS.has(planIdOrExam))) {
     return 'INR';
   }
@@ -46,11 +46,16 @@ export function formatPlanPrice(plan: Pick<SubscriptionPlan, 'id' | 'priceNPR'>,
   return `${currency} ${plan.priceNPR.toLocaleString('en-US')}`;
 }
 
+/** What Paddle charges for a plan (plans.price_usd): Canadian dollars for French, US dollars for the others. */
+export function formatCardPrice(planId: string, amount?: number): string {
+  return `${planCurrency(planId) === 'CAD' ? 'CAD' : 'USD'} ${amount}`;
+}
+
 /** Short upgrade banner subtitle matching what an active exam actually unlocks. */
 export function upgradeSummaryFor(exam: ExamType): string {
   if (exam === 'CDS') return 'Unlimited CDS mock tests, full papers & analytics';
   if (exam === 'NCC') return "Unlimited NCC 'B' and 'C' mock tests";
-  if (exam === 'FRENCH') return 'Unlimited practice at every level, full TCF and TEF mocks, writing and speaking marked by AI';
+  if (exam === 'FRENCH') return 'Unlimited practice, 40 full mocks a month, more AI marking and Help in English';
   if (exam === 'EPS_TOPIK' || exam === 'JLPT') return 'Unlimited practice, unlimited mock tests and Help in English';
   return 'Unlimited practice and section mocks, full mocks every month and far more AI gradings';
 }
@@ -191,43 +196,57 @@ export function buildSubscriptionCards(
     ];
   }
 
+  // Each line is what the server allows (plans row, billing.State): the free plan's daily tasks,
+  // AI gradings and lifetime full mock; Help in English and the AI Coach need a paid plan (IsPremium).
   if (exam === 'FRENCH') {
     const monthly = planFor('french_monthly');
     const annual = planFor('french_annual');
+    const marked = (plan: SubscriptionPlan) => `${formatGradings(plan.aiGradingsPerPeriod ?? 0)} AI-marked answers`;
     return [
       {
         plan: freePlan,
         title: formatPlanName(freePlan.name),
-        blurb: 'Start TCF or TEF Canada preparation',
+        blurb: 'Try TCF and TEF Canada preparation',
         price: 'Free',
-        note: 'Included with every account. Nothing to buy.',
-        features: ['A free mini mock that checks your level', 'Sample lessons and practice', 'NCLC level in every skill'],
+        note: 'Included with every account',
+        features: [
+          'NCLC level check',
+          'Lessons at every level',
+          `${freePlan.subTestsPerDay} practice tasks a day`,
+          `${formatGradings(freePlan.aiGradingsPerPeriod ?? 0)} AI-marked answers a month`,
+          `${freePlan.mockTestsIncluded} full mock`,
+        ],
       },
       {
         plan: monthly,
         title: formatPlanName(monthly.name),
-        badge: 'Recommended',
+        badge: 'Most popular',
         highlight: true,
         blurb: 'For TCF Canada and TEF Canada',
         price: formatPlanPrice(monthly, 'FRENCH'),
         per: '/ month',
-        note: `Paid monthly · ${planAccessDays(monthly)} days access`,
+        note: `${planAccessDays(monthly)} days access`,
         features: [
-          'Beginner, Intermediate and Advanced',
-          'Learn, Practice and full mocks at every level',
-          'Writing and speaking marked by AI',
-          'French access only',
+          'Unlimited practice',
+          marked(monthly),
+          `${monthly.mockTestsIncluded} full mocks a month`,
+          'Help in English',
+          'AI Coach',
         ],
       },
       {
         plan: annual,
         title: formatPlanName(annual.name),
-        badge: 'Best Value',
+        badge: `Save ${Math.round(100 - (annual.priceNPR * 100) / (monthly.priceNPR * 12))}%`,
         blurb: 'A year to reach your NCLC target',
         price: formatPlanPrice(annual, 'FRENCH'),
         per: '/ year',
         note: `Paid once · ${planAccessDays(annual)} days access`,
-        features: ['Everything in French Monthly', 'Save over 50% compared to monthly', 'French access only'],
+        features: [
+          'Everything in French Monthly',
+          marked(annual),
+          `${annual.mockTestsIncluded} full mocks a month`,
+        ],
       },
     ];
   }
@@ -249,7 +268,7 @@ export function buildSubscriptionCards(
         `${freePlan.subTestsPerDay} practice sub-tests per day`,
         gradings(freePlan),
         mocks(freePlan.mockTestsIncluded),
-        'Limited AI tutor',
+        ...(hasCoach(exam) ? ['Limited AI tutor'] : []),
         'Basic AI score breakdown',
       ],
     },
@@ -268,7 +287,6 @@ export function buildSubscriptionCards(
             'Unlimited EPS-TOPIK and JLPT practice',
             'Unlimited full mock tests',
             'Help in English on every item',
-            'AI tutor',
             'IELTS and PTE need Premium (NPR 499)',
           ]
         : [
@@ -277,7 +295,7 @@ export function buildSubscriptionCards(
             gradings(premiumPlan),
             `${mocks(premiumPlan.mockTestsIncluded)} per month`,
             'Unlimited section mock tests',
-            'Maximum AI tutor',
+            ...(hasCoach(exam) ? ['Maximum AI tutor'] : []),
             'Sentence-level rewrites',
             'Full AI score breakdown',
             'Priority evaluation',
@@ -390,20 +408,24 @@ export const DEFAULT_PLANS: SubscriptionPlan[] = [
     bonusDays: 0,
     features: ['TCF Canada and TEF Canada preparation', 'Learn, Practice and Mocks at every level', 'Writing and speaking marked by AI'],
     subTestsPerDay: 60,
-    mockTestsIncluded: 12,
+    mockTestsIncluded: 40,
+    aiGradingsPerPeriod: 1100,
+    aiGradingsPeriod: 'plan',
     isPopular: true,
     unlimited: true,
   },
   {
     id: 'french_annual',
     name: 'French 1-Year Pass',
-    priceNPR: 100,
+    priceNPR: 99,
     durationMonths: 12,
     durationDays: 365,
     bonusDays: 0,
     features: ['365 days of TCF Canada and TEF Canada preparation', 'Learn, Practice and Mocks at every level', 'Writing and speaking marked by AI'],
     subTestsPerDay: 60,
-    mockTestsIncluded: 144,
+    mockTestsIncluded: 40,
+    aiGradingsPerPeriod: 13200,
+    aiGradingsPeriod: 'plan',
     isPopular: false,
     unlimited: true,
   },
@@ -480,7 +502,6 @@ export const DEFAULT_PLANS: SubscriptionPlan[] = [
       '30 days of EPS-TOPIK and JLPT',
       'Unlimited EPS-TOPIK and JLPT practice',
       'Help in English on every item',
-      'AI tutor',
       'IELTS and PTE need Premium',
     ],
     subTestsPerDay: 60,

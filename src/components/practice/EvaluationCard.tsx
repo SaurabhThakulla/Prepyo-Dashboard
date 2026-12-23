@@ -1,5 +1,6 @@
 import React, { type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { tefScoreRange } from '@/lib/nclc';
 import { wordDiff } from '@/lib/wordDiff';
 import { BookOpen, Headphones, Mic, PenLine, type LucideIcon } from 'lucide-react';
 import type { Evaluation, SkillType } from '@/lib/types';
@@ -33,8 +34,10 @@ export default function EvaluationCard({ evaluation, xpAwarded, taskType, notes 
   const isFrench = evaluation.exam === 'FRENCH';
   const strengths = isFrench ? evaluation.strengths ?? [] : [];
   // French: the ring is the TCF mark, the four /5 marks added (out of 20); the NCLC under it is IRCC's table for that mark.
-  const tcfMark = isFrench && score !== null && criteria.length > 0 ? criteria.reduce((sum, c) => sum + c.score, 0) : null;
-  const ring = tcfMark !== null ? { value: tcfMark, max: 20, fraction: tcfMark / 20 } : { value: score, max: scale.max, fraction: score === null ? null : (score - scale.min) / (scale.max - scale.min) };
+  // A TEF task has no mark out of 20: its ring is the NCLC level, with IRCC's TEF score range for it.
+  const tef = isFrench && score !== null ? tefScoreRange(evaluation.questionId, score) : undefined;
+  const tcfMark = isFrench && !tef && score !== null && criteria.length > 0 ? criteria.reduce((sum, c) => sum + c.score, 0) : null;
+  const ring = tef && score !== null ? { value: score, max: 10, fraction: score / 10 } : tcfMark !== null ? { value: tcfMark, max: 20, fraction: tcfMark / 20 } : { value: score, max: scale.max, fraction: score === null ? null : (score - scale.min) / (scale.max - scale.min) };
   const tone = toneFor(ring.fraction);
   const skills = taskType ? pteSkillScores(taskType, { evaluation, xpAwarded }) : undefined;
 
@@ -62,13 +65,14 @@ export default function EvaluationCard({ evaluation, xpAwarded, taskType, notes 
       <div className="flex flex-col gap-4 border-t border-border p-4 first:border-t-0 sm:flex-row sm:items-center sm:gap-6 sm:px-5">
         <div
           className={cn('flex shrink-0 flex-col items-center gap-1', criteria.length > 0 && 'sm:border-r sm:border-border sm:pr-6')}
-          title={tcfMark !== null ? `TCF mark: the four marks added, ${tcfMark} out of 20. NCLC ${score} from IRCC's TCF Canada table. A practice estimate, not an official result.` : 'A practice estimate, not an official result.'}
+          title={tef ? `NCLC ${score} is a TEF Canada score of ${tef} out of 450 (« Équivalence ancien score ») in IRCC's table. A practice estimate, not an official result.` : tcfMark !== null ? `TCF mark: the four marks added, ${tcfMark} out of 20. NCLC ${score} from IRCC's TCF Canada table. A practice estimate, not an official result.` : 'A practice estimate, not an official result.'}
         >
           <ScoreRing fraction={ring.fraction ?? 0} tone={tone} className="h-20 w-20">
             <span className="font-display text-2xl font-bold leading-none text-foreground">{ring.value ?? '—'}</span>
             <span className="mt-0.5 text-[11px] text-muted-foreground">of {ring.max}</span>
           </ScoreRing>
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{score === null ? 'Not rated' : tcfMark !== null ? `TCF mark · NCLC ${score}` : 'Overall'}</span>
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{score === null ? 'Not rated' : tef ? 'NCLC level' : tcfMark !== null ? `TCF mark · NCLC ${score}` : 'Overall'}</span>
+          {tef && <span className="text-xs text-muted-foreground">Est. TEF {tef} / 450</span>}
         </div>
         {criteria.length > 0 && (
           <div className="min-w-0 flex-1">
@@ -127,6 +131,14 @@ export default function EvaluationCard({ evaluation, xpAwarded, taskType, notes 
             )}
           </TabsContent>
         </Tabs>
+      )}
+
+      {evaluation.sampleAnswer && (
+        <section className="border-t border-border p-4 sm:px-5" data-testid="sample-answer">
+          <h4 className="text-sm font-bold text-foreground">Sample answer</h4>
+          <p className="text-xs text-muted-foreground">One good answer to this task. Yours can be different and still be right.</p>
+          <p lang="fr" data-dictionary className="mt-3 whitespace-pre-line rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm leading-relaxed text-foreground">{evaluation.sampleAnswer}</p>
+        </section>
       )}
     </div>
   );

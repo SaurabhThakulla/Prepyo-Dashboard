@@ -56,8 +56,10 @@ import {
   PracticeAttempt,
   Question,
   SkillType,
+  hasCoach,
 } from '@/lib/types';
 
+const FrenchCheatSheet = React.lazy(() => import('@/components/practice/FrenchCheatSheet'));
 const AdminQuestionAuthoring = React.lazy(() => import('@/components/admin/AdminQuestionAuthoring'));
 
 export const SET_SIZE = 5;
@@ -502,10 +504,10 @@ export default function LanguageSetPractice({
             title={taskName}
             actions={
               <>
-                <Button variant="outline" onClick={handleAskAITutor} className={`${PILL} gap-2`}>
+                {hasCoach(activeExam) && <Button variant="outline" onClick={handleAskAITutor} className={`${PILL} gap-2`}>
                   <Bot className="w-4 h-4 text-primary" />
                   <span><span className="hidden sm:inline">Ask </span>AI Coach</span>
-                </Button>
+                </Button>}
                 <span className={`${PILL} inline-flex items-center border border-border bg-card text-muted-foreground max-sm:ml-auto`}>
                   Set {page + 1} of {totalPages}
                 </span>
@@ -529,6 +531,12 @@ export default function LanguageSetPractice({
               <p className="text-[13px] leading-snug text-muted-foreground sm:text-sm sm:leading-relaxed">{sharedInstruction}</p>
             )}
           </QuestionHeader>
+
+          {activeExam === 'FRENCH' && set.every(q => q.typeId === head.typeId) && (
+            <React.Suspense fallback={null}>
+              <FrenchCheatSheet key={head.typeId} typeId={head.typeId} />
+            </React.Suspense>
+          )}
 
           {setDone && (
             <Card className="p-5 sm:p-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
@@ -609,6 +617,9 @@ export default function LanguageSetPractice({
                         question.typeId === 'jft-v-meaning' ? (
                           // A word picture: small, with no zoom. Its alt text must not name the word.
                           <img src={question.imageUrl} alt={`Picture for ${question.title}`} className="mx-auto w-full max-w-[14rem] rounded-xl border border-border bg-white" />
+                        ) : question.typeId === 'tcf-co-image' ? (
+                          // Small enough to stay in view with the choices while the statements play.
+                          <img src={question.imageUrl} alt={question.title} className="mx-auto w-full max-w-sm rounded-xl" />
                         ) : (
                           <QuestionFigure src={question.imageUrl} alt={question.title} className="w-full rounded-xl" />
                         )
@@ -618,6 +629,7 @@ export default function LanguageSetPractice({
                         <PromptAudio
                           key={`${question.id}-${answerRound}`}
                           questionId={question.id}
+                          lang={question.exam === 'FRENCH' ? 'fr' : undefined}
                           audioUrl={question.audioUrl}
                           audioTranscript={reviewed?.audioTranscript ?? question.audioTranscript}
                           scriptOnRequest={question.scriptOnRequest}
@@ -659,7 +671,7 @@ export default function LanguageSetPractice({
                         <KoreanHelp
                           key={`help-${question.id}-${reviewed?.audioTranslation ? 'rev' : 'q'}`}
                           questionId={question.id}
-                          language={isJLPT ? 'Japanese' : 'Korean'}
+                          language={isJLPT ? 'Japanese' : question.exam === 'FRENCH' ? 'French' : 'Korean'}
                           premium={isPremiumUser(user)}
                           institution={isInstitutionStudent(user)}
                           passage={passageText(question)}
@@ -686,7 +698,7 @@ export default function LanguageSetPractice({
                               return (
                                 <label
                                   key={opt.id}
-                                  className={`flex items-center gap-3 rounded-xl border px-3.5 py-2.5 cursor-pointer text-[15px] transition-colors ${
+                                  className={`flex items-center gap-3 rounded-xl border px-3.5 py-2.5 cursor-pointer text-[15px] transition-colors ${opt.imageUrl && question.exam === 'FRENCH' ? 'max-sm:flex-col max-sm:gap-2 max-sm:px-2' : ''} ${
                                     key
                                       ? OPTION_MARK_CLASS[mark]
                                       : checked
@@ -711,7 +723,7 @@ export default function LanguageSetPractice({
                                     }
                                     className="h-4 w-4 shrink-0 rounded border-input text-primary focus:ring-primary"
                                   />
-                                  <OptionContent option={opt} index={optIdx} />
+                                  <OptionContent option={opt} index={optIdx} label={question.exam === 'FRENCH' ? `Dessin ${opt.id}` : undefined} />
                                   {OPTION_MARK_LABEL[mark] && (
                                     <span
                                       className={`ml-auto shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold ${
@@ -754,6 +766,7 @@ export default function LanguageSetPractice({
 
           <div className="sticky bottom-[calc(var(--mobile-nav-h,0px)+0.5rem)] z-20 sm:bottom-[var(--mobile-nav-h,0px)] sm:-mx-6 lg:-mx-8 sm:[&>div]:rounded-none sm:[&>div]:border-x-0 sm:[&>div]:border-b-0 sm:[&>div]:px-6 lg:[&>div]:px-8">
             <PracticeActionBar
+              hideMiddleOnPhone
               middle={
                 <div className="flex items-center gap-1.5">
                   {set.map((q, i) => {

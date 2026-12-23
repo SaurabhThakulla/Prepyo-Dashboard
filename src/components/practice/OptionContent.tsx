@@ -78,11 +78,12 @@ export function MarkedText({ text }: { text: string }) {
 
 /**
  * What one answer choice shows. A picture option shows its picture and a
- * circled number, as the test paper does; its text is the picture's
+ * circled number, as the test paper does (`label` replaces the number: TEF's
+ * "Dessin A"); its text is the picture's
  * description for screen readers and is never shown, since for "listen and
  * choose the picture" the text would be the answer.
  */
-export default function OptionContent({ option, index }: { option: QuestionOption; index: number }) {
+export default function OptionContent({ option, index, label }: { option: QuestionOption; index: number; label?: string }) {
   if (option.imageUrl) {
     return (
       <span className="flex w-full flex-col items-center gap-1.5">
@@ -91,10 +92,10 @@ export default function OptionContent({ option, index }: { option: QuestionOptio
           alt={option.text}
           loading="lazy"
           decoding="async"
-          className="aspect-square w-full max-w-[160px] rounded-lg object-contain"
+          className={`w-full rounded-lg object-contain ${label ? 'aspect-[4/3] max-w-[260px]' : 'aspect-square max-w-[160px]'}`}
         />
         <span aria-hidden className="text-sm font-bold text-muted-foreground">
-          {CIRCLED[index] ?? index + 1}
+          {label ?? CIRCLED[index] ?? index + 1}
         </span>
       </span>
     );

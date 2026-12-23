@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { BookOpen, Headphones, Lightbulb, ListOrdered, Sparkles } from 'lucide-react';
+import { BookOpen, Headphones, Lightbulb, ListOrdered, Mic, PenLine, Sparkles } from 'lucide-react';
 import type { ChoiceExercise, MatchExercise, TaskIntroExercise, TeachExercise } from '@/data/learnKorean/types';
 import { getTaskMetadata } from '@/lib/taskMetadata';
 import { taskInstruction } from '@/lib/syllabus';
@@ -26,15 +26,26 @@ export function Marked({ text }: { text: string }) {
   );
 }
 
-/** The language of a piece of course text, for its `lang` attribute: Korean, Japanese or neither. */
-export const textLang = (text: string): 'ko' | 'ja' | undefined =>
-  /[가-힣ㄱ-ㅣ]/.test(text) ? 'ko' : /[ぁ-んァ-ン一-龯]/.test(text) ? 'ja' : undefined;
+/** The language of a piece of course text, for its `lang` attribute: Korean, Japanese, French (when in the audio map), or neither. */
+export const textLang = (
+  text: string,
+  course?: { lang: 'ko' | 'ja' | 'fr'; audio: Record<string, string> },
+): 'ko' | 'ja' | 'fr' | undefined =>
+  /[가-힣ㄱ-ㅣ]/.test(text)
+    ? 'ko'
+    : /[ぁ-んァ-ン一-龯]/.test(text)
+      ? 'ja'
+      : course?.lang === 'fr' && text in course.audio
+        ? 'fr'
+        : undefined;
 
 /** Shows a new letter, word or phrase: big in the course language, its sound, its meaning. */
 export function TeachCard({ ex, voice }: { ex: TeachExercise; voice: LearnVoice }) {
   const course = useLearnCourse();
-  // A single kana or jamo is a letter, not a word.
-  const letter = Array.from(ex.ko.trim()).length === 1 && /[ぁ-んァ-ンㄱ-ㅣ]/.test(ex.ko);
+  // A single kana, jamo or French letter (including accented ones like "é") is a letter, not a word.
+  const letter =
+    Array.from(ex.ko.trim()).length === 1 &&
+    (/[ぁ-んァ-ンㄱ-ㅣ]/.test(ex.ko) || (course.lang === 'fr' && /\p{L}/u.test(ex.ko)));
   // Letters and short words are the whole card; phrases need room to wrap.
   const glyph = Array.from(ex.ko).length <= 3 ? 'text-7xl sm:text-8xl' : 'text-3xl sm:text-5xl';
   return (
@@ -147,7 +158,7 @@ export function ChoiceCard({ ex, voice, selected, checked, onSelect }: ChoicePro
             type="button"
             disabled={checked}
             onClick={() => onSelect(i)}
-            lang={textLang(option)}
+            lang={textLang(option, course)}
             aria-label={
               ex.pictureOptions
                 ? `Picture ${order.indexOf(i) + 1}: ${option}`
@@ -172,6 +183,7 @@ export function ChoiceCard({ ex, voice, selected, checked, onSelect }: ChoicePro
  * and counts as a mistake; the exercise is done when every pair is found.
  */
 export function MatchCard({ ex, onDone }: { ex: MatchExercise; onDone: (mistakes: number) => void }) {
+  const course = useLearnCourse();
   // The right-hand column is shuffled once, so the answer is not straight across.
   const right = useMemo(() => shuffle(ex.pairs.map(([, r]) => r)), [ex]);
   const [picked, setPicked] = useState<number | null>(null);
@@ -208,7 +220,7 @@ export function MatchCard({ ex, onDone }: { ex: MatchExercise; onDone: (mistakes
             <button
               key={left}
               type="button"
-              lang={textLang(left)}
+              lang={textLang(left, course)}
               disabled={found.has(i)}
               onClick={() => setPicked(i)}
               className={`${base} ${
@@ -230,7 +242,7 @@ export function MatchCard({ ex, onDone }: { ex: MatchExercise; onDone: (mistakes
             <button
               key={value}
               type="button"
-              lang={textLang(value)}
+              lang={textLang(value, course)}
               disabled={doneRight.has(value)}
               onClick={() => pickRight(value)}
               className={`${base} ${
@@ -272,14 +284,29 @@ export function TaskIntroCard({
   voice,
 }: {
   ex: TaskIntroExercise;
-  practice: { code: string; skill: 'reading' | 'listening'; typeKey: string };
+  practice: { code: string; skill: 'reading' | 'listening' | 'writing' | 'speaking'; typeKey: string };
   voice: LearnVoice;
 }) {
   const course = useLearnCourse();
   const meta = getTaskMetadata(course.exam, practice.skill, practice.typeKey);
   const instruction = taskInstruction(course.exam, practice.skill, practice.typeKey);
   const listening = practice.skill === 'listening';
-  const SkillIcon = listening ? Headphones : BookOpen;
+  const SkillIcon =
+    practice.skill === 'listening'
+      ? Headphones
+      : practice.skill === 'writing'
+        ? PenLine
+        : practice.skill === 'speaking'
+          ? Mic
+          : BookOpen;
+  const skillLabel =
+    practice.skill === 'listening'
+      ? 'Listening'
+      : practice.skill === 'writing'
+        ? 'Writing'
+        : practice.skill === 'speaking'
+          ? 'Speaking'
+          : 'Reading';
 
   return (
     <div className="space-y-5">
@@ -291,7 +318,7 @@ export function TaskIntroCard({
           <h2 className="font-display text-xl sm:text-2xl font-bold text-foreground leading-tight">{meta.name}</h2>
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <SkillIcon className="h-3.5 w-3.5" />
-            {listening ? 'Listening' : 'Reading'} · {meta.scoreWeight}
+            {skillLabel} · {meta.scoreWeight}
           </p>
         </div>
       </div>

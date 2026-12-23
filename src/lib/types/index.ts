@@ -28,6 +28,9 @@ export const EXAM_LABELS: Record<ExamType, string> = {
 /** UPSC CDS and NCC keep their papers in the cds schema and are practised and sat the same way. */
 export const isCdsSchemaExam = (exam?: string | null): exam is 'CDS' | 'NCC' => exam === 'CDS' || exam === 'NCC';
 
+/** The AI coach is not offered on CDS and NCC, nor on JLPT and EPS-TOPIK (the user's decisions of 2026-12-08 and 2026-12-22). */
+export const hasCoach = (exam?: string | null) => !isCdsSchemaExam(exam) && exam !== 'JLPT' && exam !== 'EPS_TOPIK';
+
 export const isExamType = (value: unknown): value is ExamType =>
   typeof value === 'string' && (EXAM_TYPES as string[]).includes(value);
 
@@ -772,6 +775,8 @@ export interface Evaluation {
   transcript?: string;
   /** What the learner wrote, on writing tasks rated since answers were kept. */
   answer?: string;
+  /** One good answer to the same task: French writing and speaking only. */
+  sampleAnswer?: string;
   /** Read Aloud / Repeat Sentence: the given text marked word by word. */
   words?: WordMark[];
   createdAt: string;
@@ -862,7 +867,7 @@ export interface SubscriptionPlan {
   id: SubscriptionTier | MockPackId;
   name: string;
   priceNPR: number;
-  /** Paddle's price in whole US dollars, for learners who pay through Paddle (lib/paddle.ts). */
+  /** Paddle's price in whole US dollars (Canadian for the French plans), for learners who pay through Paddle (lib/paddle.ts). */
   priceUSD?: number;
   durationMonths: number;
   durationDays: number;

@@ -63,20 +63,22 @@ export function taskSummary(exam: ExamType, skill: SkillType, name: string): str
   );
 }
 
-/** level: the one JLPT level a task is set at, when it is not set at both. frenchLevel: a French topic's, beginner when unset. */
-type Topic = { name: string; module?: string; level?: JLPTLevel; test?: FrenchTest; frenchLevel?: FrenchLevel };
+/** level: the one JLPT level a task is set at, when it is not set at both. frenchLevel: a French topic's, beginner when unset. everyLevel: a French topic listed whatever the learner's level. */
+type Topic = { name: string; module?: string; level?: JLPTLevel; test?: FrenchTest; frenchLevel?: FrenchLevel; everyLevel?: boolean };
 
 const FRENCH_LEVEL_ORDER: FrenchLevel[] = ['beginner', 'intermediate', 'advanced'];
 
+const frenchTopic = (name: string) =>
+  Object.values(syllabusData.exams.FRENCH.skills as Record<string, { topics: Topic[] }>).flatMap(s => s.topics).find(t => t.name === name);
+
 /** A French topic's level, beginner when unset. */
-export const frenchLevelOf = (name: string): FrenchLevel =>
-  Object.values(syllabusData.exams.FRENCH.skills as Record<string, { topics: Topic[] }>).flatMap(s => s.topics).find(t => t.name === name)?.frenchLevel ?? 'beginner';
+export const frenchLevelOf = (name: string): FrenchLevel => frenchTopic(name)?.frenchLevel ?? 'beginner';
 
 /**
  * French practice for the learner's level. Writing and speaking keep every task,
  * since each candidate sits them all, with the nearest level first. Reading and
- * listening keep only the nearest level there is, unless showAll. hidden counts
- * the topics left out.
+ * listening keep only the nearest level there is, unless showAll, plus the
+ * picture topics (everyLevel), last. hidden counts the topics left out.
  */
 export function forFrenchLevel(
   skill: SkillType, names: string[], level: FrenchLevel, showAll: boolean,
@@ -86,7 +88,7 @@ export function forFrenchLevel(
   const sorted = [...names].sort((a, b) => distance(a) - distance(b));
   if (showAll || skill === 'writing' || skill === 'speaking') return { names: sorted, hidden: 0 };
   const nearest = Math.min(...names.map(distance));
-  const kept = sorted.filter(name => distance(name) === nearest);
+  const kept = sorted.filter(name => distance(name) === nearest || frenchTopic(name)?.everyLevel);
   return { names: kept, hidden: names.length - kept.length };
 }
 
@@ -112,7 +114,7 @@ export function syllabusFor(
   const parts = partsOf(exam, skill);
   if (parts.length > 0) return parts.map(part => part.name);
   // A topic with no level is JLPT's, for N5 and N4; JFT-Basic has only its own.
-  // A French writing or speaking task is TCF's or TEF's: a learner sees their own test's.
+  // A French writing, speaking or picture-listening task is TCF's or TEF's: a learner sees their own test's.
   return topics
     .filter(topic => (!topic.module || topic.module === module) && (topic.level ? topic.level === level : level !== 'JFT'))
     .filter(topic => !topic.test || topic.test === frenchTest)
