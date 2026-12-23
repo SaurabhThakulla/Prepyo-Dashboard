@@ -20,15 +20,15 @@ const levelOfMock = (mock: Mock) => FRENCH_LEVELS.find(l => mock.id.includes(`-$
 
 /**
  * The TCF Canada or TEF Canada mock catalogue: at each level full mocks and mocks
- * of each section. The learner's own level opens first.
+ * of each section, one kind at a time. The learner's own level opens first.
  */
 export default function FrenchMockCatalog({ tabs, mocks, attempts, isLoading, startingMockId, onStart, onReview }: FrenchMockCatalogProps) {
   const { user } = useApp();
   const [level, setLevel] = useState<FrenchLevel>(user?.frenchLevel ?? 'beginner');
+  const [kind, setKind] = useState<'full' | 'section'>('full');
   const test = frenchTestLabel(user?.frenchTest);
   const atLevel = mocks.filter(m => !m.isDiagnostic && levelOfMock(m) === level);
-  const full = atLevel.filter(m => m.sections.length > 1);
-  const sections = atLevel.filter(m => m.sections.length === 1);
+  const shown = atLevel.filter(m => (m.sections.length > 1) === (kind === 'full'));
 
   const row = (mock: Mock) => {
     const done = attempts
@@ -99,21 +99,26 @@ export default function FrenchMockCatalog({ tabs, mocks, attempts, isLoading, st
           {tabs}
         </div>
 
+        <div role="tablist" aria-label="Mock type" className="grid grid-cols-2 gap-1 rounded-xl border border-border bg-card p-1 shadow-sm sm:inline-grid">
+          {([['full', 'Full mocks'], ['section', 'Section tests']] as const).map(([id, label]) => (
+            <button
+              key={id}
+              role="tab"
+              aria-selected={kind === id}
+              onClick={() => setKind(id)}
+              className={`rounded-lg px-5 py-2 text-sm font-bold transition-colors ${kind === id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
         {isLoading ? (
           <p className="text-sm text-muted-foreground">Loading mock tests…</p>
-        ) : atLevel.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No mock tests at this level yet.</p>
+        ) : shown.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No {kind === 'full' ? 'full mocks' : 'section tests'} at this level yet.</p>
         ) : (
-          <>
-            <section className="space-y-2">
-              <h2 className="font-display text-base font-bold text-foreground">Full mock tests</h2>
-              <ul className="space-y-2">{full.map(row)}</ul>
-            </section>
-            <section className="space-y-2">
-              <h2 className="font-display text-base font-bold text-foreground">Section tests</h2>
-              <ul className="grid gap-2 lg:grid-cols-2">{sections.map(row)}</ul>
-            </section>
-          </>
+          <ul className={kind === 'full' ? 'space-y-2' : 'grid gap-2 lg:grid-cols-2'}>{shown.map(row)}</ul>
         )}
       </div>
     </div>
