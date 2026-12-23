@@ -24,10 +24,11 @@ const levelOfMock = (mock: Mock) => FRENCH_LEVELS.find(l => mock.id.includes(`-$
  */
 export default function FrenchMockCatalog({ tabs, mocks, attempts, isLoading, startingMockId, onStart, onReview }: FrenchMockCatalogProps) {
   const { user } = useApp();
-  const [level, setLevel] = useState<FrenchLevel>(user?.frenchLevel ?? 'beginner');
+  const [level, setLevel] = useState<FrenchLevel | 'all'>(user?.frenchLevel ?? 'beginner');
   const [kind, setKind] = useState<'full' | 'section'>('full');
   const test = frenchTestLabel(user?.frenchTest);
-  const atLevel = mocks.filter(m => !m.isDiagnostic && levelOfMock(m) === level);
+  const atLevel = FRENCH_LEVELS.filter(l => level === 'all' || l.id === level)
+    .flatMap(l => mocks.filter(m => !m.isDiagnostic && levelOfMock(m) === l.id));
   const shown = atLevel.filter(m => (m.sections.length > 1) === (kind === 'full'));
 
   const row = (mock: Mock) => {
@@ -84,13 +85,13 @@ export default function FrenchMockCatalog({ tabs, mocks, attempts, isLoading, st
       <div className="space-y-5 px-4 py-6 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div role="tablist" aria-label="Level" className="flex items-center gap-1 rounded-xl border border-border bg-card p-1 shadow-sm">
-            {FRENCH_LEVELS.map(l => (
+            {[{ id: 'all' as const, label: 'All', cefr: '' }, ...FRENCH_LEVELS].map(l => (
               <button
                 key={l.id}
                 role="tab"
                 aria-selected={level === l.id}
                 onClick={() => setLevel(l.id)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${level === l.id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                className={`rounded-lg px-3 py-1.5 text-xs [overflow-wrap:normal] font-bold transition-colors ${level === l.id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
               >
                 {l.label} <span className="font-medium opacity-75">{l.cefr}</span>
               </button>
@@ -116,7 +117,7 @@ export default function FrenchMockCatalog({ tabs, mocks, attempts, isLoading, st
         {isLoading ? (
           <p className="text-sm text-muted-foreground">Loading mock tests…</p>
         ) : shown.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No {kind === 'full' ? 'full mocks' : 'section tests'} at this level yet.</p>
+          <p className="text-sm text-muted-foreground">No {kind === 'full' ? 'full mocks' : 'section tests'} {level === 'all' ? 'yet' : 'at this level yet'}.</p>
         ) : (
           <ul className={kind === 'full' ? 'space-y-2' : 'grid gap-2 lg:grid-cols-2'}>{shown.map(row)}</ul>
         )}
