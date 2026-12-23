@@ -28,6 +28,9 @@ export const EXAM_LABELS: Record<ExamType, string> = {
 /** UPSC CDS and NCC keep their papers in the cds schema and are practised and sat the same way. */
 export const isCdsSchemaExam = (exam?: string | null): exam is 'CDS' | 'NCC' => exam === 'CDS' || exam === 'NCC';
 
+/** The AI coach is not offered on CDS and NCC, nor on JLPT and EPS-TOPIK (the user's decisions of 2026-12-08 and 2026-12-22). */
+export const hasCoach = (exam?: string | null) => !isCdsSchemaExam(exam) && exam !== 'JLPT' && exam !== 'EPS_TOPIK';
+
 export const isExamType = (value: unknown): value is ExamType =>
   typeof value === 'string' && (EXAM_TYPES as string[]).includes(value);
 

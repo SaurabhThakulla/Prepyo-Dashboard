@@ -5,7 +5,7 @@ import { Send, X, Sparkles, RefreshCw, Zap, MessageSquare, Lock } from 'lucide-r
 import { Button } from '@/components/ui/button';
 import { api, ApiError, errorMessage } from '@/lib/api';
 import TutorText from './TutorText';
-import { canUseTutor, isInstitutionStudent, japaneseTest } from '@/lib/types';
+import { canUseTutor, examLabel, isInstitutionStudent } from '@/lib/types';
 import AskInstitution from '@/components/common/AskInstitution';
 
 interface ChatMessage {
@@ -19,11 +19,12 @@ export default function AITutorDrawer() {
   // of the chat. The server refuses them too.
   const allowed = canUseTutor(user);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const examName = activeExam === 'FRENCH' ? examLabel(activeExam, user) : activeExam;
   // The greeting follows the exam currently selected, and is shown only: it is
   // not part of the conversation sent to the coach.
   const greeting: ChatMessage = {
     role: 'assistant',
-    content: `Namaste! 🙏 I am your **Prepyo AI Coach** for **${activeExam}**.\n\nAsk me about ${activeExam} tasks, scoring, templates, grammar, or advice on your weak areas.`,
+    content: `Namaste! 🙏 I am your **Prepyo AI Coach** for **${examName}**.\n\nAsk me about ${examName} tasks, scoring, templates, grammar, or advice on your weak areas.`,
   };
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -103,16 +104,11 @@ export default function AITutorDrawer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isTutorOpen, tutorQuestion]);
 
-  const quickPrompts = activeExam === 'EPS_TOPIK' ? [
-    'Explain Korean workplace safety signs for EPS-TOPIK',
-    'How do I tell 은/는 and 이/가 apart?',
-    'Common EPS-TOPIK words for factory work',
-    'How to read Korean prices and dates quickly',
-  ] : activeExam === 'JLPT' ? [
-    'When do I use は and when が?',
-    'Explain the ます, ました and ません forms',
-    'How do I read Japanese dates and times?',
-    `Tips for the ${japaneseTest(user)} listening section`,
+  const quickPrompts = activeExam === 'FRENCH' ? [
+    'When do I use passé composé and when imparfait?',
+    'How do I pronounce an, on and in?',
+    'Useful French connectors for my writing',
+    `Tips for the ${examName} speaking tasks`,
   ] : activeExam === 'PTE' ? [
     'Give me the 90/90 Describe Image template',
     'How to score 79+ in Read Aloud oral fluency?',
@@ -266,7 +262,7 @@ export default function AITutorDrawer() {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={`Ask anything about ${activeExam} scoring, templates, or strategy...`}
+              placeholder={`Ask anything about ${examName} scoring, templates, or strategy...`}
               className="flex-1 bg-background border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 rounded-xl px-3.5 py-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none transition-all"
             />
             <Button
@@ -286,7 +282,7 @@ export default function AITutorDrawer() {
             </span>
             <h4 className="font-display text-base font-bold text-foreground">The AI Coach is for paid plans</h4>
             <p className="max-w-xs text-xs text-muted-foreground">
-              Upgrade to ask the coach about any question, get your mistakes explained and get tips for {activeExam}.
+              Upgrade to ask the coach about any question, get your mistakes explained and get tips for {examName}.
             </p>
             {isInstitutionStudent(user) ? (
               <AskInstitution className="mt-1" />

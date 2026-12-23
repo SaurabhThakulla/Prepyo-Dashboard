@@ -1,4 +1,4 @@
-import { isCdsSchemaExam } from '@/lib/types';
+import { hasCoach, isCdsSchemaExam } from '@/lib/types';
 import { createContext, useContext, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -127,7 +127,7 @@ function DeterministicResult({ attempt, review, xpAwarded, blankAnswers, recordi
         <Script text={review.audioTranscript} />
       ))}
       {/* The AI explainer reads the shared question bank, which has no CDS questions. */}
-      {coach && review && !attempt.isCorrect && !isCdsSchemaExam(review.exam) && <ExplainMistake attempt={attempt} review={review} />}
+      {coach && review && !attempt.isCorrect && hasCoach(review.exam) && <ExplainMistake attempt={attempt} review={review} />}
     </div>
   );
 }

@@ -3,7 +3,9 @@ import { useLocation } from 'react-router-dom';
 import { Volume2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { cleanWord, lookUp, prefetch, withBase, type DictionaryEntry } from './lookup';
+import { useApp } from '@/context/AppContext';
+import { hasBrowserVoice } from '@/lib/learn/speech';
+import { cleanWord, lookUp, prefetch, withBase, type DictionaryEntry, type DictionaryLang } from './lookup';
 
 // Places where a lookup would help in an exam, or where a word is something you type or click.
 const SKIP =
@@ -20,10 +22,10 @@ function isExamScreen(pathname: string, search: string): boolean {
 }
 
 type Caret = { offsetNode: Node; offset: number };
-const isLetter = (c: string | undefined) => !!c && /[A-Za-z'’-]/.test(c);
+const isLetter = (c: string | undefined) => !!c && /[\p{Script=Latin}'’-]/u.test(c);
 
 /** The word under the pointer, inside an allowed area, as a range and its text. */
-function wordAt(x: number, y: number): { word: string; rect: DOMRect } | null {
+function wordAt(x: number, y: number, lang: DictionaryLang): { word: string; rect: DOMRect } | null {
   const doc = document as Document & { caretPositionFromPoint?: (x: number, y: number) => Caret | null };
   let node: Node | undefined;
   let offset = 0;
@@ -53,24 +55,33 @@ function wordAt(x: number, y: number): { word: string; rect: DOMRect } | null {
   const rect = range.getBoundingClientRect();
   // The caret snaps to the nearest letter; only count it when the pointer is on the word.
   if (x < rect.left - 1 || x > rect.right + 1 || y < rect.top - 1 || y > rect.bottom + 1) return null;
-  const word = cleanWord(text.slice(start, end));
+  const word = cleanWord(text.slice(start, end), lang);
   return word ? { word, rect } : null;
 }
 
 type State = { word: string; entry?: DictionaryEntry | null; failed?: boolean };
 
 // The device's own voice: free and instant.
-function speak(word: string) {
+function speak(word: string, lang: DictionaryLang) {
   if (!('speechSynthesis' in window)) return;
   window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(word);
-  u.lang = 'en-US';
+  u.lang = lang === 'fr' ? 'fr-FR' : 'en-US';
+  // Named outright: some browsers read an unmatched language in their default, English, voice.
+  if (lang === 'fr') {
+    const voice = window.speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith('fr'));
+    if (!voice) return;
+    u.voice = voice;
+    u.lang = voice.lang;
+  }
   window.speechSynthesis.speak(u);
 }
 
 /** Hover a word in a question or passage to see it marked; click (or tap) it to see what it means. */
 export default function DictionaryPopup() {
   const { pathname, search } = useLocation();
+  const { activeExam } = useApp();
+  const lang: DictionaryLang = activeExam === 'FRENCH' ? 'fr' : 'en';
   const [state, setState] = useState<State | null>(null);
   const [hover, setHover] = useState<DOMRect | null>(null);
   const off = isExamScreen(pathname, search);
@@ -80,10 +91,12 @@ export default function DictionaryPopup() {
     const open = (word: string | null) => {
       if (!word) return;
       setState({ word });
-      speak(word);
+      // A French learner's page mixes both languages: the lookup says which voice to use.
+      if (lang === 'en') speak(word, 'en');
       const show = (entry: DictionaryEntry | null) => setState(s => (s?.word === word ? { word, entry } : s));
-      lookUp(word).then(
+      lookUp(word, lang).then(
         entry => {
+          if (lang === 'fr') speak(word, entry?.lang ?? 'fr');
           // Show the word's own meanings now; the base word's follow when they arrive.
           show(entry);
           if (entry?.baseWord) withBase(entry).then(show, () => null);
@@ -97,7 +110,7 @@ export default function DictionaryPopup() {
     const onMove = (e: MouseEvent) => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        const hit = wordAt(e.clientX, e.clientY);
+        const hit = wordAt(e.clientX, e.clientY, lang);
         document.documentElement.toggleAttribute('data-dictionary-hover', !!hit);
         setHover(prev => (hit ? hit.rect : prev ? null : prev));
         // Resting on a word for a moment loads it, so a click opens at once.
@@ -106,7 +119,7 @@ export default function DictionaryPopup() {
           window.clearTimeout(dwell);
           if (hovered) {
             const word = hovered;
-            dwell = window.setTimeout(() => prefetch(word), 150);
+            dwell = window.setTimeout(() => prefetch(word, lang), 150);
           }
         }
       });
@@ -124,7 +137,7 @@ export default function DictionaryPopup() {
     const onPress = (e: PointerEvent) => {
       const target = e.target as Element | null;
       pressedControl = Boolean(target?.closest?.(SKIP)) || Boolean(document.querySelector('[role="menu"]'));
-      pressedWord = wordAt(e.clientX, e.clientY)?.word ?? null;
+      pressedWord = wordAt(e.clientX, e.clientY, lang)?.word ?? null;
     };
     const onClick = (e: MouseEvent) => {
       if (pressedControl) return;
@@ -132,7 +145,7 @@ export default function DictionaryPopup() {
       // A drag that selected text is the highlighter's, not a lookup.
       const selection = window.getSelection();
       if (selection && !selection.isCollapsed) return;
-      const hit = wordAt(e.clientX, e.clientY);
+      const hit = wordAt(e.clientX, e.clientY, lang);
       // Both the press and the click must be on the word: a press on a question card
       // opens the question, and the click then lands on whatever passage word took its place.
       if (hit && hit.word === pressedWord && (e.target as Element | null)?.closest?.(ALLOW)) open(hit.word);
@@ -150,12 +163,13 @@ export default function DictionaryPopup() {
       document.removeEventListener('click', onClick);
       window.removeEventListener('scroll', clear, true);
     };
-  }, [off]);
+  }, [off, lang]);
 
   useEffect(() => { if (off) setState(null); }, [off]);
   useEffect(() => { if (state) setHover(null); }, [state]);
 
   const entry = state?.entry;
+  const voiceLang = entry?.lang ?? lang;
   return (
     <>
     {hover && (
@@ -174,9 +188,9 @@ export default function DictionaryPopup() {
         <div className="flex items-center gap-3 border-t border-border pt-4">
           <span className="rounded-lg bg-primary/10 px-4 py-1.5 font-bold text-primary">{state?.word}</span>
           {entry?.baseWord && <span className="text-sm text-muted-foreground">from "{entry.baseWord}"</span>}
-          <button type="button" onClick={() => state && speak(state.word)} aria-label="Pronounce" className="rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+          {(voiceLang === 'en' || hasBrowserVoice('fr')) && <button type="button" onClick={() => state && speak(state.word, voiceLang)} aria-label="Pronounce" className="rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
             <Volume2 className="h-4 w-4" />
-          </button>
+          </button>}
         </div>
 
         {state && entry === undefined && !state.failed && (

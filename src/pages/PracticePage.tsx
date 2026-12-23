@@ -39,7 +39,7 @@ import { isAiRatedListening, isReadAloudTask, isRepeatSentenceTask, isWordHighli
 import { allowsMultipleChoices, answerGloss } from '@/lib/choices';
 import { minimumWritingWords, writingLengthNote, writingWordCount, writingWordTarget } from '@/lib/writing';
 import { AdminPageSkeleton, PracticePageSkeleton, ReadingPracticeSkeleton } from '@/components/layout/PageSkeleton';
-import { Evaluation, EXAM_MAX_SCORE, ExamType, isAdmin, isExamType, isInstitutionStudent, isPremiumUser, jlptLevelOf, listeningPlays, PracticeAttempt, Question, SkillType, ieltsModuleOf, isCdsSchemaExam } from '@/lib/types';
+import { Evaluation, EXAM_MAX_SCORE, ExamType, hasCoach, isAdmin, isExamType, isInstitutionStudent, isPremiumUser, jlptLevelOf, listeningPlays, PracticeAttempt, Question, SkillType, ieltsModuleOf, isCdsSchemaExam } from '@/lib/types';
 import FreePlanNotice from '@/institution/FreePlanNotice';
 import PracticeActionBar, { CostChip, gradingUnits } from '@/components/practice/flow/PracticeActionBar';
 import MyScore from '@/components/practice/flow/MyScore';
@@ -1158,10 +1158,10 @@ function PracticePageContent() {
                         side="bottom"
                       />
                     )}
-                    <Button variant="outline" onClick={handleAskAITutor} className={`${PILL} gap-2`}>
+                    {hasCoach(currentQuestion.exam) && <Button variant="outline" onClick={handleAskAITutor} className={`${PILL} gap-2`}>
                       <Bot className="w-4 h-4 text-primary" />
                       <span><span className="hidden sm:inline">Ask </span>AI Coach</span>
-                    </Button>
+                    </Button>}
                     {currentQuestion.timeLimitSeconds > 0 && (
                       <div className="hidden shrink-0 items-center gap-3 rounded-2xl bg-card px-4 py-2.5 sm:flex">
                         <Clock className="h-6 w-6 text-primary" aria-hidden />
@@ -1233,6 +1233,7 @@ function PracticePageContent() {
                 {!isReadAloudTask(currentQuestion) && <PromptAudio
                   key={`${currentQuestion.id}-${answerRound}`}
                   questionId={currentQuestion.id}
+                  lang={currentQuestion.exam === 'FRENCH' ? 'fr' : undefined}
                   audioUrl={currentQuestion.audioUrl}
                   audioTranscript={result?.review?.audioTranscript ?? currentQuestion.audioTranscript}
                   scriptOnRequest={currentQuestion.scriptOnRequest}

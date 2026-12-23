@@ -1,4 +1,4 @@
-import { ExamType, PaidTier, SubscriptionPlan, SubscriptionState, SubscriptionTier } from './types';
+import { ExamType, hasCoach, PaidTier, SubscriptionPlan, SubscriptionState, SubscriptionTier } from './types';
 
 export const SUBSCRIPTION_TIERS: SubscriptionTier[] = ['free', 'weekly', 'pro', 'elite', 'elite_asia', 'cds_monthly', 'cds_annual', 'ncc_monthly', 'ncc_pass', 'french_monthly', 'french_annual'];
 
@@ -268,7 +268,7 @@ export function buildSubscriptionCards(
         `${freePlan.subTestsPerDay} practice sub-tests per day`,
         gradings(freePlan),
         mocks(freePlan.mockTestsIncluded),
-        'Limited AI tutor',
+        ...(hasCoach(exam) ? ['Limited AI tutor'] : []),
         'Basic AI score breakdown',
       ],
     },
@@ -287,7 +287,6 @@ export function buildSubscriptionCards(
             'Unlimited EPS-TOPIK and JLPT practice',
             'Unlimited full mock tests',
             'Help in English on every item',
-            'AI tutor',
             'IELTS and PTE need Premium (NPR 499)',
           ]
         : [
@@ -296,7 +295,7 @@ export function buildSubscriptionCards(
             gradings(premiumPlan),
             `${mocks(premiumPlan.mockTestsIncluded)} per month`,
             'Unlimited section mock tests',
-            'Maximum AI tutor',
+            ...(hasCoach(exam) ? ['Maximum AI tutor'] : []),
             'Sentence-level rewrites',
             'Full AI score breakdown',
             'Priority evaluation',
@@ -503,7 +502,6 @@ export const DEFAULT_PLANS: SubscriptionPlan[] = [
       '30 days of EPS-TOPIK and JLPT',
       'Unlimited EPS-TOPIK and JLPT practice',
       'Help in English on every item',
-      'AI tutor',
       'IELTS and PTE need Premium',
     ],
     subTestsPerDay: 60,

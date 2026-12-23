@@ -56,6 +56,7 @@ import {
   PracticeAttempt,
   Question,
   SkillType,
+  hasCoach,
 } from '@/lib/types';
 
 const AdminQuestionAuthoring = React.lazy(() => import('@/components/admin/AdminQuestionAuthoring'));
@@ -502,10 +503,10 @@ export default function LanguageSetPractice({
             title={taskName}
             actions={
               <>
-                <Button variant="outline" onClick={handleAskAITutor} className={`${PILL} gap-2`}>
+                {hasCoach(activeExam) && <Button variant="outline" onClick={handleAskAITutor} className={`${PILL} gap-2`}>
                   <Bot className="w-4 h-4 text-primary" />
                   <span><span className="hidden sm:inline">Ask </span>AI Coach</span>
-                </Button>
+                </Button>}
                 <span className={`${PILL} inline-flex items-center border border-border bg-card text-muted-foreground max-sm:ml-auto`}>
                   Set {page + 1} of {totalPages}
                 </span>
@@ -621,6 +622,7 @@ export default function LanguageSetPractice({
                         <PromptAudio
                           key={`${question.id}-${answerRound}`}
                           questionId={question.id}
+                          lang={question.exam === 'FRENCH' ? 'fr' : undefined}
                           audioUrl={question.audioUrl}
                           audioTranscript={reviewed?.audioTranscript ?? question.audioTranscript}
                           scriptOnRequest={question.scriptOnRequest}

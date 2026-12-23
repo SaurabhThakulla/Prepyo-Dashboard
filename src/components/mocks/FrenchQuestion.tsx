@@ -73,6 +73,7 @@ export default function FrenchQuestion({ question, number, answer, onChange, fla
           <PromptAudio
             key={question.id}
             questionId={question.id}
+            lang="fr"
             audioUrl={question.audioUrl}
             audioTranscript={question.audioTranscript}
             title={`Recording ${number}`}

@@ -11,7 +11,7 @@ import RequireAuth from '@/components/auth/RequireAuth';
 import { shouldShowOnboarding } from '@/components/onboarding/onboarding';
 import OnboardingFlow from '@/components/onboarding/OnboardingFlow';
 import { useClipboardGuard } from '@/lib/hooks/useClipboardGuard';
-import { isAdmin, isCdsSchemaExam } from '@/lib/types';
+import { hasCoach, isAdmin, isCdsSchemaExam } from '@/lib/types';
 import { isInstitutionPath } from '@/institution/paths';
 import { useBrandColor } from '@/institution/brand';
 import DictionaryPopup from '@/components/dictionary/DictionaryPopup';
@@ -239,13 +239,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </div>
 
       {showTabBar && <MobileTabBar />}
-      {/* CDS and NCC are multiple choice with answer keys: no AI coach (the user's decision of 2026-12-08). */}
-      {showTabBar && !isCdsSchemaExam(activeExam) && <MobileCoachButton />}
+      {showTabBar && hasCoach(activeExam) && <MobileCoachButton />}
 
       {/* No coach or dictionary in the exam room. */}
       {!locked && (
         <Suspense fallback={null}>
-          {!isCdsSchemaExam(activeExam) && <AITutorDrawer />}
+          {hasCoach(activeExam) && <AITutorDrawer />}
           <GlobalMiniPlayer />
         </Suspense>
       )}

@@ -3,11 +3,14 @@ import { announcePromptPlaying, onRecordingStarted } from '@/lib/audioFocus';
 import { Volume2, Play, Square, Pause, ChevronDown, ChevronUp, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api';
-import { assignVoices, FALLBACK_LANG, scriptLanguage, splitSentences, splitTurns } from '@/lib/listeningScript';
+import { hasBrowserVoice } from '@/lib/learn/speech';
+import { assignVoices, FALLBACK_LANG, scriptLanguage, splitSentences, splitTurns, type ScriptLanguage } from '@/lib/listeningScript';
 import { browserVoiceBroken, markBrowserVoiceBroken, Playback, playClips, StoppedError, unlockAudio, watchClipLevels } from '@/lib/scriptPlayer';
 import { SignalBars } from '@/components/mocks/PreTestChecks';
 
 interface PromptAudioProps {
+  /** The script's language where its letters cannot tell: French looks like English. */
+  lang?: ScriptLanguage;
   /** A real recording, when the question has one. Always preferred. */
   audioUrl?: string;
   /** The script. Used for synthesis and, on request, shown as text. */
@@ -163,10 +166,12 @@ function PromptAudioPlayer({
   scriptUrl,
   serverAudioUrl,
   autoPlayAfter,
+  lang,
 }: PromptAudioProps) {
   const notes = playNotes(repeat);
   const playbackUrl = scriptUrl ?? (questionId ? `/questions/${questionId}/playback` : undefined);
-  const spokenUrl = serverAudioUrl ?? (questionId ? `/questions/${questionId}/playback/audio` : undefined);
+  // The server speaks French with English voices, so French never falls back to it.
+  const spokenUrl = lang === 'fr' ? undefined : serverAudioUrl ?? (questionId ? `/questions/${questionId}/playback/audio` : undefined);
   const browserVoice = useBrowserVoice();
   // The browser listed voices but none would speak: use the server's voice.
   const [voiceFailed, setVoiceFailed] = useState(browserVoiceBroken);
@@ -285,7 +290,7 @@ function PromptAudioPlayer({
     // pronounce "beep". All other text is preserved; changing the script would
     // change what the learner hears.
     const turns = splitTurns(text);
-    const language = scriptLanguage(text);
+    const language = lang ?? scriptLanguage(text);
     const voiceFor = assignVoices(turns.map(turn => turn.speaker), window.speechSynthesis.getVoices(), language);
     const segments: string[] = [];
     const speakers: (string | null)[] = [];
@@ -411,14 +416,15 @@ function PromptAudioPlayer({
       };
       next(0);
     } catch { fail(); }
-  }, [script, scriptOnRequest, playbackUrl, spokenUrl, oncePlayed, cancelPlayback, repeat]);
+  }, [script, scriptOnRequest, playbackUrl, spokenUrl, oncePlayed, cancelPlayback, repeat, lang]);
 
-  const recorded = Boolean(audioUrl && !(recordingBroken && spokenUrl));
+  const frenchVoice = lang === 'fr' && browserVoice === 'ready' && hasBrowserVoice('fr');
+  const recorded = Boolean(audioUrl && !(recordingBroken && (spokenUrl || (frenchVoice && script))));
 
   // A device can have voices and still none in the script's language: many
   // Windows PCs have no Korean voice, and an English one reading Hangul says
   // nothing a learner can use. The server's voice speaks it instead.
-  const language = script ? scriptLanguage(script) : 'en';
+  const language = lang ?? (script ? scriptLanguage(script) : 'en');
   const noVoiceForScript =
     browserVoice === 'ready' &&
     language !== 'en' &&
@@ -477,7 +483,7 @@ function PromptAudioPlayer({
   }
 
   // A missing speech API is different from voices still loading.
-  if (!canSpeak) {
+  if (!canSpeak || (lang === 'fr' && !frenchVoice && browserVoice !== 'checking')) {
     return (
       <div className="p-4 rounded-xl bg-primary/[0.05] space-y-1.5">
         <span className="flex items-center gap-1.5 text-xs font-bold text-foreground">
