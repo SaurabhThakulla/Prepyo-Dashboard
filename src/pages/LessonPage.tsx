@@ -7,10 +7,11 @@ import { ChoiceCard, MatchCard, TaskIntroCard, TeachCard } from '@/components/le
 import { useLearnProgress } from '@/lib/hooks/useLearnProgress';
 import { useLearnCourse } from '@/lib/learn/course';
 import danfeProud from '@/assets/danfe-proud.svg';
-import { lessonState, prerequisite, starsFor } from '@/lib/learn/progress';
+import { lessonState, prerequisite, starsFor, unitDoneCount } from '@/lib/learn/progress';
 import { buildUnitTest, UNIT_TEST_LIVES } from '@/lib/learn/unitTest';
 import { stopSpeech, useLearnVoice } from '@/lib/learn/speech';
-import { sceneImage } from '@/lib/learn/scenes';
+import { layoutFor, lengthFor, sceneImage } from '@/lib/learn/world';
+import { UNIT_STORY } from '@/data/learnStory';
 import { playSfx } from '@/lib/learn/sfx';
 
 type Phase = 'answer' | 'checked';
@@ -66,7 +67,7 @@ function LessonRun({ unitId, lessonId }: { unitId: string; lessonId: string }) {
   const navigate = useNavigate();
   const course = useLearnCourse();
   const { unit, lesson, index } = findLesson(unitId, lessonId, course.units)!;
-  const { streak, finishLesson } = useLearnProgress();
+  const { progress, streak, finishLesson } = useLearnProgress();
   const voice = useLearnVoice(course);
 
   // A unit test deals fresh questions each attempt; a lesson plays its own exercises.
@@ -78,7 +79,7 @@ function LessonRun({ unitId, lessonId }: { unitId: string; lessonId: string }) {
   const [selected, setSelected] = useState<number | null>(null);
   const [matchDone, setMatchDone] = useState(false);
   const [mistakes, setMistakes] = useState(0);
-  const [result, setResult] = useState<{ earned: number } | null>(null);
+  const [result, setResult] = useState<{ earned: number; firstTime: boolean } | null>(null);
 
   useEffect(() => stopSpeech, []);
 
@@ -100,7 +101,8 @@ function LessonRun({ unitId, lessonId }: { unitId: string; lessonId: string }) {
       return;
     }
     if (position + 1 >= queue.length) {
-      setResult({ earned: finishLesson(unit.id, lesson.id, mistakes) });
+      const firstTime = lessonState(progress, unit, index, course.units) !== 'done';
+      setResult({ earned: finishLesson(unit.id, lesson.id, mistakes), firstTime });
       return;
     }
     setPosition(p => p + 1);
@@ -173,6 +175,10 @@ function LessonRun({ unitId, lessonId }: { unitId: string; lessonId: string }) {
   }
 
   if (result) {
+    // A unit test ends its chapter; the exam tasks have no test, so theirs ends with the last lesson left.
+    const chapterDone = lesson.test || (unit.anyOrder && unitDoneCount(progress, unit) === unit.lessons.length);
+    const nextUnit = chapterDone ? course.units[course.units.indexOf(unit) + 1] : undefined;
+    const nextStage = nextUnit && UNIT_STORY[nextUnit.id].stage;
     return (
       <Finished
         unitId={unit.id}
@@ -182,6 +188,9 @@ function LessonRun({ unitId, lessonId }: { unitId: string; lessonId: string }) {
         streak={streak}
         nextHref={next ? lessonHref(unit.id, next.id) : undefined}
         nextTitle={next?.title}
+        ending={chapterDone && result.firstTime ? UNIT_STORY[unit.id].ending : undefined}
+        newStage={lesson.test && result.firstTime && nextStage !== UNIT_STORY[unit.id].stage ? nextStage : undefined}
+        nextChapter={nextUnit && { href: `/learn?unit=${nextUnit.id}`, title: UNIT_STORY[nextUnit.id].title }}
         practiceHref={lesson.practice ? `/practice?skill=${lesson.practice.skill}&type=${lesson.practice.typeKey}` : undefined}
         practiceCode={lesson.practice?.code}
       />
@@ -306,10 +315,12 @@ function LessonRun({ unitId, lessonId }: { unitId: string; lessonId: string }) {
 
 /** The unit's own world behind the lesson, as on its stretch of the map, softened so the cards stay easy to read. */
 function UnitBackdrop({ unitId }: { unitId: string }) {
-  const image = useMemo(() => sceneImage(unitId), [unitId]);
+  const { units } = useLearnCourse();
+  const { scene } = UNIT_STORY[unitId];
+  const length = lengthFor(scene, units.find(u => u.id === unitId)!.lessons.length);
   return (
     <>
-      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10" style={{ backgroundImage: image, backgroundSize: '1800px 1000px', backgroundPosition: 'center top' }} />
+      <img aria-hidden src={sceneImage(scene, layoutFor(window.innerWidth), length)} alt="" className="pointer-events-none fixed inset-0 -z-10 h-full w-full object-cover object-top" />
       <div aria-hidden className="lesson-veil pointer-events-none fixed inset-0 -z-10" />
     </>
   );
@@ -323,6 +334,9 @@ function Finished({
   streak,
   nextHref,
   nextTitle,
+  ending,
+  newStage,
+  nextChapter,
   practiceHref,
   practiceCode,
 }: {
@@ -333,6 +347,11 @@ function Finished({
   streak: number;
   nextHref?: string;
   nextTitle?: string;
+  /** The chapter's last lines, when this lesson finished it for the first time. */
+  ending?: string;
+  /** The stage this unit test opened. */
+  newStage?: string;
+  nextChapter?: { href: string; title: string };
   practiceHref?: string;
   practiceCode?: string;
 }) {
@@ -342,9 +361,10 @@ function Finished({
       <UnitBackdrop unitId={unitId} />
       <ProudDanfe />
       <div className="space-y-1">
-        <h1 className="font-display text-2xl sm:text-3xl font-bold">Lesson complete!</h1>
+        <h1 className="font-display text-2xl sm:text-3xl font-bold">{newStage ? `You reached ${newStage}!` : ending ? 'Chapter complete!' : 'Lesson complete!'}</h1>
         <p className="text-sm text-muted-foreground">{title}</p>
       </div>
+      {ending && <p className="max-w-sm rounded-2xl border-2 border-border bg-card px-4 py-3 text-base font-semibold">{ending}</p>}
       <div className="flex items-end gap-2" aria-label={`${starsFor(mistakes)} of 3 stars`}>
         {[0, 1, 2].map(k => (
           <Star
@@ -370,6 +390,11 @@ function Finished({
           <Button asChild size="lg" className="h-12 rounded-2xl border-b-4 border-emerald-700 bg-emerald-500 font-bold text-white hover:bg-emerald-600">
             {/* Back to the map first: the train rides to the next stop, then the lesson opens. */}
             <Link to={`/learn?then=${encodeURIComponent(nextHref)}`}>Next: {nextTitle} <ArrowRight className="ml-1 h-4 w-4" /></Link>
+          </Button>
+        )}
+        {nextChapter && (
+          <Button asChild size="lg" className="h-12 rounded-2xl border-b-4 border-emerald-700 bg-emerald-500 font-bold text-white hover:bg-emerald-600">
+            <Link to={nextChapter.href}>Next chapter: {nextChapter.title} <ArrowRight className="ml-1 h-4 w-4" /></Link>
           </Button>
         )}
         <Button asChild variant="outline" size="lg" className="h-12 rounded-2xl font-bold">
