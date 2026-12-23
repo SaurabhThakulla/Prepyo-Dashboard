@@ -19,7 +19,7 @@ const SECTION_ICON: Record<string, typeof BookOpen> = { listening: Headphones, r
 const levelOfMock = (mock: Mock) => FRENCH_LEVELS.find(l => mock.id.includes(`-${l.id}-`))?.id;
 
 /**
- * The TCF Canada or TEF Canada mock catalogue: at each level two full mocks and two
+ * The TCF Canada or TEF Canada mock catalogue: at each level full mocks and mocks
  * of each section. The learner's own level opens first.
  */
 export default function FrenchMockCatalog({ tabs, mocks, attempts, isLoading, startingMockId, onStart, onReview }: FrenchMockCatalogProps) {

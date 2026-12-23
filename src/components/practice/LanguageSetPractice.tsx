@@ -759,6 +759,7 @@ export default function LanguageSetPractice({
 
           <div className="sticky bottom-[calc(var(--mobile-nav-h,0px)+0.5rem)] z-20 sm:bottom-[var(--mobile-nav-h,0px)] sm:-mx-6 lg:-mx-8 sm:[&>div]:rounded-none sm:[&>div]:border-x-0 sm:[&>div]:border-b-0 sm:[&>div]:px-6 lg:[&>div]:px-8">
             <PracticeActionBar
+              hideMiddleOnPhone
               middle={
                 <div className="flex items-center gap-1.5">
                   {set.map((q, i) => {
