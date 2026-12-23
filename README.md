@@ -5,7 +5,7 @@ place abroad: IELTS, PTE Academic, JLPT, EPS-TOPIK, TCF and TEF Canada, and a
 few more. It started with students in Nepal in mind and still does.
 
 This repository is the web app, built with React and Vite. The API lives in
-its own repository, [Prepyo-Backend](https://github.com/SaurabhThakulla/Prepyo-Backend).
+its own repository,
 You will want both running to do anything useful.
 
 ## How the pieces fit
