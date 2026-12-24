@@ -26,6 +26,7 @@ import {
   Lock,
   PlayCircle,
   BookCopy,
+  BookMarked,
   FileDown,
   Languages,
   Layers,
@@ -42,6 +43,7 @@ import { hasMaterials, providersFor } from '@/data/materials';
 import { courseForLearner, hasLearnCourse, LearnCourse, lessonCount } from '@/data/learnCourses';
 import { dueCount, EMPTY_PROGRESS, LearnProgress, learnedWords, lessonState, lockedReason, unitDoneCount } from '@/lib/learn/progress';
 import { forFrenchLevel, frenchLevelOf, SYLLABUS, syllabusFor, taskSummary, typeKey } from '@/lib/syllabus';
+import { vocabLanguage } from '@/lib/vocab';
 import { typeIdsFor } from '@/lib/readingTypes';
 import { getTaskMetadata } from '@/lib/taskMetadata';
 import { EXAM_LABELS, examLabel, ExamType, FIELD_TASK, FRENCH_LEVELS, ieltsModuleOf, isAdmin, jlptLevelOf, SkillType, skillsFor, UserProfile } from '@/lib/types';
@@ -55,7 +57,7 @@ import { getPteTaskWeight, getPteTaskContributions, isPteTaskAvailable, getPteTa
  * link or change a label without touching any rendering code.
  */
 
-export type PrimarySectionId = 'home' | 'practice' | 'learn' | 'mock' | 'tutorials' | 'materials';
+export type PrimarySectionId = 'home' | 'practice' | 'learn' | 'vocab' | 'mock' | 'tutorials' | 'materials';
 
 export interface SecondaryNavItem {
   href?: string;
@@ -154,6 +156,7 @@ export function getSectionFromPathname(path: string, searchParams?: URLSearchPar
   if (path.startsWith('/admin') || path.startsWith('/onboarding')) return 'home';
   if (path.startsWith('/practice')) return 'practice';
   if (path.startsWith('/learn')) return 'learn';
+  if (path.startsWith('/vocab')) return 'vocab';
   if (path.startsWith('/mocks') || path.startsWith('/diagnostic') || path.startsWith('/institute-mock')) return 'mock';
   if (path.startsWith('/tutorials') || path.startsWith('/videos')) return 'tutorials';
   if (path.startsWith('/materials')) return 'materials';
@@ -337,6 +340,14 @@ export function buildSections(
     // The Learn courses: Korean for EPS-TOPIK, Japanese for JLPT, French for
     // FRENCH. The other exams have none.
     ...(hasLearnCourse(activeExam) ? [learnSection(learnProgress, courseForLearner(activeExam, user))] : []),
+    ...(vocabLanguage(activeExam) ? [{
+      id: 'vocab',
+      label: 'Vocabulary',
+      icon: BookMarked,
+      title: 'Vocabulary',
+      description: 'Ten new words a day, and the words you saved',
+      items: [{ href: '/vocab', label: 'Vocabulary', icon: BookMarked }],
+    } as PrimarySectionConfig] : []),
     {
       id: 'mock',
       label: 'Mock',

@@ -5,6 +5,8 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/compone
 import { Button } from '@/components/ui/button';
 import { useApp } from '@/context/AppContext';
 import { hasBrowserVoice } from '@/lib/learn/speech';
+import SaveWordButton from '@/components/vocab/SaveWordButton';
+import { MAX_NOTE, sentenceAt, vocabLanguage } from '@/lib/vocab';
 import { cleanWord, lookUp, prefetch, withBase, type DictionaryEntry, type DictionaryLang } from './lookup';
 
 // Places where a lookup would help in an exam, or where a word is something you type or click.
@@ -25,7 +27,7 @@ type Caret = { offsetNode: Node; offset: number };
 const isLetter = (c: string | undefined) => !!c && /[\p{Script=Latin}'’-]/u.test(c);
 
 /** The word under the pointer, inside an allowed area, as a range and its text. */
-function wordAt(x: number, y: number, lang: DictionaryLang): { word: string; rect: DOMRect } | null {
+function wordAt(x: number, y: number, lang: DictionaryLang): { word: string; rect: DOMRect; range: Range } | null {
   const doc = document as Document & { caretPositionFromPoint?: (x: number, y: number) => Caret | null };
   let node: Node | undefined;
   let offset = 0;
@@ -56,10 +58,21 @@ function wordAt(x: number, y: number, lang: DictionaryLang): { word: string; rec
   // The caret snaps to the nearest letter; only count it when the pointer is on the word.
   if (x < rect.left - 1 || x > rect.right + 1 || y < rect.top - 1 || y > rect.bottom + 1) return null;
   const word = cleanWord(text.slice(start, end), lang);
-  return word ? { word, rect } : null;
+  return word ? { word, rect, range } : null;
 }
 
-type State = { word: string; entry?: DictionaryEntry | null; failed?: boolean };
+/** The sentence a word was found in, to keep with it when it is saved. */
+function sentenceAround(range: Range): string {
+  const block = range.startContainer.parentElement?.closest('p, li, td, h3, [data-dictionary]');
+  // Text with answer boxes in it is not a sentence worth keeping.
+  if (!block || block.querySelector('input, select, textarea, button')) return '';
+  const before = document.createRange();
+  before.setStart(block, 0);
+  before.setEnd(range.startContainer, range.startOffset);
+  return sentenceAt(block.textContent ?? '', before.toString().length);
+}
+
+type State = { word: string; example: string; entry?: DictionaryEntry | null; failed?: boolean };
 
 // The device's own voice: free and instant.
 function speak(word: string, lang: DictionaryLang) {
@@ -88,12 +101,11 @@ export default function DictionaryPopup() {
 
   useEffect(() => {
     if (off) return;
-    const open = (word: string | null) => {
-      if (!word) return;
-      setState({ word });
+    const open = (word: string, example: string) => {
+      setState({ word, example });
       // A French learner's page mixes both languages: the lookup says which voice to use.
       if (lang === 'en') speak(word, 'en');
-      const show = (entry: DictionaryEntry | null) => setState(s => (s?.word === word ? { word, entry } : s));
+      const show = (entry: DictionaryEntry | null) => setState(s => (s?.word === word ? { ...s, entry } : s));
       lookUp(word, lang).then(
         entry => {
           if (lang === 'fr') speak(word, entry?.lang ?? 'fr');
@@ -101,7 +113,7 @@ export default function DictionaryPopup() {
           show(entry);
           if (entry?.baseWord) withBase(entry).then(show, () => null);
         },
-        () => setState(s => (s?.word === word ? { word, failed: true } : s)),
+        () => setState(s => (s?.word === word ? { ...s, failed: true } : s)),
       );
     };
     let frame = 0;
@@ -148,7 +160,7 @@ export default function DictionaryPopup() {
       const hit = wordAt(e.clientX, e.clientY, lang);
       // Both the press and the click must be on the word: a press on a question card
       // opens the question, and the click then lands on whatever passage word took its place.
-      if (hit && hit.word === pressedWord && (e.target as Element | null)?.closest?.(ALLOW)) open(hit.word);
+      if (hit && hit.word === pressedWord && (e.target as Element | null)?.closest?.(ALLOW)) open(hit.word, sentenceAround(hit.range));
     };
     document.addEventListener('mousemove', onMove);
     document.addEventListener('pointerdown', onPress, true);
@@ -191,6 +203,20 @@ export default function DictionaryPopup() {
           {(voiceLang === 'en' || hasBrowserVoice('fr')) && <button type="button" onClick={() => state && speak(state.word, voiceLang)} aria-label="Pronounce" className="rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
             <Volume2 className="h-4 w-4" />
           </button>}
+          {/* Only words of the learner's own exam language: an English word on a Korean page is not one to collect. */}
+          {entry && entry.definitions.length > 0 && entry.lang === vocabLanguage(activeExam) && (
+            <div className="ml-auto">
+              <SaveWordButton
+                language={entry.lang}
+                word={{
+                  word: entry.word,
+                  reading: '',
+                  meaning: entry.definitions.slice(0, 2).map(d => d.text.replace(/\.$/, '')).join('; ').slice(0, MAX_NOTE),
+                  example: state?.example ?? '',
+                }}
+              />
+            </div>
+          )}
         </div>
 
         {state && entry === undefined && !state.failed && (

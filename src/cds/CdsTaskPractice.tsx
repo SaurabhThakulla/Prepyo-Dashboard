@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import OptionContent, { MarkedText } from '@/components/practice/OptionContent';
-import QuestionDrawer from '@/components/practice/QuestionDrawer';
+import QuestionDrawer, { setParts } from '@/components/practice/QuestionDrawer';
+import BookmarkButton from '@/components/practice/BookmarkButton';
 import QuestionHeader from '@/components/practice/QuestionHeader';
 import PracticeActionBar from '@/components/practice/flow/PracticeActionBar';
 import { ResultSummary, toneFor } from '@/components/practice/ResultParts';
@@ -125,6 +126,7 @@ export default function CdsTaskPractice() {
       prompt: `${items.length} questions`,
       difficulty: setLevel(items.map(q => q.difficulty)),
       typeNames: [...new Set(items.map(q => q.typeName))],
+      parts: setParts(items, i + 1),
       done: Boolean(submitted[i]) || savedSets.some(s => s.practice === practice && s.setNumber === i + 1),
     };
   });
@@ -162,6 +164,14 @@ export default function CdsTaskPractice() {
     window.scrollTo({ top: 0 });
   };
 
+  // A bookmarked question picked from the list: its set opens at it.
+  const [scrollToId, setScrollToId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!scrollToId || page < 0) return;
+    document.getElementById(`cds-q-${scrollToId}`)?.scrollIntoView();
+    setScrollToId(null);
+  }, [scrollToId, page]);
+
   if (page < 0) {
     return (
       <QuestionDrawer
@@ -172,7 +182,10 @@ export default function CdsTaskPractice() {
         questions={sets}
         completedIds={sets.filter(s => s.done).map(s => s.id)}
         isLoading={loading}
-        onSelectQuestion={item => goTo(Number(item.id) - 1)}
+        onSelectQuestion={(item, part) => {
+          goTo(Number(item.id) - 1);
+          setScrollToId(part?.id ?? null);
+        }}
       />
     );
   }
@@ -458,6 +471,7 @@ function QuestionView({
             Help
           </Button>
         )}
+        <BookmarkButton id={question.id} className="h-8 w-8" />
       </div>
 
       {/* Below it, two matching soft panels side by side on a wide screen: the text, and the answers. */}

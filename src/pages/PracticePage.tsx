@@ -78,6 +78,7 @@ import ClampedPrompt from '@/components/practice/ClampedPrompt';
 import { useExclusivePanel } from '@/components/layout/sidePanels';
 import ScoringProgress from '@/components/practice/ScoringProgress';
 import { recordQuestionAttempt } from '@/lib/questionStorage';
+import BookmarkButton from '@/components/practice/BookmarkButton';
 
 function getSubtaskTitle(exam: ExamType, skill: SkillType, typeKey?: string | null, mistakeId?: string): string {
   if (mistakeId) return 'Targeted Mistake Practice';
@@ -1172,6 +1173,7 @@ function PracticePageContent() {
                         </div>
                       </div>
                     )}
+                    {drawerShown && <BookmarkButton id={currentQuestion.id} label />}
                     {drawerShown && (
                       <Button variant="outline" onClick={showList} aria-label="Back to questions" className={`${PILL} gap-2 max-sm:order-first`}>
                         <ArrowLeft className="h-4 w-4" />

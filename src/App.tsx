@@ -21,6 +21,7 @@ const SubscriptionPage = lazy(() => import('@/pages/SubscriptionPage'));
 const DiagnosticPage = lazy(() => import('@/pages/DiagnosticPage'));
 const TutorialsPage = lazy(() => import('@/pages/TutorialsPage'));
 const MaterialsPage = lazy(() => import('@/pages/MaterialsPage'));
+const VocabPage = lazy(() => import('@/pages/VocabPage'));
 const LearnPage = lazy(() => import('@/pages/LearnPage'));
 const ReviewPage = lazy(() => import('@/pages/ReviewPage'));
 const LessonPage = lazy(() => import('@/pages/LessonPage'));
@@ -93,6 +94,7 @@ export default function App() {
         <Route path="/learn" element={<LearnCourseGuard><Suspense fallback={<AppPageSkeleton />}><LearnPage /></Suspense></LearnCourseGuard>} />
         <Route path="/learn/review" element={<LearnCourseGuard><Suspense fallback={<AppPageSkeleton />}><ReviewPage /></Suspense></LearnCourseGuard>} />
         <Route path="/learn/:unitId/:lessonId" element={<LearnCourseGuard><Suspense fallback={<AppPageSkeleton />}><LessonPage /></Suspense></LearnCourseGuard>} />
+        <Route path="/vocab" element={<Suspense fallback={<AppPageSkeleton />}><VocabPage /></Suspense>} />
         <Route path="/onboarding" element={<Suspense fallback={<AppPageSkeleton />}><OnboardingPage /></Suspense>} />
         <Route path="/reports" element={<Suspense fallback={<AppPageSkeleton />}><MyReportsPage /></Suspense>} />
         <Route path="/admin" element={<Suspense fallback={<AppPageSkeleton />}><AdminPage /></Suspense>} />

@@ -6,6 +6,7 @@ import { taskInstruction } from '@/lib/syllabus';
 import { useLearnCourse } from '@/lib/learn/course';
 import { LearnVoice } from '@/lib/learn/speech';
 import { playSfx } from '@/lib/learn/sfx';
+import SaveWordButton from '@/components/vocab/SaveWordButton';
 import SpeakButton from './SpeakButton';
 
 /** Draws `[part]` underlined, the way EPS-TOPIK marks the part a question asks about. */
@@ -67,6 +68,12 @@ export function TeachCard({ ex, voice }: { ex: TeachExercise; voice: LearnVoice 
         </div>
         <p className="bg-muted/30 px-6 py-4 text-base text-muted-foreground">{ex.en}</p>
       </div>
+      {/* Letters and sound-building cards ("ㄱ + ㅏ = 가") are not words to collect, as in learnedWords. */}
+      {!letter && !/[·→+=]/.test(ex.ko) && (
+        <div className="text-center">
+          <SaveWordButton language={course.lang} word={{ word: ex.ko, reading: ex.roman, meaning: ex.en, example: '' }} />
+        </div>
+      )}
       {ex.note && (
         <div className="flex gap-3 rounded-2xl bg-amber-50/55 backdrop-blur-md dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/60 p-4 text-sm text-amber-900 dark:text-amber-100">
           <Lightbulb className="h-5 w-5 shrink-0 text-amber-500" />

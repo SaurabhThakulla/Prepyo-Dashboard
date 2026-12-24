@@ -22,6 +22,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import PracticeActionBar, { ON_BAR } from '@/components/practice/flow/PracticeActionBar';
 import MyScore from '@/components/practice/flow/MyScore';
 import { BackToQuestions } from '@/components/practice/QuestionDrawer';
+import BookmarkButton from '@/components/practice/BookmarkButton';
 import { LocateProvider } from '@/components/reading/LocateAnswer';
 
 const PILL = 'h-9 gap-1.5 rounded-full px-3 text-xs font-bold sm:px-4';
@@ -367,8 +368,9 @@ export default function ReadingPracticePanel({ initialTypeKey, mistakeId, exam, 
           <div className={`w-full ${hasPassage ? 'lg:w-1/2' : 'lg:w-full'} lg:h-full min-h-0 flex flex-col lg:overflow-hidden`}>
             <div className="flex-1 min-h-0 lg:overflow-y-auto px-3 lg:pl-1 lg:pr-2 space-y-2 scrollbar-thin">
               {onBackToList && !mistakeId && (
-                <div className="flex pt-1">
+                <div className="flex items-center justify-between pt-1">
                   <BackToQuestions onClick={onBackToList} label="All passages" />
+                  {set.passage && <BookmarkButton id={set.passage.id} label />}
                 </div>
               )}
               {loadingNext ? <PaneSkeleton lines={4} tall /> : <>

@@ -472,6 +472,9 @@ html.theme-switching *::after {
 @keyframes level-halo { 50% { opacity: .45; transform: scale(1.06); } }
 .card-pop { animation: card-pop .45s cubic-bezier(.34,1.56,.64,1) both; }
 @keyframes card-pop { from { transform: scale(.6) translateY(30px); opacity: 0; } }
+/* A vocabulary card turning over. */
+.card-turn { animation: card-turn .35s ease-out both; }
+@keyframes card-turn { from { transform: perspective(900px) rotateY(-75deg); opacity: .4; } }
 .star-pop { animation: star-pop .5s cubic-bezier(.34,1.56,.64,1) both; }
 @keyframes star-pop { from { transform: scale(0) rotate(-40deg); opacity: 0; } }
 .play-shine::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%); transform: translateX(-120%); animation: play-shine 2.6s ease-in-out infinite; }
@@ -511,7 +514,7 @@ html.theme-switching *::after {
 @keyframes level-pulse { 50% { transform: scale(1.08); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .world-drift, .danfe-wait, .level-pulse, .level-halo, .card-pop, .star-pop, .play-shine::after, .globe-item { animation: none; }
+  .world-drift, .danfe-wait, .level-pulse, .level-halo, .card-pop, .card-turn, .star-pop, .play-shine::after, .globe-item { animation: none; }
   .proud-pop, .proud-bob, .proud-glow, .proud-rays, .proud-spark { animation: none; }
   .proud-glow { opacity: 0; }
 }

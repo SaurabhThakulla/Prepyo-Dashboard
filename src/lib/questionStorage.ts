@@ -1,10 +1,9 @@
 /**
- * Utilities for tracking question practice status, scores, bookmarks, and deterministic display numbering.
+ * Utilities for tracking question practice status, scores, and deterministic display numbering.
  */
 
 import { EXAM_MAX_SCORE, isExamType } from '@/lib/types';
 
-const BOOKMARKS_KEY = 'prepyo-bookmarked-questions';
 const SCORES_PREFIX = 'prepyo-question-scores';
 
 export interface QuestionRecord {
@@ -13,40 +12,6 @@ export interface QuestionRecord {
   attemptsCount: number;
   lastAttemptedAt: number;
   isCorrect?: boolean;
-}
-
-/** Get list of bookmarked question IDs */
-export function getBookmarkedIds(): Set<string> {
-  try {
-    const raw = localStorage.getItem(BOOKMARKS_KEY);
-    if (!raw) return new Set();
-    const arr = JSON.parse(raw);
-    return new Set(Array.isArray(arr) ? arr : []);
-  } catch {
-    return new Set();
-  }
-}
-
-/** Toggle a question bookmark and return new status (true = bookmarked) */
-export function toggleQuestionBookmark(questionId: string): boolean {
-  try {
-    const set = getBookmarkedIds();
-    const isBookmarked = set.has(questionId);
-    if (isBookmarked) {
-      set.delete(questionId);
-    } else {
-      set.add(questionId);
-    }
-    localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(Array.from(set)));
-    return !isBookmarked;
-  } catch {
-    return false;
-  }
-}
-
-/** Check if a question is bookmarked */
-export function isQuestionBookmarked(questionId: string): boolean {
-  return getBookmarkedIds().has(questionId);
 }
 
 /** Get stored scores for an exam */
