@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Lock, Music, Star, Trophy, VolumeX } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import FrenchVerbTable from '@/components/learn/FrenchVerbTable';
 import { lessonHref, type Unit } from '@/data/learnKorean';
 import { useLearnProgress } from '@/lib/hooks/useLearnProgress';
 import { useLearnCourse } from '@/lib/learn/course';
@@ -26,6 +27,9 @@ const UNIT_HEX: Record<string, string> = {
   'fr-adv-verbs-idioms': '#059669', 'fr-adv-ideas-society': '#0284c7', 'fr-adv-arguing': '#d946ef',
   'fr-exam-tcf': '#f43f5e', 'fr-exam-tef': '#f43f5e',
 };
+
+/** The French units on the present, and on the past and near future: their gate opens the verb table. */
+const VERB_TABLE_UNITS = ['fr-present', 'fr-past-future'];
 
 /** A glossy sphere in `base`: a white shine top-left, shaded to a darker rim, sitting on a soft shadow. */
 function sphere(base: string): React.CSSProperties {
@@ -597,6 +601,7 @@ function UnitGate({
                   {done}/{unit.lessons.length}
                 </span>
               </div>
+              {VERB_TABLE_UNITS.includes(unit.id) && <FrenchVerbTable />}
             </div>
           </div>
         </div>
