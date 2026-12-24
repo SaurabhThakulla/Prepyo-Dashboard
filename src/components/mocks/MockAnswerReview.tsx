@@ -95,6 +95,18 @@ export default function MockAnswerReview({ attemptId }: { attemptId: string }) {
         const lang = japanese ? 'ja' : 'ko';
         const selected = answer.selectedOptions ?? [];
         const turns = question.contextPassage ? conversationTurns(passageText(question)) : null;
+        const hasAudio = question.skill === 'listening' && Boolean(question.audioUrl || question.audioTranscript?.trim());
+        const help = (question.audioTranslation || !isPremiumUser(user)) && (
+          <KoreanHelp
+            questionId={question.id}
+            language={japanese ? 'Japanese' : 'Korean'}
+            premium={isPremiumUser(user)}
+            institution={isInstitutionStudent(user)}
+            passage={passageText(question)}
+            answer={answerGloss(question)}
+            prefetched={question.audioTranslation ? { text: question.audioTranslation, audioUrl: question.translationAudioUrl } : undefined}
+          />
+        );
         return (
           <Card key={question.id} className={cn('overflow-hidden p-0 shadow-sm', card)}>
             <div className={cn('flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5 sm:px-5', band)}>
@@ -114,25 +126,15 @@ export default function MockAnswerReview({ attemptId }: { attemptId: string }) {
                   </p>
                 )}
                 {question.imageUrl && <QuestionFigure src={question.imageUrl} alt={question.title} className="w-full rounded-xl" />}
-                {question.skill === 'listening' && (question.audioUrl || question.audioTranscript?.trim()) && (
-                  <PromptAudio questionId={question.id} audioUrl={question.audioUrl} audioTranscript={question.audioTranscript} title={question.title} layout="bar" allowTranscript />
+                {hasAudio && (
+                  <PromptAudio questionId={question.id} audioUrl={question.audioUrl} audioTranscript={question.audioTranscript} title={question.title} layout="bar" allowTranscript beside={help} />
                 )}
                 {question.contextPassage && (
                   <div lang={lang} className="whitespace-pre-line rounded-xl border border-primary/15 bg-primary/[0.035] px-4 py-3.5 text-base leading-relaxed text-foreground">
                     {turns ? <ConversationPassage turns={turns} className="whitespace-normal" /> : <MarkedText text={passageText(question)} />}
                   </div>
                 )}
-                {(question.audioTranslation || !isPremiumUser(user)) && (
-                  <KoreanHelp
-                    questionId={question.id}
-                    language={japanese ? 'Japanese' : 'Korean'}
-                    premium={isPremiumUser(user)}
-                    institution={isInstitutionStudent(user)}
-                    passage={passageText(question)}
-                    answer={answerGloss(question)}
-                    prefetched={question.audioTranslation ? { text: question.audioTranslation, audioUrl: question.translationAudioUrl } : undefined}
-                  />
-                )}
+                {!hasAudio && help}
               </div>
               <div className="space-y-3">
                 <ul className={hasPictureOptions(question.options ?? []) ? 'grid grid-cols-2 gap-2.5' : 'space-y-2'}>

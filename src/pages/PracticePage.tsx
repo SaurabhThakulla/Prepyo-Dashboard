@@ -6,8 +6,6 @@ import { useApp } from '@/context/AppContext';
 import {
   RefreshCw,
   WifiOff,
-  Clock,
-  Bot,
   AlertCircle,
   Send,
   CheckCircle2,
@@ -41,7 +39,7 @@ import { minimumWritingWords, writingLengthNote, writingWordCount, writingWordTa
 import { AdminPageSkeleton, PracticePageSkeleton, ReadingPracticeSkeleton } from '@/components/layout/PageSkeleton';
 import { Evaluation, EXAM_MAX_SCORE, ExamType, hasCoach, isAdmin, isExamType, isInstitutionStudent, isPremiumUser, jlptLevelOf, listeningPlays, PracticeAttempt, Question, SkillType, ieltsModuleOf, isCdsSchemaExam } from '@/lib/types';
 import FreePlanNotice from '@/institution/FreePlanNotice';
-import PracticeActionBar, { CostChip, gradingUnits } from '@/components/practice/flow/PracticeActionBar';
+import PracticeActionBar, { gradingUnits } from '@/components/practice/flow/PracticeActionBar';
 import MyScore from '@/components/practice/flow/MyScore';
 
 const ReadingPracticePanel = lazy(() => import('@/components/reading/ReadingPracticePanel'));
@@ -79,6 +77,7 @@ import { useExclusivePanel } from '@/components/layout/sidePanels';
 import ScoringProgress from '@/components/practice/ScoringProgress';
 import { recordQuestionAttempt } from '@/lib/questionStorage';
 import BookmarkButton from '@/components/practice/BookmarkButton';
+import QuestionInfoMenu from '@/components/practice/QuestionInfoMenu';
 
 function getSubtaskTitle(exam: ExamType, skill: SkillType, typeKey?: string | null, mistakeId?: string): string {
   if (mistakeId) return 'Targeted Mistake Practice';
@@ -821,7 +820,7 @@ function PracticePageContent() {
   const questionHeading = titleText.toLowerCase() === (currentQuestion?.typeName ?? '').trim().toLowerCase() ? '' : titleText;
   // Short code in the heading badge: the exam's own (RA, FIB-D), else the type's initials.
   const taskCode = (activeExam === 'PTE' && findPteTaskConfig(currentQuestion?.typeName ?? '')?.code)
-    || (currentQuestion?.typeName ?? '').split(/[\s:&-]+/).filter(Boolean).slice(0, 3).map(w => w[0]).join('').toUpperCase();
+    || (currentQuestion?.typeName ?? '').split(/[\s:&·-]+/).filter(Boolean).slice(0, 3).map(w => w[0]).join('').toUpperCase();
 
   const goToIndex = (index: number) => {
     const question = questions[index];
@@ -1153,41 +1152,22 @@ function PracticePageContent() {
                 title={currentQuestion.typeName}
                 actions={
                   <>
-                    {!speakingUnscored && gradingUnits(selectedSkill, currentQuestion.typeId) != null && (
-                      <CostChip
-                        cost={gradingUnits(selectedSkill, currentQuestion.typeId)!}
-                        costDoublesWhenLong={selectedSkill === 'speaking' && gradingUnits(selectedSkill, currentQuestion.typeId) === 5}
-                        side="bottom"
-                      />
-                    )}
-                    {hasCoach(currentQuestion.exam) && <Button variant="outline" onClick={handleAskAITutor} className={`${PILL} gap-2`}>
-                      <Bot className="w-4 h-4 text-primary" />
-                      <span><span className="hidden sm:inline">Ask </span>AI Coach</span>
-                    </Button>}
-                    {currentQuestion.timeLimitSeconds > 0 && (
-                      <div className="hidden shrink-0 items-center gap-3 rounded-2xl bg-card px-4 py-2.5 sm:flex">
-                        <Clock className="h-6 w-6 text-primary" aria-hidden />
-                        <div className="leading-tight">
-                          <p className="text-xs text-muted-foreground">Time per question</p>
-                          <p className="text-sm font-bold text-primary">{timeAllowed(currentQuestion.timeLimitSeconds)}</p>
-                        </div>
-                      </div>
-                    )}
+                    <QuestionInfoMenu
+                      seconds={currentQuestion.timeLimitSeconds}
+                      cost={speakingUnscored ? null : gradingUnits(selectedSkill, currentQuestion.typeId)}
+                      costDoublesWhenLong={selectedSkill === 'speaking' && gradingUnits(selectedSkill, currentQuestion.typeId) === 5}
+                      onCoach={hasCoach(currentQuestion.exam) ? handleAskAITutor : undefined}
+                    />
                     {drawerShown && <BookmarkButton id={currentQuestion.id} label />}
                     {drawerShown && (
-                      <Button variant="outline" onClick={showList} aria-label="Back to questions" className={`${PILL} gap-2 max-sm:order-first`}>
+                      <Button variant="outline" onClick={showList} aria-label="Back to questions" className={`${PILL} gap-2 max-sm:order-first max-sm:w-11`}>
                         <ArrowLeft className="h-4 w-4" />
-                        <span>Back<span className="hidden sm:inline"> to questions</span></span>
+                        <span className="hidden sm:inline">Back to questions</span>
                       </Button>
                     )}
                   </>
                 }
               >
-                    {currentQuestion.timeLimitSeconds > 0 && (
-                      <p className="flex items-center gap-1.5 text-xs font-semibold text-primary sm:hidden">
-                        <Clock className="h-3.5 w-3.5" aria-hidden /> {timeAllowed(currentQuestion.timeLimitSeconds)} per question
-                      </p>
-                    )}
                     {/* Plain sentences flow across the full width; prompts with lists keep their lines. */}
                     {!promptInCard && currentQuestion.prompt && (
                       // Keyed by question: the next one opens folded again.
@@ -1251,34 +1231,37 @@ function PracticePageContent() {
                   title={currentQuestion.title}
                   // Every practice recording (listening, and speaking answered from what is heard): one bar with time, speed and volume.
                   layout="bar"
-                  // IELTS speaking shows its question on screen; the recording only reads it aloud.
-                  allowTranscript={!(currentQuestion.exam === 'IELTS' && currentQuestion.skill === 'speaking')}
+                  // IELTS and French speaking show their questions on screen; the recording only reads them aloud.
+                  allowTranscript={!((currentQuestion.exam === 'IELTS' || currentQuestion.exam === 'FRENCH') && currentQuestion.skill === 'speaking')}
                   highlights={result?.review?.blanks?.map(blank => blank.correctAnswer ?? '')}
                   onFinished={() => setHeardPromptFor(currentQuestion.id)}
+                  beside={
+                    <>
+                    {(currentQuestion.exam === 'EPS_TOPIK' || currentQuestion.exam === 'JLPT' || currentQuestion.exam === 'FRENCH') && (currentQuestion.hasTranslation || result?.review?.audioTranslation) && (
+                      <KoreanHelp
+                        key={`help-${currentQuestion.id}-${result?.review?.audioTranslation ? 'review' : 'question'}`}
+                        questionId={currentQuestion.id}
+                        language={currentQuestion.exam === 'JLPT' ? 'Japanese' : currentQuestion.exam === 'FRENCH' ? 'French' : 'Korean'}
+                        premium={isPremiumUser(user)}
+                        institution={isInstitutionStudent(user)}
+                        passage={passageText(currentQuestion)}
+                        answer={answerGloss(result?.review)}
+                        initial={
+                          result?.review?.audioTranslation
+                            ? { text: result.review.audioTranslation, audioUrl: result.review.translationAudioUrl }
+                            : undefined
+                        }
+                      />
+                    )}
+
+                    {currentQuestion.exam === 'FRENCH' && !isMockMode && (
+                      <Suspense fallback={null}>
+                        <FrenchCheatSheet key={`sheet-${currentQuestion.typeId}`} typeId={currentQuestion.typeId} />
+                      </Suspense>
+                    )}
+                    </>
+                  }
                 />}
-
-                {(currentQuestion.exam === 'EPS_TOPIK' || currentQuestion.exam === 'JLPT' || currentQuestion.exam === 'FRENCH') && (currentQuestion.hasTranslation || result?.review?.audioTranslation) && (
-                  <KoreanHelp
-                    key={`help-${currentQuestion.id}-${result?.review?.audioTranslation ? 'review' : 'question'}`}
-                    questionId={currentQuestion.id}
-                    language={currentQuestion.exam === 'JLPT' ? 'Japanese' : currentQuestion.exam === 'FRENCH' ? 'French' : 'Korean'}
-                    premium={isPremiumUser(user)}
-                    institution={isInstitutionStudent(user)}
-                    passage={passageText(currentQuestion)}
-                    answer={answerGloss(result?.review)}
-                    initial={
-                      result?.review?.audioTranslation
-                        ? { text: result.review.audioTranslation, audioUrl: result.review.translationAudioUrl }
-                        : undefined
-                    }
-                  />
-                )}
-
-                {currentQuestion.exam === 'FRENCH' && !isMockMode && (
-                  <Suspense fallback={null}>
-                    <FrenchCheatSheet key={`sheet-${currentQuestion.typeId}`} typeId={currentQuestion.typeId} />
-                  </Suspense>
-                )}
 
                 <div data-dictionary className="empty:hidden">
                 {currentQuestion.contextPassage && !isWordHighlightTask(currentQuestion) && !isRepeatSentenceTask(currentQuestion) && (
@@ -1580,13 +1563,6 @@ function PracticePageContent() {
 
 /** Starts the task as soon as the question list is out of the way; a skeleton until then. */
 // "40 seconds", "2 minutes", "1 min 30 s".
-function timeAllowed(seconds: number): string {
-  if (seconds < 60) return `${seconds} seconds`;
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
-  return s ? `${m} min ${s} s` : `${m} ${m === 1 ? 'minute' : 'minutes'}`;
-}
-
 function AutoStart({ ready, onStart }: { ready: boolean; onStart: () => void }) {
   const hasFired = useRef(false);
   const start = useRef(onStart);

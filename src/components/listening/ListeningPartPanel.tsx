@@ -181,9 +181,9 @@ export default function ListeningPartPanel({ partNo, partId, listOpen, onBackToL
   };
 
   const backButton = onBackToList && (
-    <Button variant="outline" onClick={onBackToList} aria-label="Back to questions" className={`${PILL} gap-2 max-sm:order-first`}>
+    <Button variant="outline" onClick={onBackToList} aria-label="Back to questions" className={`${PILL} gap-2 max-sm:order-first max-sm:w-11`}>
       <ArrowLeft className="h-4 w-4" />
-      <span>Back<span className="hidden sm:inline"> to questions</span></span>
+      <span className="hidden sm:inline">Back to questions</span>
     </Button>
   );
 
