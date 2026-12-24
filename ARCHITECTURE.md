@@ -6,9 +6,9 @@ of what the app actually deals with.
 
 ## The product in four sentences
 
-Prepyo helps learners in Nepal prepare for two English exams, **PTE** and
-**IELTS**. Each exam has four **skills** (speaking, writing, reading,
-listening), and each skill has **task types** defined by that exam's syllabus.
+Prepyo helps learners prepare for **PTE**, **IELTS**, **JLPT**, **EPS-TOPIK**,
+**TCF/TEF Canada**, and **CDS/NCC**. Most exams have **skills** (speaking, writing,
+reading, listening), and each skill has **task types** defined by that exam's syllabus.
 Learners answer **questions** one at a time in Practice, or sit a whole timed
 **mock** exam. Answers are graded on the server — never in the browser.
 
@@ -28,7 +28,6 @@ src/
     api.ts      the only place that talks to the backend
     types/      every shape the API returns
     hooks/      stateful logic pulled out of components
-    fixtures.ts sample data for working without a backend
   context/      React context for app-wide state (user, exam, theme)
 ```
 
@@ -57,8 +56,8 @@ safe to show a learner.
 **3. Reads go through a hook in `lib/hooks/`, never `api.get` in a component.**
 
 Every GET is a React Query hook in
-[useResources.ts](src/lib/hooks/useResources.ts) (or a dedicated file like
-[useLeaderboard.ts](src/lib/hooks/useLeaderboard.ts)). Adding one:
+[useResources.ts](src/lib/hooks/useResources.ts) (or a dedicated file
+beside it). Adding one:
 
 ```ts
 export function useThings(exam: ExamType) {
@@ -77,9 +76,7 @@ const things = data?.things ?? [];
 ```
 
 Why it matters: two components asking for the same thing share **one** request,
-and navigating away and back reads from cache instead of refetching. The
-dashboard and the leaderboard page both call `useLeaderboard(exam)`, so the
-dashboard's rank card costs no extra request. Keys live in
+and navigating away and back reads from cache instead of refetching. Keys live in
 [queryKeys.ts](src/lib/queryKeys.ts) — two callers must build the *same* key or
 they will not share.
 
@@ -97,7 +94,6 @@ useEffect(() => {
 
 Never render sample data in place of a failure. A learner who sees
 confident-looking wrong data is worse off than one who sees "could not load".
-This mistake has already been made here once — see fixtures below.
 
 **5. Prices and quotas have no fallback.**
 [src/pages/SubscriptionPage.tsx](src/pages/SubscriptionPage.tsx) shows an error
@@ -109,20 +105,6 @@ Every section mock (PTE & IELTS) displays numbered papers (Test 1, 2, 3...) via
 `MockPaperList` and `MockPaperDrawer`. Papers never regenerate on the catalog GET
 and revisions are immutable. For full design rules and architecture, see
 [Prepyo-Backend/docs/mock-papers.md](../Prepyo-Backend/docs/mock-papers.md).
-
-## Working without a backend
-
-Set this in `.env.local` and restart:
-
-```
-VITE_USE_FIXTURES=true
-```
-
-Queries then use `src/data/*.json` as React Query `placeholderData`, via
-[src/lib/fixtures.ts](src/lib/fixtures.ts). Placeholder data is *not* cached —
-the real request still runs and still reports its errors. Fixtures only fill
-the empty first render so you can build UI. The flag is off by default and must
-stay off in production.
 
 ## When a file gets long
 
@@ -155,18 +137,12 @@ Rules of thumb:
 
 These are real and not yet fixed. Worth knowing before you build on them.
 
-- **`GET /questions` is unpaginated.** [useQuestions](src/lib/hooks/useResources.ts)
-  pulls every question for a skill into memory, and QuestionNavigator renders
-  all of them into the DOM. Fine at today's volume; it will not survive a few
-  thousand per skill. Needs `limit`/`offset` on the endpoint.
+- **Practice loads a whole skill.** [useQuestions](src/lib/hooks/useResources.ts)
+  asks for 200 questions at a time but keeps going until it has them all, so
+  every question of a skill is still held in memory.
 - **The mistake bank ignores its own pagination.** The endpoint returns
   `{total, limit, offset, hasMore}` and the UI shows page one forever. The
   backend side already works — the frontend just needs a "load more".
-- **Rank requires downloading the whole leaderboard.** See the TODO in
-  [useLeaderboard.ts](src/lib/hooks/useLeaderboard.ts). Adding `rank` to
-  `GET /progress` turns a list scan into a field read.
-- **`examVersionId` is received and ignored.** The backend pins attempts to a
-  syllabus version; nothing in the UI surfaces it.
 - **The syllabus is duplicated across two repos.** `SYLLABUS` in
   [syllabus.ts](src/lib/syllabus.ts) is a hardcoded list of task-type names,
   matched against backend `typeName` values by string normalisation
@@ -179,10 +155,6 @@ These are real and not yet fixed. Worth knowing before you build on them.
 - **`as any` is almost always hiding a bug.** A flag button here asked for a
   Button variant that did not exist; the cast silenced it and the button
   rendered with no styling for months. If a type does not fit, fix the type.
-- **The dashboard shows placeholder numbers.** Skill scores, readiness, and the
-  "Weakest skill" card are from the original design mock, not from the API.
-  See the note at the top of
-  [src/pages/DashboardPage.tsx](src/pages/DashboardPage.tsx).
 - **`.env.local` may point at the production backend.** Check before assuming a
   local API change will show up in your browser.
 - **One dev server at a time.** A stray `vite` process still holding port 3000

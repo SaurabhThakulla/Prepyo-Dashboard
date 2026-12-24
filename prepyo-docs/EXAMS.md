@@ -1,5 +1,7 @@
 # Prepyo — PTE & IELTS Product Specification
 
+> Historical: this is the original PTE and IELTS specification. For the app as it is now, see `ARCHITECTURE.md` and the root `AGENTS.md`.
+
 ## 1. Current scope
 Prepyo currently supports only:
 - PTE
