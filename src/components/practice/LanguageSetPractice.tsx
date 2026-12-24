@@ -5,9 +5,7 @@ import {
   ArrowLeft,
   ArrowRight,
   AlertCircle,
-  Bot,
   CheckCircle2,
-  Clock,
   Lightbulb,
   RefreshCw,
   RotateCcw,
@@ -21,6 +19,7 @@ import { AdminPageSkeleton, PracticePageSkeleton } from '@/components/layout/Pag
 import PracticeUnavailable from '@/components/practice/PracticeUnavailable';
 import QuestionDrawer, { setParts } from '@/components/practice/QuestionDrawer';
 import BookmarkButton from '@/components/practice/BookmarkButton';
+import QuestionInfoMenu from '@/components/practice/QuestionInfoMenu';
 import QuestionHeader from '@/components/practice/QuestionHeader';
 import KoreanHelp from '@/components/practice/KoreanHelp';
 import PromptAudio from '@/components/practice/PromptAudio';
@@ -42,7 +41,7 @@ import { loadCompleted, saveCompleted } from '@/lib/practiceProgress';
 import { queryKeys } from '@/lib/queryKeys';
 import { getExamQuestionRecords, recordQuestionAttempt } from '@/lib/questionStorage';
 import { subTestsLeft } from '@/lib/subscriptions';
-import { matchesTypeKey, taskInstruction, taskSummary, typeLabel } from '@/lib/syllabus';
+import { frenchTypeId, matchesTypeKey, taskInstruction, taskSummary, typeLabel } from '@/lib/syllabus';
 import { combineSetTopics } from '@/lib/setTopics';
 import { answeredContext, questionContext } from '@/lib/tutorContext';
 import { fetchAllQuestions } from '@/lib/hooks/useResources';
@@ -70,13 +69,6 @@ interface SetItemResult {
   attempt: PracticeAttempt;
   review: Question & { correctAnswers?: string[]; explanation?: string };
   xpAwarded: number;
-}
-
-function timeAllowed(seconds: number): string {
-  if (seconds < 60) return `${seconds} seconds`;
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
-  return s ? `${m} min ${s} s` : `${m} ${m === 1 ? 'minute' : 'minutes'}`;
 }
 
 function setQuestionTitle(title: string, idx: number): string {
@@ -170,9 +162,11 @@ export default function LanguageSetPractice({
     setLoading(true);
     setLoadFailed(false);
     try {
+      // French reading holds 9,500 questions, so a grammar topic asks for its own only.
+      const typeId = activeExam === 'FRENCH' ? frenchTypeId(typeParam) : undefined;
       const data = await queryClient.fetchQuery({
-        queryKey: queryKeys.questions(activeExam, selectedSkill, jlptLevel),
-        queryFn: () => fetchAllQuestions(activeExam, selectedSkill),
+        queryKey: queryKeys.questions(activeExam, selectedSkill, jlptLevel ?? typeId),
+        queryFn: () => fetchAllQuestions(activeExam, selectedSkill, typeId),
         staleTime: 5 * 60_000,
       });
       const all = data.questions ?? [];
@@ -517,25 +511,13 @@ export default function LanguageSetPractice({
             title={taskName}
             actions={
               <>
-                {hasCoach(activeExam) && <Button variant="outline" onClick={handleAskAITutor} className={`${PILL} gap-2`}>
-                  <Bot className="w-4 h-4 text-primary" />
-                  <span><span className="hidden sm:inline">Ask </span>AI Coach</span>
-                </Button>}
+                <QuestionInfoMenu seconds={head.timeLimitSeconds} onCoach={hasCoach(activeExam) ? handleAskAITutor : undefined} />
                 <span className={`${PILL} inline-flex items-center border border-border bg-card text-muted-foreground max-sm:ml-auto`}>
                   Set {page + 1} of {totalPages}
                 </span>
-                {head.timeLimitSeconds > 0 && (
-                  <div className="hidden shrink-0 items-center gap-3 rounded-2xl bg-card px-4 py-2.5 sm:flex">
-                    <Clock className="h-6 w-6 text-primary" aria-hidden />
-                    <div className="leading-tight">
-                      <p className="text-xs text-muted-foreground">Time per question</p>
-                      <p className="text-sm font-bold text-primary">{timeAllowed(head.timeLimitSeconds)}</p>
-                    </div>
-                  </div>
-                )}
-                <Button variant="outline" onClick={showList} aria-label="Back to questions" className={`${PILL} gap-2 max-sm:order-first`}>
+                <Button variant="outline" onClick={showList} aria-label="Back to questions" className={`${PILL} gap-2 max-sm:order-first max-sm:w-11`}>
                   <ArrowLeft className="h-4 w-4" />
-                  <span>Back<span className="hidden sm:inline"> to questions</span></span>
+                  <span className="hidden sm:inline">Back to questions</span>
                 </Button>
               </>
             }
@@ -569,6 +551,24 @@ export default function LanguageSetPractice({
               const turns = question.contextPassage ? conversationTurns(passageText(question)) : null;
               // French reading: a tap on a word opens the dictionary, where it can be saved.
               const dictionary = (question.exam === 'FRENCH' && question.skill === 'reading') || undefined;
+              const hasAudio = !isReadAloudTask(question) && Boolean(question.audioUrl || question.audioTranscript?.trim());
+              // Beside the transcript button when there is a recording, otherwise under the passage.
+              const help = (question.hasTranslation || reviewed?.audioTranslation) && (
+              <KoreanHelp
+                key={`help-${question.id}-${reviewed?.audioTranslation ? 'rev' : 'q'}`}
+                questionId={question.id}
+                language={isJLPT ? 'Japanese' : question.exam === 'FRENCH' ? 'French' : 'Korean'}
+                premium={isPremiumUser(user)}
+                institution={isInstitutionStudent(user)}
+                passage={passageText(question)}
+                answer={answerGloss(reviewed)}
+                prefetched={
+                  reviewed?.audioTranslation
+                    ? { text: reviewed.audioTranslation, audioUrl: reviewed.translationAudioUrl }
+                    : undefined
+                }
+              />
+            );
               const isRight = itemResult?.attempt.isCorrect === true;
               const isWrong = itemResult?.attempt.isCorrect === false;
 
@@ -643,7 +643,7 @@ export default function LanguageSetPractice({
                         )
                       )}
 
-                      {!isReadAloudTask(question) && (question.audioUrl || question.audioTranscript?.trim()) && (
+                      {hasAudio && (
                         <PromptAudio
                           key={`${question.id}-${answerRound}`}
                           questionId={question.id}
@@ -656,6 +656,7 @@ export default function LanguageSetPractice({
                           title={question.title}
                           layout="bar"
                           allowTranscript={true}
+                          beside={help}
                         />
                       )}
 
@@ -688,22 +689,7 @@ export default function LanguageSetPractice({
                         )
                       )}
 
-                      {(question.hasTranslation || reviewed?.audioTranslation) && (
-                        <KoreanHelp
-                          key={`help-${question.id}-${reviewed?.audioTranslation ? 'rev' : 'q'}`}
-                          questionId={question.id}
-                          language={isJLPT ? 'Japanese' : question.exam === 'FRENCH' ? 'French' : 'Korean'}
-                          premium={isPremiumUser(user)}
-                          institution={isInstitutionStudent(user)}
-                          passage={passageText(question)}
-                          answer={answerGloss(reviewed)}
-                          prefetched={
-                            reviewed?.audioTranslation
-                              ? { text: reviewed.audioTranslation, audioUrl: reviewed.translationAudioUrl }
-                              : undefined
-                          }
-                        />
-                      )}
+                      {!hasAudio && help}
                     </div>
 
                     <div className="space-y-3">

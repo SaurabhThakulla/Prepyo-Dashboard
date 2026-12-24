@@ -86,18 +86,19 @@ export function usePracticeAttempts(exam?: ExamType, skill?: string) {
 // The server's largest page. A skill can hold more questions than this (IELTS
 // Speaking has over 300), so callers read every page, not just the first.
 const QUESTION_PAGE_SIZE = 200;
-const QUESTION_MAX_PAGES = 20;
+const QUESTION_PAGES_AT_ONCE = 4;
 
-/** Every question of a skill, read a page at a time. */
-export async function fetchAllQuestions(exam: ExamType, skill: SkillType): Promise<{ questions: Question[] }> {
-  const all: Question[] = [];
-  for (let page = 0; page < QUESTION_MAX_PAGES; page++) {
-    const data = await api.get<{ questions: Question[] }>('/questions', {
-      exam, skill, limit: QUESTION_PAGE_SIZE, offset: page * QUESTION_PAGE_SIZE,
-    });
-    const batch = data.questions ?? [];
-    all.push(...batch);
-    if (batch.length < QUESTION_PAGE_SIZE) break;
+/** Every question of a skill, or of one of its types: the first page, then the rest a few pages at a time. */
+export async function fetchAllQuestions(exam: ExamType, skill: SkillType, typeId?: string): Promise<{ questions: Question[] }> {
+  const read = (offset: number) =>
+    api.get<{ questions: Question[]; pagination?: Pagination }>('/questions', { exam, skill, typeId, limit: QUESTION_PAGE_SIZE, offset });
+  const first = await read(0);
+  const all = [...(first.questions ?? [])];
+  const total = first.pagination?.total ?? 0;
+  for (let offset = QUESTION_PAGE_SIZE; offset < total; offset += QUESTION_PAGE_SIZE * QUESTION_PAGES_AT_ONCE) {
+    const offsets = Array.from({ length: QUESTION_PAGES_AT_ONCE }, (_, i) => offset + i * QUESTION_PAGE_SIZE);
+    const pages = await Promise.all(offsets.filter(o => o < total).map(read));
+    all.push(...pages.flatMap(page => page.questions ?? []));
   }
   return { questions: all };
 }
