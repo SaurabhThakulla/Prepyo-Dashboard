@@ -1,5 +1,7 @@
 # Prepyo — MVP Implementation Plan
 
+> Historical: this is the original MVP plan. For the app as it is now, see `ARCHITECTURE.md` and the root `AGENTS.md`.
+
 ## Scope
 The first production version supports only PTE and IELTS.
 

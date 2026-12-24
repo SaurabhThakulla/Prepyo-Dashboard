@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { AnswerSubmission, PracticeAttempt, Question } from '@/lib/types';
 import PracticeActionBar from '@/components/practice/flow/PracticeActionBar';
 import QuestionHeader from '@/components/practice/QuestionHeader';
+import BookmarkButton from '@/components/practice/BookmarkButton';
 import { NavNumber } from '@/components/mocks/QuestionNav';
 import PromptAudio from '@/components/practice/PromptAudio';
 import { splitTurns } from '@/lib/listeningScript';
@@ -278,6 +279,7 @@ export default function ListeningPartPanel({ partNo, partId, listOpen, onBackToL
               {loadingScript ? <RefreshCw className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4 text-primary" />}
               <span>{showScript ? 'Hide transcript' : 'Transcript'}</span>
             </Button>
+            {onBackToList && <BookmarkButton id={part.id} label />}
             {backButton}
           </>
         }

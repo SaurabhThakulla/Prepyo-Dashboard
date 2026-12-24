@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { LearnCourse } from '@/data/learnCourses';
+import type { ScriptLanguage } from '@/lib/listeningScript';
 import { Playback, speakScript, StoppedError } from '@/lib/scriptPlayer';
 
 /**
@@ -14,7 +14,7 @@ import { Playback, speakScript, StoppedError } from '@/lib/scriptPlayer';
  */
 export type LearnVoice = 'checking' | 'ready' | 'none';
 
-type Speakable = Pick<LearnCourse, 'lang' | 'audio'>;
+type Speakable = { lang: ScriptLanguage; audio: Record<string, string> };
 
 /** The stored recording of a course text, if it has one. */
 export function storedAudioUrl(text: string, course: Speakable): string | undefined {

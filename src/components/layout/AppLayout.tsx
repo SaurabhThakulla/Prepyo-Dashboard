@@ -30,6 +30,7 @@ const PROTECTED_PREFIXES = [
   '/mocks',
   '/institute-mock',
   '/learn',
+  '/vocab',
   '/mistakes',
   '/subscription',
   '/diagnostic',

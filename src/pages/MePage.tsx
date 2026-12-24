@@ -20,6 +20,7 @@ import {
   Sparkles,
   Video,
   BookCopy,
+  BookMarked,
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -27,6 +28,7 @@ import ReportIssueDialog from '@/components/support/ReportIssueDialog';
 import { ExamSwitcher } from '@/components/layout/ExamSwitchers';
 import { accountLines } from '@/lib/account';
 import { EXAM_LABELS, examLabel, hasCoach, isAdmin, isInstitutionStudent, isPremiumUser } from '@/lib/types';
+import { vocabLanguage } from '@/lib/vocab';
 import { hasMaterials } from '@/data/materials';
 import { signedOutPath } from '@/lib/signOutPath';
 import { upgradeSummaryFor } from '@/lib/subscriptions';
@@ -98,6 +100,9 @@ export default function MePage() {
 
   const study: Row[] = [
     { label: 'Practice history', sublabel: 'All questions you have practiced', icon: History, tint: 'text-orange-600 bg-orange-500/10', href: '/history' },
+    ...(vocabLanguage(activeExam)
+      ? [{ label: 'Vocabulary', sublabel: 'Ten new words a day, and the words you saved', icon: BookMarked, tint: 'text-sky-600 bg-sky-500/10', href: '/vocab' }]
+      : []),
     ...(!hasCoach(activeExam)
       ? []
       : [{ label: 'Ask the AI tutor', sublabel: 'Ask anything about the exam', icon: Bot, tint: 'text-emerald-600 bg-emerald-500/10', onClick: () => setIsTutorOpen(true) }]),

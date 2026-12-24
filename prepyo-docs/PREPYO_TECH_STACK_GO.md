@@ -1,5 +1,7 @@
 # Prepyo — Technology Stack & Lightweight Architecture
 
+> Historical: this is the original stack proposal. For the app as it is now, see `ARCHITECTURE.md` and the root `AGENTS.md`.
+
 ## 1. Product
 
 **Prepyo** is a Nepal-focused exam-preparation platform for **PTE and IELTS**.

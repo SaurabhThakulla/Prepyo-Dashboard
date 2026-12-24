@@ -19,7 +19,8 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { AdminPageSkeleton, PracticePageSkeleton } from '@/components/layout/PageSkeleton';
 import PracticeUnavailable from '@/components/practice/PracticeUnavailable';
-import QuestionDrawer from '@/components/practice/QuestionDrawer';
+import QuestionDrawer, { setParts } from '@/components/practice/QuestionDrawer';
+import BookmarkButton from '@/components/practice/BookmarkButton';
 import QuestionHeader from '@/components/practice/QuestionHeader';
 import KoreanHelp from '@/components/practice/KoreanHelp';
 import PromptAudio from '@/components/practice/PromptAudio';
@@ -264,6 +265,14 @@ export default function LanguageSetPractice({
     }
   }, [isAdminUser, listPage, loading, set.length, hasStarted, isStarting, subTestsRemaining, currentSetKey, startSet]);
 
+  // A bookmarked question picked from the list: its set opens at it.
+  const [scrollToId, setScrollToId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!scrollToId || !hasStarted || listPage) return;
+    document.getElementById(`set-q-${scrollToId}`)?.scrollIntoView();
+    setScrollToId(null);
+  }, [scrollToId, hasStarted, listPage]);
+
   const setDone = set.length > 0 && set.some(q => Boolean(results[q.id]));
 
   useEffect(() => {
@@ -408,6 +417,7 @@ export default function LanguageSetPractice({
       prompt: `${items.length} question${items.length === 1 ? '' : 's'}`,
       difficulty: setDifficulty(items),
       typeNames: [...new Set(items.map(q => q.typeName))],
+      parts: setParts(items, idx + 1),
       done,
     };
   });
@@ -428,7 +438,10 @@ export default function LanguageSetPractice({
           isLoading={loading}
           onRetry={loadFailed ? () => void loadQuestions() : undefined}
           onClose={set.length > 0 ? hideList : undefined}
-          onSelectQuestion={item => goToSet(Number(item.id) - 1)}
+          onSelectQuestion={(item, part) => {
+            goToSet(Number(item.id) - 1);
+            setScrollToId(part?.id ?? null);
+          }}
           onResetCompleted={() => {
             setCompletedIds([]);
             saveCompleted(activeExam, selectedSkill, typeParam, []);
@@ -554,6 +567,8 @@ export default function LanguageSetPractice({
                 Boolean(question.prompt?.trim()) &&
                 question.prompt.trim() !== (sharedInstruction ?? '').trim();
               const turns = question.contextPassage ? conversationTurns(passageText(question)) : null;
+              // French reading: a tap on a word opens the dictionary, where it can be saved.
+              const dictionary = (question.exam === 'FRENCH' && question.skill === 'reading') || undefined;
               const isRight = itemResult?.attempt.isCorrect === true;
               const isWrong = itemResult?.attempt.isCorrect === false;
 
@@ -587,6 +602,7 @@ export default function LanguageSetPractice({
                         {setQuestionTitle(question.title, idx)}
                       </h3>
                     </div>
+                    <div className="flex items-center gap-1.5">
                     {setDone && (
                       isRight ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
@@ -602,13 +618,15 @@ export default function LanguageSetPractice({
                         </span>
                       )
                     )}
+                    <BookmarkButton id={question.id} className="h-8 w-8" />
+                    </div>
                   </div>
 
                   {/* Two-column body: stimulus/passage/audio/help on the left, choices/explanation on the right */}
                   <div className={`p-4 sm:p-5 ${isJLPT ? 'space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0' : 'space-y-4'}`}>
                     <div className="space-y-3.5">
                       {showOwnPrompt && (
-                        <p lang={isJLPT ? 'ja' : undefined} className="text-[15px] font-semibold leading-relaxed text-foreground whitespace-pre-line">
+                        <p data-dictionary={dictionary} lang={isJLPT ? 'ja' : undefined} className="text-[15px] font-semibold leading-relaxed text-foreground whitespace-pre-line">
                           {isJLPT ? <MarkedText text={question.prompt} /> : question.prompt}
                         </p>
                       )}
@@ -643,16 +661,19 @@ export default function LanguageSetPractice({
 
                       {question.contextPassage && !isWordHighlightTask(question) && !isRepeatSentenceTask(question) && (
                         passageHasGaps(question.contextPassage) ? (
-                          <InlineBlankPassage
-                            passage={question.contextPassage}
-                            blanks={question.blanks}
-                            responses={blankResponses[question.id] ?? {}}
-                            disabled={submitting || setDone}
-                            reviewBlanks={reviewed?.blanks}
-                            onChange={next => setBlankResponses(prev => ({ ...prev, [question.id]: next }))}
-                          />
+                          <div data-dictionary={dictionary}>
+                            <InlineBlankPassage
+                              passage={question.contextPassage}
+                              blanks={question.blanks}
+                              responses={blankResponses[question.id] ?? {}}
+                              disabled={submitting || setDone}
+                              reviewBlanks={reviewed?.blanks}
+                              onChange={next => setBlankResponses(prev => ({ ...prev, [question.id]: next }))}
+                            />
+                          </div>
                         ) : (
                           <div
+                            data-dictionary={dictionary}
                             lang={isJLPT ? 'ja' : undefined}
                             className="rounded-xl border border-primary/15 bg-primary/[0.035] px-4 py-3.5 text-base sm:text-[17px] text-foreground leading-relaxed whitespace-pre-line"
                           >

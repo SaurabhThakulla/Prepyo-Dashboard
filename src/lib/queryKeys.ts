@@ -47,6 +47,14 @@ export const queryKeys = {
   pteMockHistory: () => ['pte-mocks', 'history'] as const,
   pteMockReport: (sessionId: string) => ['pte-mocks', 'report', sessionId] as const,
 
+  /** Ids of the practice items the learner bookmarked. */
+  bookmarks: () => ['bookmarks'] as const,
+
+  /** The learner's own word bank, one per language. */
+  vocab: (language: string) => ['vocab', language] as const,
+  /** The learner's place in a daily word list. */
+  dailyVocab: (deck: string) => ['daily-vocab', deck] as const,
+
   evaluations: (limit: number) => ['evaluations', limit] as const,
 
   subscriptionPlans: () => ['subscription-plans'] as const,

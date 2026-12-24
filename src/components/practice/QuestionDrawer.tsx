@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
+  Bookmark,
   Search,
   X,
   ChevronRight,
@@ -34,6 +35,8 @@ import {
   QuestionRecord,
 } from '@/lib/questionStorage';
 import { Skeleton } from '@/components/ui/skeleton';
+import BookmarkButton from '@/components/practice/BookmarkButton';
+import { useBookmarks } from '@/lib/hooks/useBookmarks';
 
 /** What a row needs: a question, or a reading passage (reading is practised by passage). */
 export interface DrawerItem {
@@ -46,7 +49,16 @@ export interface DrawerItem {
   typeName?: string;
   /** Several task types (a reading passage); the type filter matches any of them. */
   typeNames?: string[];
+  /** The questions of a row that is a set. They are bookmarked one by one, and listed so under "Bookmarked". */
+  parts?: DrawerItem[];
 }
+
+/** A set's questions as list items, for `parts`. `set` is the set's number. */
+export const setParts = (items: DrawerItem[], set: number): DrawerItem[] =>
+  items.map(({ id, title, prompt, difficulty, imageKind, typeName }, i) => ({
+    id, title, prompt, difficulty, imageKind, typeName,
+    subtitle: `Set ${set} · Question ${i + 1}`,
+  }));
 
 const typesOf = (item: DrawerItem) => item.typeNames ?? (item.typeName ? [item.typeName] : []);
 
@@ -138,13 +150,14 @@ interface QuestionDrawerProps<T extends DrawerItem> {
   isLoading?: boolean;
   /** Set when the list could not be fetched: shows a retry instead of "No questions found". */
   onRetry?: () => void;
-  onSelectQuestion: (question: T) => void;
+  /** `part` is the bookmarked question picked, when the row is a set. */
+  onSelectQuestion: (question: T, part?: DrawerItem) => void;
   onResetCompleted?: () => void;
   /** A French learner's own level: their list opens at it. */
   frenchLevel?: FrenchLevel;
 }
 
-type FilterTab = 'all' | 'done' | 'remaining';
+type FilterTab = 'all' | 'done' | 'remaining' | 'bookmarked';
 
 const PAGE_SIZE = 20;
 
@@ -171,6 +184,21 @@ export default function QuestionDrawer<T extends DrawerItem>({
   const [imageKind, setImageKind] = useState('all');
   const [taskType, setTaskType] = useState('all');
   const [scoresMap, setScoresMap] = useState<Record<string, QuestionRecord>>(() => getExamQuestionRecords(exam));
+
+  // Bookmarks are on single questions, so a list of sets shows the sets' questions under "Bookmarked".
+  const { ids: bookmarkIds } = useBookmarks();
+  const bookmarkable = useMemo(
+    () => questions.flatMap(row => (row.parts ?? [row]).map(item => ({ item, row }))),
+    [questions],
+  );
+  const onlyBookmarked = activeFilter === 'bookmarked';
+  // What the list draws from: each entry's place in it is its number.
+  const source = useMemo<DrawerItem[]>(() => (onlyBookmarked ? bookmarkable.map(b => b.item) : questions), [onlyBookmarked, bookmarkable, questions]);
+  const bookmarkedCount = bookmarkable.filter(b => bookmarkIds.includes(b.item.id)).length;
+  const select = (item: DrawerItem) => {
+    const { row } = bookmarkable.find(b => b.item === item || b.row === item)!;
+    onSelectQuestion(row, row === item ? undefined : item);
+  };
 
   // Infinite scroll windowing
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -220,14 +248,14 @@ export default function QuestionDrawer<T extends DrawerItem>({
 
   // Filter & sort questions
   const filteredQuestions = useMemo(() => {
-    let result = [...questions];
+    let result = [...source];
 
     // Search query filter (matches title, prompt, or #number)
     const qLower = searchQuery.trim().toLowerCase();
     if (qLower) {
       const qNum = qLower.replace('#', '');
       result = result.filter(q => {
-        const origIdx = questions.indexOf(q);
+        const origIdx = source.indexOf(q);
         const dispNum = String(formatQuestionDisplayNumber(q.id, q.title, origIdx >= 0 ? origIdx : 0));
         return (
           dispNum === qNum ||
@@ -240,11 +268,13 @@ export default function QuestionDrawer<T extends DrawerItem>({
       });
     }
 
-    // Tab filter: All Questions, Done, Remaining
+    // Tab filter: All Questions, Done, Remaining, Bookmarked
     if (activeFilter === 'done') {
       result = result.filter(q => completedIds.includes(q.id) || (scoresMap[q.id]?.attemptsCount ?? 0) > 0);
     } else if (activeFilter === 'remaining') {
       result = result.filter(q => !completedIds.includes(q.id) && (scoresMap[q.id]?.attemptsCount ?? 0) === 0);
+    } else if (activeFilter === 'bookmarked') {
+      result = result.filter(q => bookmarkIds.includes(q.id));
     }
     if (level !== 'all') result = result.filter(q => q.difficulty === level);
     if (imageKind !== 'all') result = result.filter(q => q.imageKind === imageKind);
@@ -252,15 +282,15 @@ export default function QuestionDrawer<T extends DrawerItem>({
 
     // Sorting by question order ascending (1, 2, 3...)
     result.sort((a, b) => {
-      const idxA = questions.indexOf(a);
-      const idxB = questions.indexOf(b);
+      const idxA = source.indexOf(a);
+      const idxB = source.indexOf(b);
       const numA = formatQuestionDisplayNumber(a.id, a.title, idxA >= 0 ? idxA : 0);
       const numB = formatQuestionDisplayNumber(b.id, b.title, idxB >= 0 ? idxB : 0);
       return numA - numB;
     });
 
     return result;
-  }, [questions, searchQuery, activeFilter, level, imageKind, taskType, completedIds, scoresMap]);
+  }, [source, bookmarkIds, searchQuery, activeFilter, level, imageKind, taskType, completedIds, scoresMap]);
 
   // Slice questions for infinite scroll optimization
   const displayedQuestions = useMemo(() => {
@@ -372,9 +402,18 @@ export default function QuestionDrawer<T extends DrawerItem>({
               <FilterSelect
                 label="Show"
                 allLabel="All questions"
-                options={[['done', doneCount], ['remaining', questions.length - doneCount]]}
+                options={[['done', doneCount], ['remaining', questions.length - doneCount], ['bookmarked', bookmarkedCount]]}
+                total={questions.length}
                 value={activeFilter}
-                onChange={value => setActiveFilter(value as FilterTab)}
+                onChange={value => {
+                  setActiveFilter(value as FilterTab);
+                  // The list may open at the learner's own level, which would hide bookmarks at the others.
+                  if (value === 'bookmarked') {
+                    setLevel('all');
+                    setImageKind('all');
+                    setTaskType('all');
+                  }
+                }}
               />
             </div>
           )}
@@ -455,9 +494,11 @@ export default function QuestionDrawer<T extends DrawerItem>({
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                 <Sparkles className="w-7 h-7" />
               </div>
-              <h3 className="text-sm font-bold text-slate-700 dark:text-slate-300">No questions found</h3>
+              <h3 className="text-sm font-bold text-slate-700 dark:text-slate-300">{onlyBookmarked && bookmarkedCount === 0 ? 'No bookmarks yet' : 'No questions found'}</h3>
               <p className="text-xs text-slate-500 max-w-xs mx-auto">
-                No questions match your current search or filter criteria.
+                {onlyBookmarked && bookmarkedCount === 0
+                  ? 'Press the bookmark on any question to keep it here.'
+                  : 'No questions match your current search or filter criteria.'}
               </p>
               {(searchQuery || activeFilter !== 'all' || level !== 'all' || imageKind !== 'all' || taskType !== 'all') && (
                 <button
@@ -477,11 +518,12 @@ export default function QuestionDrawer<T extends DrawerItem>({
             </div>
           ) : (
             displayedQuestions.map((question, idx) => {
-              const origIdx = questions.indexOf(question);
+              const origIdx = source.indexOf(question);
               const displayNumber = formatQuestionDisplayNumber(question.id, question.title, origIdx >= 0 ? origIdx : idx);
               const isSelected = currentQuestionId === question.id;
               const isDone = completedIds.includes(question.id) || (scoresMap[question.id]?.attemptsCount ?? 0) > 0;
               const record = scoresMap[question.id];
+              const marked = question.parts?.filter(part => bookmarkIds.includes(part.id)).length ?? 0;
 
               // Clean title (remove redundant "#1234" prefix if present)
               const displayTitle = question.title
@@ -491,7 +533,7 @@ export default function QuestionDrawer<T extends DrawerItem>({
               return (
                 <div
                   key={question.id}
-                  onClick={() => onSelectQuestion(question)}
+                  onClick={() => select(question)}
                   className={`group p-3 sm:p-3.5 rounded-none border flex items-center gap-3 transition-all cursor-pointer ${isSelected
                     ? 'bg-white dark:bg-primary/10 border-primary ring-2 ring-primary/20 shadow-md'
                     : 'bg-white dark:bg-white/[0.03] border-slate-200/70 dark:border-white/5 hover:border-primary/40 hover:shadow-md hover:-translate-y-px'
@@ -539,6 +581,11 @@ export default function QuestionDrawer<T extends DrawerItem>({
                           Shadow
                         </span>
                       )}
+                      {marked > 0 && (
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-none bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400">
+                          <Bookmark className="h-3 w-3 fill-current" aria-hidden /> {marked} bookmarked
+                        </span>
+                      )}
                       {isSelected && (
                         <span className="text-xs font-semibold px-2 py-0.5 rounded-none bg-primary text-white">
                           Current
@@ -560,11 +607,12 @@ export default function QuestionDrawer<T extends DrawerItem>({
                       <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">Done</span>
                     ) : null}
 
+                    {!question.parts && <BookmarkButton id={question.id} />}
                     <button
                       type="button"
                       onClick={e => {
                         e.stopPropagation();
-                        onSelectQuestion(question);
+                        select(question);
                       }}
                       className={`text-xs font-bold px-3.5 py-1.5 rounded-none transition-all cursor-pointer ${isSelected
                         ? 'bg-primary text-white shadow-md shadow-primary/30'

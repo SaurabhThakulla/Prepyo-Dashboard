@@ -164,10 +164,10 @@ export default function TopNav() {
             const Icon = section.icon;
             const isOpen = openId === section.id;
             const isCurrent = currentSection === section.id;
-            // Learn's lessons are too many for a menu: the tab goes straight to the path.
-            if (section.id === 'learn') {
+            // Learn's lessons are too many for a menu, and the word bank is one page: these tabs go straight there.
+            if (section.id === 'learn' || section.id === 'vocab') {
               return (
-                <Link key={section.id} to="/learn" aria-current={isCurrent ? 'page' : undefined} title={section.description} className={tabClass(isCurrent, false)}>
+                <Link key={section.id} to={`/${section.id}`} aria-current={isCurrent ? 'page' : undefined} title={section.description} className={tabClass(isCurrent, false)}>
                   <Icon className="h-4 w-4" />
                   <span>{section.label}</span>
                 </Link>

@@ -1,5 +1,7 @@
 # Shared-passage reading architecture — proposal
 
+> Historical: this is a proposal, since built as described in READING_REFACTOR_PLAN.md. For the app as it is now, see `ARCHITECTURE.md` and the root `AGENTS.md`.
+
 Status: **proposal, awaiting approval.** No code or schema has been changed.
 
 Scope: the reading content model across `D:\Prepyo-Backend` (Go + Postgres) and

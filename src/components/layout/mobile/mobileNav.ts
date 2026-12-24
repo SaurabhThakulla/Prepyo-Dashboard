@@ -52,7 +52,7 @@ export function getMobileTab(pathname: string, searchParams: URLSearchParams): M
   if (startsWithAny(pathname, ['/mocks', '/diagnostic'])) return 'mocks';
   if (startsWithAny(pathname, ['/practice', '/mistakes'])) return 'practice';
   if (startsWithAny(pathname, ['/learn', '/tutorials', '/videos'])) return 'learn';
-  if (startsWithAny(pathname, [ME_HREF, '/subscription', '/account', '/reports', '/materials'])) {
+  if (startsWithAny(pathname, [ME_HREF, '/subscription', '/account', '/reports', '/materials', '/vocab'])) {
     return 'me';
   }
   return 'home';
@@ -104,6 +104,7 @@ export function mobileTitle(pathname: string, searchParams: URLSearchParams, act
   if (pathname === '/learn/review') return 'Review words';
   if (pathname.startsWith('/learn')) return hasLearnCourse(activeExam) ? courseForExam(activeExam).title : 'Prepyo';
   if (pathname.startsWith('/tutorials')) return 'Video Lessons';
+  if (pathname === '/vocab') return 'Vocabulary';
   if (pathname === '/materials') return 'Materials';
   if (pathname === ME_HREF) return 'Me';
   if (pathname === '/subscription' || pathname === '/account') return 'Your Plan';
