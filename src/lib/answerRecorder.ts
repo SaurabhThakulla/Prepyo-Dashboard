@@ -58,7 +58,8 @@ export class AnswerRecorder {
     return Math.min(1, Math.sqrt(sum / samples.length) * 4);
   }
 
-  start(): void {
+  /** transcribe false: the server writes the words out, and the browser would hear them as English. */
+  start(transcribe = true): void {
     if (!this.stream) throw new Error('microphone is not open');
     announceRecording();
     const mimeType = pickRecorderMimeType();
@@ -69,7 +70,7 @@ export class AnswerRecorder {
     };
     recorder.start();
     this.recorder = recorder;
-    this.transcriber = startTranscribing();
+    this.transcriber = transcribe ? startTranscribing() : null;
     this.startedAt = Date.now();
   }
 

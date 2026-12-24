@@ -31,10 +31,14 @@ interface FrenchQuestionProps {
   onChange: (patch: Partial<AnswerSubmission>) => void;
   flagged: boolean;
   onToggleFlag: () => void;
+  /** The section's time is nearly up: a spoken answer still running is kept. */
+  timeUp?: boolean;
+  onSpeaking?: (speaking: boolean) => void;
+  onSpoken?: () => void;
 }
 
 /** One TCF Canada item, laid out as the paper prints it. */
-export default function FrenchQuestion({ question, number, answer, onChange, flagged, onToggleFlag }: FrenchQuestionProps) {
+export default function FrenchQuestion({ question, number, answer, onChange, flagged, onToggleFlag, timeUp, onSpeaking, onSpoken }: FrenchQuestionProps) {
   const skill = SKILL[question.skill];
   const Icon = skill.icon;
   const isTask = question.skill === 'writing' || question.skill === 'speaking';
@@ -43,8 +47,15 @@ export default function FrenchQuestion({ question, number, answer, onChange, fla
   const range = WORDS[question.typeId] ?? WORDS['tcf-ee-tache2'];
   const wordTone = words === 0 ? 'text-muted-foreground' : words < range.min || words > range.max ? 'text-amber-600' : 'text-emerald-600';
 
+  const passage = question.contextPassage && (
+    <article lang="fr" className="rounded-xl border border-border bg-[#fbfaf7] px-5 py-4 font-serif text-[15px] leading-7 text-slate-800 shadow-inner dark:bg-slate-900 dark:text-slate-200 whitespace-pre-line">
+      {question.contextPassage}
+    </article>
+  );
+
   return (
-    <div className="space-y-6">
+    // On a phone the examiner comes first, so the timer and Finish answer are on screen.
+    <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between gap-3 border-b border-border pb-4">
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -60,11 +71,7 @@ export default function FrenchQuestion({ question, number, answer, onChange, fla
         </Button>
       </div>
 
-      {question.skill === 'reading' && question.contextPassage && (
-        <article lang="fr" className="rounded-xl border border-border bg-[#fbfaf7] px-5 py-4 font-serif text-[15px] leading-7 text-slate-800 shadow-inner dark:bg-slate-900 dark:text-slate-200 whitespace-pre-line">
-          {question.contextPassage}
-        </article>
-      )}
+      {question.skill === 'reading' && passage}
 
       {question.imageUrl && <img src={question.imageUrl} alt={question.title} className="mx-auto w-full max-w-sm rounded-xl" />}
 
@@ -98,6 +105,9 @@ export default function FrenchQuestion({ question, number, answer, onChange, fla
           <span className="mr-2 text-primary">{number}.</span>{question.prompt}
         </p>
       )}
+
+      {/* The task's own material: the examiner's questions, the topic, the advert or the opinions. */}
+      {isTask && passage}
 
       {question.options && question.options.length > 0 && (
         <div role="radiogroup" aria-label={`Question ${number}`} className={hasPictureOptions(question.options) ? 'grid grid-cols-2 gap-2.5' : 'space-y-2.5'}>
@@ -153,12 +163,19 @@ export default function FrenchQuestion({ question, number, answer, onChange, fla
       )}
 
       {question.skill === 'speaking' && (
+        <div className="max-sm:order-first">
         <SpokenAnswer
+          key={question.id}
+          audioUrl={question.audioUrl}
           prepSeconds={question.prepTimeSeconds ?? 0}
           maxSeconds={question.timeLimitSeconds || 210}
           recorded={answer?.audio}
           onRecorded={audio => onChange({ audio })}
+          timeUp={timeUp}
+          onBusy={onSpeaking}
+          onDone={onSpoken}
         />
+        </div>
       )}
     </div>
   );

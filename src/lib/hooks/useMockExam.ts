@@ -33,6 +33,7 @@ export function useMockExam(onAttemptFinished: (attempt: MockAttempt) => void, i
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(0);
+  const [speaking, setSpeaking] = useState(false);
   // JLPT: each section has its own time and is not returned to.
   const [sectionIndex, setSectionIndex] = useState(0);
   const earlierSeconds = useRef(0);
@@ -153,12 +154,13 @@ export function useMockExam(onAttemptFinished: (attempt: MockAttempt) => void, i
     return () => clearInterval(interval);
   }, [activeMock, outcome, secondsLeft]);
 
+  // A spoken answer still being saved is waited for: ending the section would lose it.
   // Once for each section: a submit that fails is retried by the learner.
   useEffect(() => {
-    if (!activeMock || outcome || secondsLeft > 0 || expiredSection.current === sectionIndex) return;
+    if (!activeMock || outcome || secondsLeft > 0 || speaking || expiredSection.current === sectionIndex) return;
     expiredSection.current = sectionIndex;
     endSection();
-  }, [activeMock, outcome, secondsLeft, sectionIndex, endSection]);
+  }, [activeMock, outcome, secondsLeft, speaking, sectionIndex, endSection]);
 
   const start = useCallback(
     async (mock: Mock) => {
@@ -273,5 +275,6 @@ export function useMockExam(onAttemptFinished: (attempt: MockAttempt) => void, i
     goToNext,
     goToPrevious,
     goToIndex: setCurrentIndex,
+    setSpeaking,
   };
 }

@@ -178,6 +178,7 @@ export default function MocksPage() {
           onNext={exam.goToNext}
           onFinish={exam.endSection}
           onExit={exam.exit}
+          onSpeaking={exam.setSpeaking}
         />
       </Suspense>
     );
