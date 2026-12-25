@@ -7,6 +7,7 @@ import { useLearnCourse } from '@/lib/learn/course';
 import { LearnVoice } from '@/lib/learn/speech';
 import { playSfx } from '@/lib/learn/sfx';
 import SaveWordButton from '@/components/vocab/SaveWordButton';
+import { Nepali, NepaliSound } from './NepaliHelp';
 import SpeakButton from './SpeakButton';
 
 /** Draws `[part]` underlined, the way EPS-TOPIK marks the part a question asks about. */
@@ -64,9 +65,15 @@ export function TeachCard({ ex, voice }: { ex: TeachExercise; voice: LearnVoice 
           <p lang={course.lang} className={`font-display ${glyph} font-bold leading-tight text-foreground break-keep`}>
             {ex.ko}
           </p>
-          <p className="mt-3 text-2xl font-bold tracking-wide text-sky-600 dark:text-sky-400">{ex.roman}</p>
+          <p className="mt-3 text-2xl font-bold tracking-wide text-sky-600 dark:text-sky-400">
+            {ex.roman}
+            <NepaliSound of={ex.roman} />
+          </p>
         </div>
-        <p className="bg-muted/30 px-6 py-4 text-base text-muted-foreground">{ex.en}</p>
+        <p className="bg-muted/30 px-6 py-4 text-base text-muted-foreground">
+          {ex.en}
+          <Nepali of={ex.en} />
+        </p>
       </div>
       {/* Letters and sound-building cards ("ㄱ + ㅏ = 가") are not words to collect, as in learnedWords. */}
       {!letter && !/[·→+=]/.test(ex.ko) && (
@@ -77,12 +84,18 @@ export function TeachCard({ ex, voice }: { ex: TeachExercise; voice: LearnVoice 
       {ex.note && (
         <div className="flex gap-3 rounded-2xl bg-amber-50/55 backdrop-blur-md dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/60 p-4 text-sm text-amber-900 dark:text-amber-100">
           <Lightbulb className="h-5 w-5 shrink-0 text-amber-500" />
-          <p className="leading-relaxed">{ex.note}</p>
+          <p className="leading-relaxed">
+            {ex.note}
+            <Nepali of={ex.note} />
+          </p>
         </div>
       )}
     </div>
   );
 }
+
+/** Questions whose answers are romaji: "Which sound does this letter make?", "How do you read this word?" */
+const SOUND_PROMPT = /\bsound\b|^How do you read/;
 
 interface ChoiceProps {
   ex: ChoiceExercise;
@@ -118,11 +131,16 @@ export function ChoiceCard({ ex, voice, selected, checked, onSelect }: ChoicePro
   const shortKo = showKo && Array.from(showKo.replace(/[[\]]/g, '')).length <= 4;
   // Short answers (sounds, letters) sit two by two as big tiles; longer ones stay a list.
   const shortOptions = !ex.pictureOptions && ex.options.every(o => Array.from(o).length <= 6);
+  // Sounds to choose between ("ki", "ka") are not English words, so they are spelled in Nepali, not translated.
+  const askSound = SOUND_PROMPT.test(ex.prompt);
   const hasStimulus = Boolean(ex.speak || ex.picture || showKo);
 
   return (
     <div className="space-y-5">
-      <h2 className="font-display text-xl sm:text-2xl font-bold text-foreground">{ex.prompt}</h2>
+      <h2 className="font-display text-xl sm:text-2xl font-bold text-foreground">
+        {ex.prompt}
+        <Nepali of={ex.prompt} className="text-base sm:text-lg" />
+      </h2>
 
       {hasStimulus && (
         <div className={`relative flex min-h-[9rem] flex-col items-center justify-center gap-4 rounded-3xl border border-white/60 bg-card/55 backdrop-blur-md dark:border-white/10 px-6 text-center shadow-sm ${ex.speak && !ex.listenOnly && showKo ? "pt-16 pb-7" : "py-7"}`}>
@@ -178,6 +196,7 @@ export function ChoiceCard({ ex, voice, selected, checked, onSelect }: ChoicePro
             } ${tileClass[tileState(i)]}`}
           >
             {ex.pictureOptions ? option : <Marked text={option} />}
+            {askSound ? <NepaliSound of={option} className="text-lg" /> : <Nepali of={option} className="text-sm" />}
           </button>
         ))}
       </div>
@@ -220,7 +239,10 @@ export function MatchCard({ ex, onDone }: { ex: MatchExercise; onDone: (mistakes
 
   return (
     <div className="space-y-6">
-      <h2 className="font-display text-xl sm:text-2xl font-bold text-foreground">{ex.prompt}</h2>
+      <h2 className="font-display text-xl sm:text-2xl font-bold text-foreground">
+        {ex.prompt}
+        <Nepali of={ex.prompt} className="text-base sm:text-lg" />
+      </h2>
       <div className="grid grid-cols-2 gap-3">
         <div className="grid gap-3">
           {ex.pairs.map(([left], i) => (
@@ -261,6 +283,7 @@ export function MatchCard({ ex, onDone }: { ex: MatchExercise; onDone: (mistakes
               }`}
             >
               {value}
+              {SOUND_PROMPT.test(ex.prompt) ? <NepaliSound of={value} /> : <Nepali of={value} className="text-sm" />}
             </button>
           ))}
         </div>
@@ -330,7 +353,10 @@ export function TaskIntroCard({
         </div>
       </div>
 
-      <p className="text-base text-foreground leading-relaxed">{ex.what}</p>
+      <p className="text-base text-foreground leading-relaxed">
+        {ex.what}
+        <Nepali of={ex.what} />
+      </p>
 
       {instruction && (
         <div className="rounded-2xl border-2 border-white/60 bg-card/55 backdrop-blur-md dark:border-white/10 p-4 space-y-2">
@@ -339,7 +365,10 @@ export function TaskIntroCard({
             <p lang={course.lang} className="flex-1 text-lg font-semibold text-foreground break-keep">{instruction}</p>
             <SpeakButton text={instruction} voice={voice} />
           </div>
-          <p className="text-sm text-sky-700 dark:text-sky-300">{ex.instructionEn}</p>
+          <p className="text-sm text-sky-700 dark:text-sky-300">
+            {ex.instructionEn}
+            <Nepali of={ex.instructionEn} />
+          </p>
           <div className="flex flex-wrap gap-1.5 pt-1">
             {ex.keyWords.map(([ko, en]) => (
               <span key={ko} className="rounded-lg bg-muted px-2 py-1 text-xs">
@@ -359,7 +388,10 @@ export function TaskIntroCard({
           {ex.howTo.map((step, i) => (
             <li key={i} className="flex gap-2">
               <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-500 text-[11px] font-bold text-white">{i + 1}</span>
-              <span className="leading-relaxed">{step}</span>
+              <span className="leading-relaxed">
+                {step}
+                <Nepali of={step} />
+              </span>
             </li>
           ))}
         </ol>
@@ -370,6 +402,7 @@ export function TaskIntroCard({
         <p className="leading-relaxed">
           {ex.tip}
           {listening && (course.exam === 'EPS_TOPIK' ? ' In the test every recording plays twice.' : ' In the test every recording plays only once.')}
+          <Nepali of={ex.tip} />
         </p>
       </div>
     </div>

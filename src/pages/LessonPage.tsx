@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { findLesson, lessonHref, type Exercise } from '@/data/learnKorean';
 import ProudDanfe from '@/components/learn/ProudDanfe';
 import { ChoiceCard, MatchCard, TaskIntroCard, TeachCard } from '@/components/learn/exercises';
+import { Nepali, NepaliHelpButton, NepaliHelpProvider } from '@/components/learn/NepaliHelp';
 import { useLearnProgress } from '@/lib/hooks/useLearnProgress';
 import { useLearnCourse } from '@/lib/learn/course';
 import { lessonState, prerequisite, starsFor, unitDoneCount } from '@/lib/learn/progress';
@@ -60,7 +61,11 @@ export default function LessonPage() {
   }
 
   // Keyed so moving to the next lesson starts a fresh run.
-  return <LessonRun key={`${unit.id}/${lesson.id}`} unitId={unit.id} lessonId={lesson.id} />;
+  return (
+    <NepaliHelpProvider>
+      <LessonRun key={`${unit.id}/${lesson.id}`} unitId={unit.id} lessonId={lesson.id} />
+    </NepaliHelpProvider>
+  );
 }
 
 function LessonRun({ unitId, lessonId }: { unitId: string; lessonId: string }) {
@@ -223,6 +228,7 @@ function LessonRun({ unitId, lessonId }: { unitId: string; lessonId: string }) {
       </header>
 
       <main data-lesson-keys className="mx-auto w-full max-w-2xl flex-1 px-4 py-6 sm:py-10">
+        <NepaliHelpButton />
         {voice === 'none' && exercise.kind === 'teach' && (
           <p className="mb-4 rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground">
             This device has no {course.language} voice, so audio is off. Open Prepyo in Chrome or Edge, or add {course.language} in your device's speech settings, to hear the words.
@@ -274,14 +280,14 @@ function LessonRun({ unitId, lessonId }: { unitId: string; lessonId: string }) {
                   <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-600" />
                   <div>
                     <p className="font-bold text-emerald-800 dark:text-emerald-200">Correct!</p>
-                    {exercise.explain && <p className="text-sm text-foreground/80">{exercise.explain}</p>}
+                    {exercise.explain && <p className="text-sm text-foreground/80">{exercise.explain}<Nepali of={exercise.explain} /></p>}
                   </div>
                 </div>
               )}
             </div>
           ) : (
             exercise.kind === 'choice' && exercise.explain && (
-              <p className="text-sm text-rose-900 dark:text-rose-100">{exercise.explain}</p>
+              <p className="text-sm text-rose-900 dark:text-rose-100">{exercise.explain}<Nepali of={exercise.explain} /></p>
             )
           )}
           {phase === 'answer' && isChoice ? (
