@@ -50,8 +50,11 @@ export default function VocabPage() {
   );
 }
 
-/** Today's ten words and the ones forgotten before. The set waits until its cards are done; the next ten open the day after. */
-function DailyWords({ language }: { language: ScriptLanguage }) {
+/** How many of today's words Home shows; the rest are on the Vocab page. */
+const HOME_WORDS = 4;
+
+/** Today's ten words and the ones forgotten before. The set waits until its cards are done; the next ten open the day after. Home shows them in short. */
+export function DailyWords({ language, home = false }: { language: ScriptLanguage; home?: boolean }) {
   const { activeExam, user } = useApp();
   const toast = useToast();
   const deck = dailyDeck(activeExam, user);
@@ -82,17 +85,38 @@ function DailyWords({ language }: { language: ScriptLanguage }) {
   }
 
   const learned = Math.max(0, Math.min(deck.words.length, (day + (done ? 1 : 0)) * DAILY_WORDS) - forgotten.length);
+  const dayLabel = `Day ${(day % daysOf(deck)) + 1} of ${daysOf(deck)}`;
+  const startLabel = done ? 'Practise again' : 'Start learning';
+  if (home) {
+    return (
+      <section aria-label="Daily Vocab" className="space-y-4 rounded-2xl border border-border/80 bg-card p-4 shadow-sm sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-lg font-bold text-foreground">Daily Vocab</h2>
+            <p className="text-sm text-muted-foreground">{dayLabel} · {done ? 'Done for today!' : `${words.length} words today`}</p>
+          </div>
+          <Button onClick={() => setLearning(true)} className="gap-2 rounded-full px-5">
+            {done ? <RotateCcw className="h-4 w-4" /> : <Play className="h-4 w-4 fill-current" />} {startLabel}
+          </Button>
+        </div>
+        <ul className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          {words.slice(0, HOME_WORDS).map((word, i) => <WordTile key={word.word} word={word} index={i} language={language} />)}
+        </ul>
+        <Link to="/vocab" className="block text-center text-sm font-semibold text-primary hover:underline">See all {words.length} words and My Vocab</Link>
+      </section>
+    );
+  }
   const comeBack = `${forgotten.length} forgotten ${forgotten.length === 1 ? 'word comes' : 'words come'} back`;
   return (
     <div className="space-y-6 pt-3">
       <Hero
-        label={`Day ${(day % daysOf(deck)) + 1} of ${daysOf(deck)}`}
+        label={dayLabel}
         title={done ? 'Done for today!' : again.length ? `${DAILY_WORDS} new words + ${again.length} to try again` : `${DAILY_WORDS} new words today`}
         text={done ? (forgotten.length ? `Ten new words open tomorrow, and ${comeBack}.` : 'Ten new words open tomorrow.') : 'Tap a card to hear the word and see its meaning. Then test yourself.'}
         action={
           <HeroButton onClick={() => setLearning(true)}>
             {done ? <RotateCcw className="h-5 w-5" /> : <Play className="h-5 w-5 fill-current" />}
-            {done ? 'Practise again' : 'Start learning'}
+            {startLabel}
           </HeroButton>
         }
       >

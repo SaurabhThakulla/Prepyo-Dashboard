@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 import { useApp } from '@/context/AppContext';
 import ExamDateDialog from '@/components/dashboard/ExamDateDialog';
 import ExamCountdown from '@/components/dashboard/ExamCountdown';
@@ -9,11 +9,12 @@ import SkillProfileCard from '@/components/dashboard/SkillProfileCard';
 import MistakesPage from '@/pages/MistakesPage';
 import { planHeadline } from '@/components/onboarding/onboarding';
 import { useDashboardSummary } from '@/lib/hooks/useDashboardSummary';
-import { useMockAttempts, useMocks } from '@/lib/hooks/useResources';
 import { daysUntilExam, formatExamDate } from '@/lib/dates';
-import { EXAM_LABELS, skillsFor, isCdsSchemaExam } from '@/lib/types';
+import { EXAM_LABELS, isCdsSchemaExam } from '@/lib/types';
+import { vocabLanguage } from '@/lib/vocab';
 import { DashboardPageSkeleton } from '@/components/layout/PageSkeleton';
-import { BookOpen, Calculator, Globe, Headphones, MessageCircle, PenLine, Type } from 'lucide-react';
+import { BookOpen, Calculator, Globe } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
 import WorkFieldSelect from '@/components/dashboard/WorkFieldSelect';
 import JLPTLevelSwitch from '@/components/dashboard/JLPTLevelSwitch';
 import FrenchSwitch from '@/components/dashboard/FrenchSwitch';
@@ -21,6 +22,9 @@ import FrenchLevelCheckCard from '@/components/dashboard/FrenchLevelCheckCard';
 import CdsTrackSwitch from '@/cds/CdsTrackSwitch';
 import NccWingSwitch from '@/cds/NccWingSwitch';
 import { cdsPapersFor, useCdsMocks, useCdsSets, useCdsTrack, useNccWing, cdsPaperName, cdsSubtask } from '@/cds/cdsShared';
+
+// Loaded on its own: the word lists are large.
+const DailyWords = lazy(() => import('@/pages/VocabPage').then(m => ({ default: m.DailyWords })));
 
 export default function DashboardPage() {
   const { user, activeExam, pteVariant } = useApp();
@@ -43,14 +47,7 @@ export default function DashboardPage() {
   }
   // The common bank and the cadet's own wing's bank (across all loaded bank papers).
   const nccBankTypes = ['ncc_common', `ncc_${nccWing}`] as const;
-  // EPS-TOPIK shows its mock tests beside the question cards, 0/0 until any exist.
-  // JLPT and JFT-Basic show a practice card per test section instead of skill and mock cards.
-  const sectionCards = activeExam === 'JLPT';
-  const mockSkillExam = activeExam === 'EPS_TOPIK';
-  const { data: mocksData } = useMocks(activeExam);
-  const { data: mockAttemptsData } = useMockAttempts();
-  const mocksFor = (skill: string) => (mockSkillExam ? mocksData?.mocks ?? [] : []).filter(m => !m.isDiagnostic && m.sections?.some(s => s.skill === skill));
-  const sat = new Set((mockAttemptsData?.attempts ?? []).map(a => a.mockId));
+  const language = vocabLanguage(activeExam);
 
   if (isLoading) {
     return <DashboardPageSkeleton />;
@@ -60,8 +57,6 @@ export default function DashboardPage() {
 
   const examDate = user?.examDate ? formatExamDate(user.examDate) : null;
   const daysLeft = user?.examDate ? daysUntilExam(user.examDate) : null;
-
-  const skillProgress = new Map((progress?.skills ?? []).map(row => [row.skill, row]));
 
   const examDisplayName =
     activeExam === 'PTE'
@@ -111,7 +106,14 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-2 2xl:grid-cols-4 gap-3 sm:gap-4">
+      {/* Today's words, for every exam with vocab. */}
+      {language && (
+        <Suspense fallback={<Skeleton className="h-64 w-full rounded-2xl" />}>
+          <DailyWords key={language} language={language} home />
+        </Suspense>
+      )}
+
+      {isCds && <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-2 2xl:grid-cols-4 gap-3 sm:gap-4">
         {/* NCC: questions answered across each practice bank type, then one card per certificate's mocks. */}
         {activeExam === 'NCC' && nccBankTypes.map(type => {
           const total = cds.papers.filter(p => p.paperType === type).reduce((sum, p) => sum + p.totalQuestions, 0);
@@ -171,48 +173,7 @@ export default function DashboardPage() {
             />
           );
         })}
-        {sectionCards && (progress?.sections ?? []).map(sec => {
-          const skill = sec.section === 'listening' ? 'listening' : 'reading';
-          const Icon = { 'script & vocabulary': Type, vocabulary: Type, 'conversation & expression': MessageCircle, grammar: PenLine, listening: Headphones }[sec.section] ?? BookOpen;
-          return (
-            <SkillQuestionCard
-              key={sec.section}
-              skill={skill}
-              icon={Icon}
-              label={sec.section.replace(/\b\w/g, c => c.toUpperCase())}
-              completed={sec.completed ?? 0}
-              total={sec.available ?? 0}
-              href={`/practice?skill=${skill}&drawer=open`}
-            />
-          );
-        })}
-        {!isCds && !sectionCards && skillsFor(activeExam).map(skill => {
-          const row = skillProgress.get(skill);
-          return (
-            <SkillQuestionCard
-              key={skill}
-              skill={skill}
-              label={`${skill.charAt(0).toUpperCase() + skill.slice(1)} Questions`}
-              completed={row?.completed ?? 0}
-              total={row?.available ?? 0}
-              href={`/practice?skill=${skill}${activeExam === 'EPS_TOPIK' ? '&drawer=open' : ''}`}
-            />
-          );
-        })}
-        {mockSkillExam && skillsFor(activeExam).map(skill => {
-          const mocks = mocksFor(skill);
-          return (
-            <SkillQuestionCard
-              key={`${skill}-mocks`}
-              skill={skill}
-              label={`${skill.charAt(0).toUpperCase() + skill.slice(1)} Mock Tests`}
-              completed={mocks.filter(m => sat.has(m.id)).length}
-              total={mocks.length}
-              href="/mocks"
-            />
-          );
-        })}
-      </div>
+      </div>}
 
       {/* Quick Tests: Speech Test & Listening Test */}
       {activeExam === 'PTE' && (

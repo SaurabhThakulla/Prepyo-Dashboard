@@ -1,7 +1,6 @@
-import { BookMarked, FilePenLine, GraduationCap, Home, LucideIcon, PlayCircle, ShieldCheck, Timer, UserRound } from 'lucide-react';
+import { FilePenLine, GraduationCap, Home, LucideIcon, PlayCircle, ShieldCheck, Timer, UserRound } from 'lucide-react';
 import { examLabel, ExamType, isAdmin, UserProfile } from '@/lib/types';
 import { courseForExam, hasLearnCourse } from '@/data/learnCourses';
-import { vocabLanguage } from '@/lib/vocab';
 
 /**
  * The phone layout's bottom tab bar, and the top bar that goes with it.
@@ -11,7 +10,7 @@ import { vocabLanguage } from '@/lib/vocab';
  * all decided here, so they can be tested without rendering anything.
  */
 
-export type MobileTabId = 'home' | 'practice' | 'mocks' | 'learn' | 'vocab' | 'me';
+export type MobileTabId = 'home' | 'practice' | 'mocks' | 'learn' | 'me';
 
 export interface MobileTab {
   id: MobileTabId;
@@ -40,8 +39,6 @@ export function buildMobileTabs(activeExam: ExamType, user: UserProfile | null):
     { id: 'practice', label: 'Practice', icon: FilePenLine, href: PRACTICE_HUB_HREF },
     { id: 'mocks', label: 'Mocks', icon: Timer, href: '/mocks' },
     learn,
-    // The language exams only: CDS and NCC have no word bank.
-    ...(vocabLanguage(activeExam) ? [{ id: 'vocab', label: 'Vocab', icon: BookMarked, href: '/vocab' } as MobileTab] : []),
     { id: 'me', label: 'Me', icon: UserRound, href: ME_HREF },
   ];
 }
@@ -55,7 +52,6 @@ export function getMobileTab(pathname: string, searchParams: URLSearchParams): M
   if (startsWithAny(pathname, ['/mocks', '/diagnostic'])) return 'mocks';
   if (startsWithAny(pathname, ['/practice', '/mistakes'])) return 'practice';
   if (startsWithAny(pathname, ['/learn', '/tutorials', '/videos'])) return 'learn';
-  if (startsWithAny(pathname, ['/vocab'])) return 'vocab';
   if (startsWithAny(pathname, [ME_HREF, '/subscription', '/account', '/reports', '/materials'])) {
     return 'me';
   }
@@ -69,7 +65,7 @@ export function getMobileTab(pathname: string, searchParams: URLSearchParams): M
 export function isTabRoot(pathname: string, searchParams: URLSearchParams): boolean {
   if (pathname === '/mocks') return !searchParams.get('view') && !searchParams.get('tab');
   if (pathname === '/tutorials') return !searchParams.get('video');
-  return ['/', '/home', '/dashboard', '/admin', PRACTICE_HUB_HREF, '/learn', '/vocab', ME_HREF].includes(pathname);
+  return ['/', '/home', '/dashboard', '/admin', PRACTICE_HUB_HREF, '/learn', ME_HREF].includes(pathname);
 }
 
 /**

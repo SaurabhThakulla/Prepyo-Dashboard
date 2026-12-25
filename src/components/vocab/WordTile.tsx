@@ -14,13 +14,13 @@ const TINTS = [
 ];
 
 /** A word as a card: a tap anywhere says it and turns it over to its meaning. */
-export default function WordTile({ word, index, language, onOpen }: { word: NewWord; index: number; language: ScriptLanguage; onOpen: () => void }) {
+export default function WordTile({ word, index, language, onOpen }: { word: NewWord; index: number; language: ScriptLanguage; onOpen?: () => void }) {
   const { say } = useSayWord(language);
   const [open, setOpen] = useState(false);
   const turn = () => {
     if (!open) {
       say(word.word);
-      onOpen();
+      onOpen?.();
     }
     setOpen(!open);
   };
