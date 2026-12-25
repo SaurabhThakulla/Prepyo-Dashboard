@@ -160,8 +160,7 @@ function LessonRun({ unitId, lessonId }: { unitId: string; lessonId: string }) {
 
   if (failed) {
     return (
-      <Centered>
-        <UnitBackdrop unitId={unit.id} />
+      <Centered unitId={unit.id}>
         <div className="flex h-20 w-20 items-center justify-center rounded-full bg-rose-100 dark:bg-rose-950">
           <Heart className="h-10 w-10 text-rose-500" />
         </div>
@@ -203,9 +202,9 @@ function LessonRun({ unitId, lessonId }: { unitId: string; lessonId: string }) {
   }
 
   return (
-    <div className="relative isolate flex min-h-[calc(100dvh-4rem)] flex-col">
+    <div className="relative isolate flex flex-1 flex-col">
       <UnitBackdrop unitId={unit.id} />
-      <header className="sticky top-0 z-10 bg-background/95 backdrop-blur border-b border-border/60">
+      <header className="sticky top-0 z-10 mb-4 bg-background/95 backdrop-blur border-b border-border/60">
         <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
           <button
             type="button"
@@ -227,7 +226,7 @@ function LessonRun({ unitId, lessonId }: { unitId: string; lessonId: string }) {
         </div>
       </header>
 
-      <main data-lesson-keys className="mx-auto w-full max-w-2xl flex-1 px-4 py-6 sm:py-10">
+      <main data-lesson-keys className="mx-auto my-auto w-[calc(100%-1rem)] max-w-2xl rounded-3xl border border-white/50 bg-card/65 p-4 shadow-lg backdrop-blur-md dark:border-white/10 sm:p-6">
         <NepaliHelpButton />
         {voice === 'none' && exercise.kind === 'teach' && (
           <p className="mb-4 rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground">
@@ -263,7 +262,7 @@ function LessonRun({ unitId, lessonId }: { unitId: string; lessonId: string }) {
       <footer
         data-lesson-keys
         // Frosted glass over the lesson's scene, not a solid slab; tinted green or red once checked.
-        className={`sticky bottom-0 border-t backdrop-blur-md ${
+        className={`sticky bottom-0 mt-4 border-t backdrop-blur-md ${
           phase === 'checked'
             ? correct
               ? 'border-emerald-300/60 bg-emerald-50/80 dark:border-emerald-800/60 dark:bg-emerald-950/60'
@@ -271,10 +270,10 @@ function LessonRun({ unitId, lessonId }: { unitId: string; lessonId: string }) {
             : 'border-white/40 bg-white/20 dark:border-white/10 dark:bg-black/25'
         }`}
       >
-        <div className="mx-auto flex max-w-2xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mx-auto flex max-w-2xl flex-col gap-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 sm:flex-row sm:items-center sm:justify-between">
           {/* A wrong answer needs no "Answer:" line, the right tile is already marked green, but keeps its explanation. */}
           {!(phase === 'checked' && !correct) ? (
-            <div className="min-h-[1.5rem]">
+            <div className="max-sm:empty:hidden">
               {phase === 'checked' && exercise.kind === 'choice' && (
                 <div className="flex gap-2.5">
                   <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-600" />
@@ -363,11 +362,10 @@ function Finished({
 }) {
   useEffect(() => playSfx('done'), []);
   return (
-    <Centered>
-      <UnitBackdrop unitId={unitId} />
+    <Centered unitId={unitId}>
       <ProudDanfe />
       <div className="space-y-1">
-        <h1 className="font-display text-2xl sm:text-3xl font-bold">{newStage ? `You reached ${newStage}!` : ending ? 'Chapter complete!' : 'Lesson complete!'}</h1>
+        <h1 className="font-display text-3xl sm:text-4xl font-black">{newStage ? `You reached ${newStage}!` : ending ? 'Chapter complete!' : 'Lesson complete!'}</h1>
         <p className="text-sm text-muted-foreground">{title}</p>
       </div>
       {ending && <p className="max-w-sm rounded-2xl border-2 border-border bg-card px-4 py-3 text-base font-semibold">{ending}</p>}
@@ -381,9 +379,9 @@ function Finished({
         ))}
       </div>
       <div className="grid w-full max-w-sm grid-cols-3 gap-3">
-        <Stat icon={<Zap className="h-5 w-5 text-amber-500" />} value={`+${earned}`} label="XP" />
-        <Stat icon={<Flame className="h-5 w-5 text-orange-500" />} value={String(streak)} label="day streak" />
-        <Stat icon={<Target className="h-5 w-5 text-emerald-500" />} value={mistakes === 0 ? 'Perfect' : String(mistakes)} label={mistakes === 0 ? 'no mistakes' : mistakes === 1 ? 'mistake' : 'mistakes'} />
+        <Stat tone="border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/60" icon={<Zap className="h-5 w-5 text-amber-500" />} value={`+${earned}`} label="XP" />
+        <Stat tone="border-orange-300 bg-orange-50 dark:border-orange-800 dark:bg-orange-950/60" icon={<Flame className="h-5 w-5 text-orange-500" />} value={String(streak)} label="day streak" />
+        <Stat tone="border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/60" icon={<Target className="h-5 w-5 text-emerald-500" />} value={mistakes === 0 ? 'Perfect' : String(mistakes)} label={mistakes === 0 ? 'no mistakes' : mistakes === 1 ? 'mistake' : 'mistakes'} />
       </div>
       {earned === 0 && <p className="text-xs text-muted-foreground">Practice run: XP is earned the first time, plus a bonus for a perfect run.</p>}
       <div className="flex w-full max-w-sm flex-col gap-2">
@@ -411,9 +409,9 @@ function Finished({
   );
 }
 
-function Stat({ icon, value, label }: { icon: React.ReactNode; value: string; label: string }) {
+function Stat({ tone, icon, value, label }: { tone: string; icon: React.ReactNode; value: string; label: string }) {
   return (
-    <div className="rounded-2xl border-2 border-border bg-card p-3 text-center">
+    <div className={`rounded-2xl border-2 border-b-4 px-1 py-3 text-center ${tone}`}>
       <div className="flex justify-center">{icon}</div>
       <p className="mt-1 font-display text-lg font-bold">{value}</p>
       <p className="text-[11px] text-muted-foreground">{label}</p>
@@ -421,10 +419,18 @@ function Stat({ icon, value, label }: { icon: React.ReactNode; value: string; la
   );
 }
 
-function Centered({ children }: { children: React.ReactNode }) {
+/** A message in the middle of the page; with a unit, on a card over that unit's world. */
+function Centered({ unitId, children }: { unitId?: string; children: React.ReactNode }) {
   return (
-    <div className="flex min-h-[calc(100dvh-4rem)] flex-col items-center justify-center gap-5 px-4 py-10 text-center">
-      {children}
+    <div className="relative isolate flex min-h-[calc(100dvh-4rem)] items-center justify-center px-4 py-8">
+      {unitId && <UnitBackdrop unitId={unitId} />}
+      <div
+        className={`flex w-full max-w-md flex-col items-center gap-5 text-center ${
+          unitId ? 'card-pop rounded-[2rem] border-4 border-card bg-gradient-to-b from-amber-100 via-card to-card p-5 shadow-2xl dark:border-border dark:from-amber-950 sm:p-7' : ''
+        }`}
+      >
+        {children}
+      </div>
     </div>
   );
 }

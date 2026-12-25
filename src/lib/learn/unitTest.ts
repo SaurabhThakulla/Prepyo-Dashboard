@@ -11,16 +11,29 @@ import { fourOptions } from './progress';
 export const UNIT_TEST_ID = 'unit-test';
 export const UNIT_TEST_SIZE = 50;
 export const UNIT_TEST_LIVES = 8;
+/** The fewest questions a level may have (the user's rule of 2026-12-25). */
+export const MIN_LESSON_QUESTIONS = 8;
 
-/** Adds the unit test as the last lesson of every unit of taught lessons (not the exam-task units). */
-export function withUnitTests(units: Unit[]): Unit[] {
+const keyOf = (q: ChoiceExercise) => `${q.prompt}|${q.ko ?? q.speak ?? ''}|${q.options[q.answer]}`;
+
+/** Tops a short lesson up to MIN_LESSON_QUESTIONS with questions on what it teaches, the same ones on every visit. */
+function withEnoughQuestions(lesson: Lesson, unit: Unit, language: string): Lesson {
+  const missing = MIN_LESSON_QUESTIONS - lesson.exercises.filter(e => e.kind === 'choice' || e.kind === 'match').length;
+  if (missing <= 0) return lesson;
+  const asked = new Set(lesson.exercises.flatMap(e => (e.kind === 'choice' ? [keyOf(e)] : [])));
+  const extra = buildUnitTest({ ...unit, lessons: [lesson] }, language, () => 0.5).filter(q => !asked.has(keyOf(q)));
+  return { ...lesson, exercises: [...lesson.exercises, ...extra.slice(0, missing)] };
+}
+
+/** Gives every taught lesson enough questions, and every unit of them (not the exam-task units) a unit test as its last lesson. */
+export function withUnitTests(units: Unit[], language: string): Unit[] {
   return units.map(unit =>
     unit.anyOrder
       ? unit
       : {
           ...unit,
           lessons: [
-            ...unit.lessons,
+            ...unit.lessons.map(lesson => withEnoughQuestions(lesson, unit, language)),
             {
               id: UNIT_TEST_ID,
               title: 'Unit test',
@@ -72,7 +85,7 @@ export function buildUnitTest(unit: Unit, language: string, random: () => number
   // One of each question, with at least two options to choose from.
   const seen = new Set<string>();
   const unique = pool.filter(q => {
-    const key = `${q.prompt}|${q.ko ?? q.speak ?? ''}|${q.options[q.answer]}`;
+    const key = keyOf(q);
     if (q.options.length < 2 || seen.has(key)) return false;
     seen.add(key);
     return true;

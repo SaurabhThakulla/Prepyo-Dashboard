@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { BookOpen, Headphones, Lightbulb, ListOrdered, Mic, PenLine, Sparkles } from 'lucide-react';
+import { BookOpen, ChevronDown, Headphones, Lightbulb, Mic, PenLine, Sparkles } from 'lucide-react';
 import type { ChoiceExercise, MatchExercise, TaskIntroExercise, TeachExercise } from '@/data/learnKorean/types';
 import { getTaskMetadata } from '@/lib/taskMetadata';
 import { taskInstruction } from '@/lib/syllabus';
@@ -8,6 +8,7 @@ import { LearnVoice } from '@/lib/learn/speech';
 import { playSfx } from '@/lib/learn/sfx';
 import SaveWordButton from '@/components/vocab/SaveWordButton';
 import { Nepali, NepaliSound } from './NepaliHelp';
+import Picture from './Picture';
 import SpeakButton from './SpeakButton';
 
 /** Draws `[part]` underlined, the way EPS-TOPIK marks the part a question asks about. */
@@ -56,12 +57,12 @@ export function TeachCard({ ex, voice }: { ex: TeachExercise; voice: LearnVoice 
         <Sparkles className="h-3.5 w-3.5" aria-hidden />
         {letter ? 'New letter' : 'New word'}
       </p>
-      <div className="relative overflow-hidden rounded-3xl border border-white/60 bg-card/55 shadow-sm backdrop-blur-md dark:border-white/10 text-center">
+      <div className="relative overflow-hidden rounded-3xl border border-border bg-card/30 shadow-sm text-center">
         <div className="absolute right-4 top-4">
           <SpeakButton text={ex.speak ?? ex.ko} voice={voice} autoPlay />
         </div>
         <div className="px-6 pt-16 pb-7">
-          {ex.picture && <div className="mb-4 text-6xl sm:text-7xl leading-none" aria-hidden>{ex.picture}</div>}
+          {ex.picture && <div className="mb-4 text-6xl sm:text-7xl leading-none" aria-hidden><Picture of={ex.picture} /></div>}
           <p lang={course.lang} className={`font-display ${glyph} font-bold leading-tight text-foreground break-keep`}>
             {ex.ko}
           </p>
@@ -121,7 +122,7 @@ export function ChoiceCard({ ex, voice, selected, checked, onSelect }: ChoicePro
     return selected === i ? 'wrong' : 'idle';
   };
   const tileClass: Record<string, string> = {
-    idle: 'border-white/60 bg-card/60 backdrop-blur-md hover:bg-card/80 dark:border-white/10',
+    idle: 'border-border bg-card/45 hover:bg-card/80',
     selected: 'border-sky-400 bg-sky-50 dark:bg-sky-950/40 text-sky-900 dark:text-sky-100',
     right: 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-100',
     wrong: 'border-rose-400 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-100',
@@ -137,26 +138,27 @@ export function ChoiceCard({ ex, voice, selected, checked, onSelect }: ChoicePro
 
   return (
     <div className="space-y-5">
-      <h2 className="font-display text-xl sm:text-2xl font-bold text-foreground">
+      <h2 className="text-balance text-center font-display text-xl sm:text-2xl font-bold text-foreground">
         {ex.prompt}
         <Nepali of={ex.prompt} className="text-base sm:text-lg" />
       </h2>
 
       {hasStimulus && (
-        <div className={`relative flex min-h-[9rem] flex-col items-center justify-center gap-4 rounded-3xl border border-white/60 bg-card/55 backdrop-blur-md dark:border-white/10 px-6 text-center shadow-sm ${ex.speak && !ex.listenOnly && showKo ? "pt-16 pb-7" : "py-7"}`}>
+        <div className={`relative flex min-h-[9rem] flex-col items-center justify-center gap-4 rounded-3xl border border-border bg-card/30 px-6 text-center shadow-sm ${ex.speak && !ex.listenOnly && showKo ? "pt-16 pb-7" : "py-7"}`}>
+          {ex.picture && (
+            <div aria-hidden className="flex h-36 w-36 items-center justify-center rounded-full bg-gradient-to-br from-sky-100 to-violet-200 text-7xl leading-none shadow-inner dark:from-sky-950 dark:to-violet-950 sm:h-40 sm:w-40 sm:text-8xl">
+              <Picture of={ex.picture} />
+            </div>
+          )}
           {ex.speak && !ex.listenOnly && showKo ? (
             <div className="absolute right-4 top-4">
               <SpeakButton text={ex.speak} voice={voice} autoPlay />
             </div>
           ) : (
             ex.speak && (
-              <div className="flex flex-col items-center gap-2">
-                <SpeakButton text={ex.speak} voice={voice} size={ex.listenOnly ? 'lg' : 'sm'} autoPlay />
-                {ex.listenOnly && voice === 'ready' && <span className="text-sm font-semibold text-sky-600 dark:text-sky-400">Tap to play</span>}
-              </div>
+              <SpeakButton text={ex.speak} voice={voice} size={ex.listenOnly ? 'lg' : 'sm'} autoPlay />
             )
           )}
-          {ex.picture && <div className="text-7xl leading-none" aria-hidden>{ex.picture}</div>}
           {showKo &&
             (ex.sign ? (
               <div lang={course.lang} className="rounded-xl border-4 border-rose-600 bg-white px-6 py-3 font-display text-3xl font-black text-rose-600 shadow-md">
@@ -195,7 +197,7 @@ export function ChoiceCard({ ex, voice, selected, checked, onSelect }: ChoicePro
               ex.pictureOptions ? 'py-6 text-center text-5xl' : shortOptions ? 'py-5 text-center text-2xl font-bold' : 'py-3.5 text-base break-keep'
             } ${tileClass[tileState(i)]}`}
           >
-            {ex.pictureOptions ? option : <Marked text={option} />}
+            {ex.pictureOptions ? <Picture of={option} /> : <Marked text={option} />}
             {askSound ? <NepaliSound of={option} className="text-lg" /> : <Nepali of={option} className="text-sm" />}
           </button>
         ))}
@@ -211,7 +213,7 @@ export function ChoiceCard({ ex, voice, selected, checked, onSelect }: ChoicePro
 export function MatchCard({ ex, onDone }: { ex: MatchExercise; onDone: (mistakes: number) => void }) {
   const course = useLearnCourse();
   // The right-hand column is shuffled once, so the answer is not straight across.
-  const right = useMemo(() => shuffle(ex.pairs.map(([, r]) => r)), [ex]);
+  const right = useMemo(() => shuffleApart(ex.pairs.map(([, r]) => r)), [ex]);
   const [picked, setPicked] = useState<number | null>(null);
   const [found, setFound] = useState<Set<number>>(new Set());
   const [wrong, setWrong] = useState<{ left: number; right: string } | null>(null);
@@ -239,7 +241,7 @@ export function MatchCard({ ex, onDone }: { ex: MatchExercise; onDone: (mistakes
 
   return (
     <div className="space-y-6">
-      <h2 className="font-display text-xl sm:text-2xl font-bold text-foreground">
+      <h2 className="text-balance text-center font-display text-xl sm:text-2xl font-bold text-foreground">
         {ex.prompt}
         <Nepali of={ex.prompt} className="text-base sm:text-lg" />
       </h2>
@@ -259,7 +261,7 @@ export function MatchCard({ ex, onDone }: { ex: MatchExercise; onDone: (mistakes
                     ? 'border-rose-400 bg-rose-50 dark:bg-rose-950/40'
                     : picked === i
                       ? 'border-sky-400 bg-sky-50 dark:bg-sky-950/40'
-                      : 'border-white/60 bg-card/60 backdrop-blur-md hover:bg-card/80 dark:border-white/10'
+                      : 'border-border bg-card/45 hover:bg-card/80'
               }`}
             >
               {left}
@@ -279,7 +281,7 @@ export function MatchCard({ ex, onDone }: { ex: MatchExercise; onDone: (mistakes
                   ? 'border-border bg-muted/40 text-muted-foreground/50'
                   : wrong?.right === value
                     ? 'border-rose-400 bg-rose-50 dark:bg-rose-950/40'
-                    : 'border-white/60 bg-card/60 backdrop-blur-md hover:bg-card/80 dark:border-white/10'
+                    : 'border-border bg-card/45 hover:bg-card/80'
               }`}
             >
               {value}
@@ -293,15 +295,28 @@ export function MatchCard({ ex, onDone }: { ex: MatchExercise; onDone: (mistakes
   );
 }
 
-/** A random order that is never the written one, so nothing lines up by position. */
+/** A fair random order, which may be the written one: ruling that out always puts the first of two last. */
 function shuffle<T>(items: T[]): T[] {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
+  return copy;
+}
+
+/** For matching: never the written order, so the pairs do not line up straight across. */
+function shuffleApart<T>(items: T[]): T[] {
+  const copy = shuffle(items);
   return copy.length > 1 && copy.every((item, i) => item === items[i]) ? [...copy.slice(1), copy[0]] : copy;
 }
+
+/** One colour a word card, in turn. */
+const WORD_TINTS = [
+  'border-sky-300 bg-sky-50 dark:border-sky-700 dark:bg-sky-950',
+  'border-violet-300 bg-violet-50 dark:border-violet-700 dark:bg-violet-950',
+  'border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-950',
+];
 
 /**
  * What an exam task is (EPS-TOPIK or JLPT). Its name, instruction in the
@@ -339,27 +354,25 @@ export function TaskIntroCard({
           : 'Reading';
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center gap-3">
-        <span className={`flex h-12 w-12 items-center justify-center rounded-2xl font-display text-lg font-black ${meta.color}`}>
+    <div className="space-y-6">
+      <div className="flex flex-col items-center gap-3 text-center">
+        <span className={`flex h-12 w-12 -rotate-3 items-center justify-center rounded-2xl border-2 border-card font-display text-sm font-black shadow-md ${meta.color}`}>
           {practice.code}
         </span>
-        <div className="min-w-0">
-          <h2 className="font-display text-xl sm:text-2xl font-bold text-foreground leading-tight">{meta.name}</h2>
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <SkillIcon className="h-3.5 w-3.5" />
-            {skillLabel} · {meta.scoreWeight}
+        <div>
+          <h2 className="font-display text-2xl sm:text-3xl font-black leading-tight text-foreground">{meta.name}</h2>
+          <p className="mt-1 flex items-center justify-center gap-1.5 text-sm font-semibold text-foreground/70">
+            <SkillIcon className="h-4 w-4" aria-hidden /> {skillLabel}
           </p>
         </div>
+        <p className="max-w-md text-balance text-base leading-relaxed text-foreground">
+          {ex.what}
+          <Nepali of={ex.what} />
+        </p>
       </div>
 
-      <p className="text-base text-foreground leading-relaxed">
-        {ex.what}
-        <Nepali of={ex.what} />
-      </p>
-
       {instruction && (
-        <div className="rounded-2xl border-2 border-white/60 bg-card/55 backdrop-blur-md dark:border-white/10 p-4 space-y-2">
+        <div className="rounded-2xl border-2 border-border bg-card/30 p-4 space-y-2">
           <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">The instruction you will see</p>
           <div className="flex items-start gap-3">
             <p lang={course.lang} className="flex-1 text-lg font-semibold text-foreground break-keep">{instruction}</p>
@@ -380,31 +393,36 @@ export function TaskIntroCard({
         </div>
       )}
 
-      <div className="rounded-2xl border-2 border-white/60 bg-card/55 backdrop-blur-md dark:border-white/10 p-4 space-y-2">
-        <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-          <ListOrdered className="h-3.5 w-3.5" /> How to answer
-        </p>
-        <ol className="space-y-1.5 text-sm text-foreground">
-          {ex.howTo.map((step, i) => (
-            <li key={i} className="flex gap-2">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-500 text-[11px] font-bold text-white">{i + 1}</span>
-              <span className="leading-relaxed">
-                {step}
-                <Nepali of={step} />
-              </span>
+      {/* French prints no fixed instruction, so its key words are taught here, before the questions use them. */}
+      {!instruction && (
+        <div className="space-y-3">
+          <p className="text-center text-xs font-bold uppercase tracking-wider text-foreground/70">Learn these words first</p>
+          <dl className="grid grid-cols-3 gap-2 sm:gap-3">
+            {ex.keyWords.map(([word, en], i) => (
+              <div key={word} className={`flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-b-4 px-1.5 py-3 text-center ${WORD_TINTS[i % WORD_TINTS.length]}`}>
+                <dt lang={course.lang} className="max-w-full hyphens-auto break-words font-display text-sm sm:text-xl font-black leading-tight text-foreground">{word}</dt>
+                <dd className="text-xs sm:text-sm font-medium text-foreground/70">{en}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
+
+      <details className="group text-sm text-foreground">
+        {/* Enter here opens the tips; it must not reach the lesson's own Enter key. */}
+        <summary onKeyDown={e => e.key === 'Enter' && e.stopPropagation()} className="mx-auto flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-full px-4 py-2 font-bold hover:bg-card/60 [&::-webkit-details-marker]:hidden">
+          <Lightbulb className="h-4 w-4 shrink-0 text-amber-500" aria-hidden /> Tips <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
+        <ul className="mt-2 list-disc space-y-1.5 rounded-2xl bg-card/80 py-4 pl-9 pr-4 leading-relaxed">
+          {[...ex.howTo, ex.tip].map(line => (
+            <li key={line}>
+              {line}
+              <Nepali of={line} />
             </li>
           ))}
-        </ol>
-      </div>
-
-      <div className="flex gap-3 rounded-2xl bg-amber-50/55 backdrop-blur-md dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/60 p-4 text-sm text-amber-900 dark:text-amber-100">
-        <Lightbulb className="h-5 w-5 shrink-0 text-amber-500" />
-        <p className="leading-relaxed">
-          {ex.tip}
-          {listening && (course.exam === 'EPS_TOPIK' ? ' In the test every recording plays twice.' : ' In the test every recording plays only once.')}
-          <Nepali of={ex.tip} />
-        </p>
-      </div>
+          {listening && <li>{course.exam === 'EPS_TOPIK' ? 'In the test every recording plays twice.' : 'In the test every recording plays only once.'}</li>}
+        </ul>
+      </details>
     </div>
   );
 }
