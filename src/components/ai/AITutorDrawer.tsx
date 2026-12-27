@@ -7,6 +7,7 @@ import { api, ApiError, errorMessage } from '@/lib/api';
 import TutorText from './TutorText';
 import { canUseTutor, examLabel, isInstitutionStudent } from '@/lib/types';
 import AskInstitution from '@/components/common/AskInstitution';
+import Danfe from '@/components/common/Danfe';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -150,13 +151,7 @@ export default function AITutorDrawer() {
           <div className="flex items-center gap-3">
             {/* Danfe is the coach everywhere else in the app, so he is here too. */}
             <div className="relative h-10 w-10 shrink-0">
-              <img
-                src="/danfe-face.svg"
-                alt=""
-                width={40}
-                height={40}
-                className="h-10 w-10 rounded-full bg-sky-100 shadow-lg shadow-primary/25 dark:bg-sky-950"
-              />
+              <Danfe face className="h-10 w-10 rounded-full bg-sky-100 shadow-lg shadow-primary/25 dark:bg-sky-950" />
               <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-400 rounded-full border-2 border-card" />
             </div>
             <div>

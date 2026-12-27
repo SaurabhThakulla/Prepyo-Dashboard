@@ -7,7 +7,9 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/toast';
 import { api, ApiError, errorMessage } from '@/lib/api';
 import { formatExamDate } from '@/lib/dates';
-import { ExamType, ROLE_LABELS, UserRole } from '@/lib/types';
+import { formatPlanName } from '@/lib/subscriptions';
+import { REFERRAL_LABELS, START_LABELS, StudyGoal, formatScore, goalLabel, type OnboardingStart } from '@/components/onboarding/onboarding';
+import { ExamType, FRENCH_LEVELS, ROLE_LABELS, UserRole, japaneseTest, type JLPTLevel } from '@/lib/types';
 
 interface AdminUser {
   id: string;
@@ -25,16 +27,37 @@ interface AdminUser {
   createdAt: string;
   /** How they found Prepyo (youtube, instagram…), from onboarding; empty if not answered. */
   referralSource: string;
+  /** The other onboarding answers; empty when not asked or not answered. */
+  studyGoal?: StudyGoal | '';
+  targetScore?: number | null;
+  examDate?: string;
+  jlptLevel?: JLPTLevel;
+  natTest?: boolean;
+  frenchLevel?: string;
+  onboardingStart?: OnboardingStart | '';
+  onboardingPlan?: string;
+  onboarded?: boolean;
 }
 
-const REFERRAL_LABELS: Record<string, string> = {
-  youtube: 'YouTube',
-  instagram: 'Instagram',
-  tiktok: 'TikTok',
-  friends: 'Friends & family',
-  search: 'Google search',
-  other: 'Other',
-};
+/**
+ * What a learner answered at onboarding, as label and answer. Accounts from
+ * before the Danfe onboarding (no onboardingStart) were given a goal of
+ * "other" without being asked, so theirs is left out.
+ */
+export function onboardingAnswers(user: AdminUser): [string, string][] {
+  if (!user.onboarded) return [];
+  const exam = user.targetExam as ExamType;
+  const asked = Boolean(user.onboardingStart);
+  const answers: [string, string | undefined][] = [
+    ['Level', exam === 'JLPT' ? japaneseTest(user) : exam === 'FRENCH' ? FRENCH_LEVELS.find(level => level.id === user.frenchLevel)?.label : undefined],
+    ['Goal', user.studyGoal && (asked || user.studyGoal !== 'other') ? goalLabel(user.studyGoal) : undefined],
+    ['Target', user.targetScore != null ? formatScore(exam, user.targetScore) : asked ? 'Not sure yet' : undefined],
+    ['Exam date', user.examDate ? formatExamDate(user.examDate) : asked ? 'Not booked yet' : undefined],
+    ['Plan picked', user.onboardingPlan ? formatPlanName(user.onboardingPlan) : undefined],
+    ['Starts with', user.onboardingStart ? START_LABELS[user.onboardingStart] : undefined],
+  ];
+  return answers.filter((answer): answer is [string, string] => Boolean(answer[1]));
+}
 
 interface RoleCount {
   role: UserRole;
@@ -351,8 +374,11 @@ export default function AdminUsersPanel() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {users.map(user => (
-                <tr key={user.id} className="transition-colors hover:bg-muted/40">
+              {users.map(user => {
+                const answers = onboardingAnswers(user);
+                return (
+                <React.Fragment key={user.id}>
+                <tr className="transition-colors hover:bg-muted/40">
                   <td className="py-3 px-4 max-w-[280px]">
                     <div className="flex items-center gap-3">
                       <span
@@ -422,7 +448,23 @@ export default function AdminUsersPanel() {
                     </div>
                   </td>
                 </tr>
-              ))}
+                {answers.length > 0 && (
+                  <tr className="!border-t-0">
+                    <td colSpan={9} className="pb-3 pl-16 pr-4">
+                      <dl aria-label={`${user.name}'s onboarding answers`} className="flex flex-wrap gap-1.5 text-xs">
+                        {answers.map(([label, answer]) => (
+                          <div key={label} className="flex gap-1 rounded-lg bg-muted/60 px-2 py-1">
+                            <dt className="text-foreground/60">{label}:</dt>
+                            <dd className="font-semibold text-foreground">{answer}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </td>
+                  </tr>
+                )}
+                </React.Fragment>
+                );
+              })}
             </tbody>
           </table>
         </div>

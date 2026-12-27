@@ -1,199 +1,135 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  Camera,
-  Check,
-  CheckCircle2,
-  Crown,
-  Globe,
-  GraduationCap,
-  Lock,
-  LucideIcon,
-  ShieldCheck,
-  Smartphone,
-  Sparkles,
-  Users,
-  Video,
-  Zap,
-} from 'lucide-react';
+import { Check, Crown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
-  OnboardingNavigation,
+  Choice,
+  Choices,
+  DanfeSays,
+  OnboardingFooter,
   OnboardingLayout,
   OnboardingProgress,
-  OnboardingSidebar,
   OptionCard,
-  PlanLine,
-  QuestionHeader,
 } from '@/components/onboarding/OnboardingChrome';
+import { SOURCE_LOGOS } from '@/components/onboarding/SourceLogos';
+import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/toast';
 import { useApp } from '@/context/AppContext';
 import { CdsTrack, cdsApi, type NccWing } from '@/cds/cdsApi';
 import { CDS_TRACKS, NCC_WINGS } from '@/cds/cdsShared';
+import { hasLearnCourse } from '@/data/learnCourses';
 import { errorMessage } from '@/lib/api';
 import { useCheckoutOptions, useSubscriptionPlans } from '@/lib/hooks/useResources';
 import { paddlePriceFor, renewalNote } from '@/lib/paddle';
 import QRPaymentCheckoutDialog from '@/components/subscription/QRPaymentCheckoutDialog';
 import {
   DEFAULT_PLANS,
-  PLAN_TAGLINES,
   PLANS_ON_SALE,
   buildSubscriptionCards,
-  formatGradings,
   formatPlanName,
   formatPlanPrice,
   premiumPlanIdFor,
-  gradingsPeriodLabel,
   isPaidTier,
   planAccessDays,
-  planUsageTier,
 } from '@/lib/subscriptions';
-import { EXAM_LABELS, ExamType, FRENCH_LEVELS, FRENCH_TESTS, FrenchLevel, FrenchTest, SubscriptionPlan, SubscriptionTier, UserProfile, IELTSModule, ieltsModuleOf, skillsFor } from '@/lib/types';
+import { EXAM_LABELS, ExamType, FRENCH_LEVELS, FRENCH_TESTS, FrenchLevel, FrenchTest, JLPTLevel, SubscriptionPlan, SubscriptionTier, UserProfile, frenchTestLabel, ieltsModuleOf, japaneseTest } from '@/lib/types';
 import {
+  OnboardingStart,
+  REFERRAL_LABELS,
   SCORE_SCALE,
-  formatExamDate,
+  START_LABELS,
+  STUDY_GOALS,
+  StudyGoal,
+  daysUntil,
+  formatScore,
   inIndia,
+  isoDateAfterMonths,
+  runwayAdvice,
+  scoreLabel,
+  toIsoDate,
 } from '@/components/onboarding/onboarding';
 
-const STEPS = [
-  { id: 'welcome', pill: 'Your Exam Copilot', label: 'Welcome', tagline: "Let's build a plan that fits you." },
-  { id: 'exam', pill: 'Your Target', label: 'Your exam', tagline: 'Everything in Prepyo adapts to your exam.' },
-  { id: 'referral', pill: 'Discovery', label: 'How you found us', tagline: 'Help us learn how you discovered Prepyo.' },
-  { id: 'plan', pill: 'Your Plan', label: 'Choose a plan', tagline: 'Start free, and unlock more whenever you need it.' },
-] as const;
+type StepId = 'welcome' | 'exam' | 'test' | 'level' | 'referral' | 'goal' | 'score' | 'date' | 'benefits' | 'plan' | 'start';
 
-type StepId = (typeof STEPS)[number]['id'];
-
-const STEP_ICONS: Record<StepId, LucideIcon> = {
-  welcome: Sparkles,
-  exam: GraduationCap,
-  referral: Globe,
-  plan: Crown,
-};
-
-const EXAMS: { id: ExamType; name: string; scale: string; blurb: string }[] = [
-  {
-    id: 'IELTS',
-    name: 'IELTS',
-    scale: 'Bands 0–9',
-    blurb: 'Academic & General test modules with authentic Cambridge scoring.',
-  },
-  {
-    id: 'PTE',
-    name: 'PTE Academic',
-    scale: 'Scores 10–90',
-    blurb: 'Computer-based exam with fast, consistent scoring.',
-  },
-  {
-    id: 'EPS_TOPIK',
-    name: 'EPS-TOPIK',
-    scale: 'Scores 0–100',
-    blurb: 'The Korean test for work in South Korea under the Employment Permit System.',
-  },
-  {
-    id: 'JLPT',
-    name: 'JLPT / NAT N5 · N4',
-    scale: 'Scores 0–180',
-    blurb: 'The Japanese test for study and work in Japan. Pick N5 or N4 on Home; NAT-TEST 5Q and 4Q have the same sections.',
-  },
-  {
-    id: 'CDS',
-    name: 'CDS',
-    scale: 'Scores 0–300',
-    blurb: 'English, General Knowledge and Maths.',
-  },
-  {
-    id: 'NCC',
-    name: "NCC 'B' & 'C'",
-    scale: 'Written paper, 350 marks',
-    blurb: "The NCC 'B' and 'C' certificate written paper (Army Wing): common and Army subjects. The practical is done at camp.",
-  },
-  {
-    id: 'FRENCH',
-    name: 'TCF / TEF Canada',
-    scale: 'NCLC levels',
-    blurb: 'The French tests for moving to Canada. Pick TCF Canada or TEF Canada, and start at your level: Beginner, Intermediate or Advanced.',
-  },
+const EXAMS: { id: ExamType; name: string; scale: string; mark: string; tile: string }[] = [
+  { id: 'IELTS', name: 'IELTS', scale: 'Academic · bands 0–9', mark: 'Aa', tile: 'bg-rose-600' },
+  { id: 'PTE', name: 'PTE Academic', scale: 'Scores 10–90', mark: 'Pt', tile: 'bg-blue-600' },
+  { id: 'EPS_TOPIK', name: 'EPS-TOPIK', scale: 'Korean, for work in South Korea', mark: '한', tile: 'bg-emerald-600' },
+  { id: 'JLPT', name: 'JLPT / NAT / JFT', scale: 'Japanese, for study and work in Japan', mark: 'あ', tile: 'bg-red-600' },
+  { id: 'FRENCH', name: 'TCF / TEF Canada', scale: 'French, for moving to Canada', mark: 'Fr', tile: 'bg-sky-600' },
+  { id: 'CDS', name: 'CDS', scale: 'English, General Knowledge and Maths', mark: '★', tile: 'bg-emerald-600' },
+  { id: 'NCC', name: "NCC 'B' & 'C'", scale: 'Written paper, 350 marks', mark: '★', tile: 'bg-indigo-600' },
 ];
 
-/** The ends of each exam's scale, drawn under its card. */
-const SCALE_ENDS: Record<ExamType, [string, string]> = {
-  IELTS: ['0', '9'],
-  PTE: ['10', '90'],
-  EPS_TOPIK: ['0', '100'],
-  JLPT: ['0', '180'],
-  CDS: ['0', '300'],
-  NCC: ['0', '350'],
-  FRENCH: ['A1', 'C2'],
+/** What Prepyo gives a learner of each language exam, on the "Here's what you'll get" screen. */
+const BENEFITS: Partial<Record<ExamType, [icon: string, title: string, text: string][]>> = {
+  IELTS: [
+    ['🗣️', 'Practise all 4 skills', 'Speaking, writing, reading and listening'],
+    ['⚡', 'Band feedback in seconds', 'See your band and what to fix'],
+    ['⏱️', 'Full mock tests', 'Sit the whole test before the real one'],
+  ],
+  PTE: [
+    ['🧩', 'Every task type', 'Practise each one as it comes in the test'],
+    ['⚡', 'Scored in seconds', 'On the same 10–90 scale'],
+    ['⏱️', 'Full mock tests', 'Sit the whole test before the real one'],
+  ],
+  EPS_TOPIK: [
+    ['🧩', 'All 16 official task types', 'Reading and listening'],
+    ['📖', 'Learn Korean from Hangul', 'One small lesson at a time'],
+    ['⏱️', 'Full mock tests', 'Sit the whole test before the real one'],
+  ],
+  JLPT: [
+    ['🧩', 'Practice for your level', 'Vocabulary, grammar, reading and listening'],
+    ['📖', 'Learn Japanese from kana', 'One small lesson at a time'],
+    ['⏱️', 'Full mock tests', 'Sit the whole test before the real one'],
+  ],
+  FRENCH: [
+    ['🗣️', 'Practise all 4 skills', 'Speaking, writing, reading and listening'],
+    ['📖', 'Learn French from its sounds', 'One small lesson at a time'],
+    ['🧭', 'A free level check', 'See your NCLC level in every skill'],
+  ],
 };
 
-/** Exam-step look, and what Prepyo gives you for each exam. */
-const EXAM_STYLE: Record<
-  ExamType,
-  { facts: string[]; tile: string; soft: string; wash: string; bar: string }
-> = {
-  IELTS: {
-    facts: ['All 4 skills', 'Band feedback in seconds'],
-    tile: 'bg-rose-600 text-white',
-    soft: 'bg-rose-50 text-rose-700',
-    wash: 'from-rose-50',
-    bar: 'bg-rose-500',
-  },
-  PTE: {
-    facts: ['Every task type', 'Scored in seconds'],
-    tile: 'bg-blue-600 text-white',
-    soft: 'bg-blue-50 text-blue-700',
-    wash: 'from-blue-50',
-    bar: 'bg-blue-600',
-  },
-  EPS_TOPIK: {
-    facts: ['All 16 official task types', 'Reading & listening'],
-    tile: 'bg-emerald-600 text-white',
-    soft: 'bg-emerald-50 text-emerald-700',
-    wash: 'from-emerald-50',
-    bar: 'bg-emerald-600',
-  },
-  JLPT: {
-    facts: ['Every N5 and N4 task type', 'Learn Japanese from kana'],
-    tile: 'bg-red-600 text-white',
-    soft: 'bg-red-50 text-red-700',
-    wash: 'from-red-50',
-    bar: 'bg-red-600',
-  },
-  CDS: {
-    facts: ['Negative marking'],
-    tile: 'bg-emerald-600 text-white',
-    soft: 'bg-emerald-50 text-emerald-700',
-    wash: 'from-emerald-50',
-    bar: 'bg-emerald-600',
-  },
-  NCC: {
-    facts: ['Written paper'],
-    tile: 'bg-indigo-600 text-white',
-    soft: 'bg-indigo-50 text-indigo-700',
-    wash: 'from-indigo-50',
-    bar: 'bg-indigo-600',
-  },
-  FRENCH: {
-    facts: ['All 4 skills', 'Beginner to advanced'],
-    tile: 'bg-sky-600 text-white',
-    soft: 'bg-sky-50 text-sky-700',
-    wash: 'from-sky-50',
-    bar: 'bg-sky-600',
-  },
+const GOAL_REPLIES: Record<StudyGoal, string> = {
+  university: "Let's get you that admission!",
+  migration: "Let's get you there!",
+  work: "Let's get you job-ready!",
+  other: "Every goal counts. Let's go!",
 };
 
-const REFERRAL_OPTIONS: { id: string; label: string; icon: LucideIcon; blurb: string }[] = [
-  { id: 'youtube', label: 'YouTube', icon: Video, blurb: 'Videos, tutorials, or student reviews' },
-  { id: 'instagram', label: 'Instagram', icon: Camera, blurb: 'Posts, reels, or stories' },
-  { id: 'tiktok', label: 'TikTok', icon: Smartphone, blurb: 'Short videos or creator recommendations' },
-  { id: 'friends', label: 'Friends & Family', icon: Users, blurb: 'Word of mouth from friends or fellow aspirants' },
-  { id: 'search', label: 'Google Search', icon: Globe, blurb: 'Searching for exam prep or mock tests' },
-  { id: 'other', label: 'Other', icon: Sparkles, blurb: 'Community groups, blogs, or events' },
+const JAPANESE_TESTS: (Choice<string> & { level: JLPTLevel; nat: boolean })[] = [
+  { id: 'N5', level: 'N5', nat: false, label: 'JLPT N5', note: 'New to Japanese' },
+  { id: 'N4', level: 'N4', nat: false, label: 'JLPT N4', note: 'You know the basics' },
+  { id: 'nat-N5', level: 'N5', nat: true, label: 'NAT-TEST 5Q', note: 'Same level as JLPT N5' },
+  { id: 'nat-N4', level: 'N4', nat: true, label: 'NAT-TEST 4Q', note: 'Same level as JLPT N4' },
+  { id: 'JFT', level: 'JFT', nat: false, label: 'JFT-Basic', note: 'For the Specified Skilled Worker visa' },
 ];
+
+const STARTS: { id: OnboardingStart; note: string; icon: string; path: string }[] = [
+  { id: 'lesson', note: 'Begin with the easiest lesson of the course', icon: '📖', path: '/learn' },
+  { id: 'level-check', note: 'About 47 minutes, all 4 skills', icon: '🧭', path: '/diagnostic' },
+  { id: 'practice', note: 'Try the real task types one by one', icon: '✏️', path: '/practice/tasks' },
+  { id: 'mock', note: 'See where you stand today', icon: '⏱️', path: '/mocks' },
+];
+
+const DATE_MONTHS = [1, 2, 3, 6];
 
 const examName = (exam: ExamType) => (exam === 'PTE' ? 'PTE Academic' : EXAM_LABELS[exam]);
 
+/** Signal bars, like a phone's: how far along a level is, out of three. */
+const Bars = ({ filled }: { filled: number }) => (
+  <span className="flex items-end gap-1">
+    {[1, 2, 3].map(bar => (
+      <span key={bar} style={{ height: 6 + bar * 6 }} className={`w-1.5 rounded-sm ${bar <= filled ? 'bg-primary' : 'bg-muted-foreground/25'}`} />
+    ))}
+  </span>
+);
+
+/**
+ * The first run: Danfe asks one question a screen and answers back. The
+ * language exams get the whole set; CDS and NCC only their exam, how they
+ * found Prepyo and the plan. Everything is saved at the end, in one request.
+ */
 export default function OnboardingFlow({
   user,
   onDone,
@@ -218,16 +154,20 @@ export default function OnboardingFlow({
   const currentPaidPlan: SubscriptionTier | null = user.paidPlanActive ? user.planId : null;
 
   const [stepIndex, setStepIndex] = useState(0);
-  const [direction, setDirection] = useState<1 | -1>(1);
   const [exam, setExam] = useState<ExamType | null>(null);
   // IMA, INA and AFA sit three CDS papers; OTA two. Changeable later on Home.
   const [cdsTrack, setCdsTrack] = useState<CdsTrack>('ima');
   const [nccWing, setNccWing] = useState<NccWing>('army');
-  // The French test and the learner's own level; both changeable later.
-  const [frenchTest, setFrenchTest] = useState<FrenchTest>('TCF_CANADA');
-  const [frenchLevel, setFrenchLevel] = useState<FrenchLevel>('beginner');
-  const ieltsModule: IELTSModule = ieltsModuleOf(user);
+  // The French test and level, and the Japanese test; all changeable later on Home.
+  const [frenchTest, setFrenchTest] = useState<FrenchTest | null>(null);
+  const [frenchLevel, setFrenchLevel] = useState<FrenchLevel | null>(null);
+  const [japanese, setJapanese] = useState<string | null>(null);
   const [referralSource, setReferralSource] = useState<string | null>(null);
+  const [studyGoal, setStudyGoal] = useState<StudyGoal | null>(null);
+  // A score as text, or 'unsure'; a day (YYYY-MM-DD), or 'unbooked'.
+  const [score, setScore] = useState<string | null>(null);
+  const [examDate, setExamDate] = useState<string | null>(null);
+  const [start, setStart] = useState<OnboardingStart | null>(null);
   const [planId, setPlanId] = useState<string | null>(currentPaidPlan ?? 'free');
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -235,7 +175,6 @@ export default function OnboardingFlow({
   const [paymentSubmitted, setPaymentSubmitted] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
-  const steps = STEPS;
   // India is offered UPSC CDS and NCC; everywhere else, every exam but those two.
   const exams = useMemo(() => EXAMS.filter(option => (option.id === 'CDS' || option.id === 'NCC') === inIndia()), []);
   // With one exam on offer (UPSC CDS in India) it is chosen already, so its academy question shows at once.
@@ -243,7 +182,6 @@ export default function OnboardingFlow({
     if (exams.length === 1 && !exam) chooseExam(exams[0].id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [exams]);
-  const step = steps[stepIndex];
   const firstName = user.name?.trim().split(/\s+/)[0] || 'there';
   const chosen: ExamType = exam ?? 'PTE';
 
@@ -359,20 +297,73 @@ export default function OnboardingFlow({
   const checkoutOptions = useCheckoutOptions();
   const cardCheckout = isFrench && selectedPlan !== null && Boolean(paddlePriceFor(selectedPlan.id, checkoutOptions.data));
 
-  const canContinue = (() => {
-    switch (step.id) {
-      case 'welcome':
-        return true;
-      case 'exam':
-        return exam !== null;
-      case 'referral':
-        return referralSource !== null;
-      case 'plan':
-        return selectedPlan !== null;
-      default:
-        return true;
-    }
-  })();
+  const japaneseChoice = JAPANESE_TESTS.find(option => option.id === japanese);
+  const steps: StepId[] = isCds || isNcc
+    ? ['welcome', 'exam', 'referral', 'plan']
+    : [
+        'welcome',
+        'exam',
+        ...(isFrench ? (['test', 'level'] as const) : chosen === 'JLPT' ? (['level'] as const) : []),
+        'referral',
+        // EPS-TOPIK is only taken for work.
+        ...(chosen === 'EPS_TOPIK' ? [] : (['goal'] as const)),
+        // JFT-Basic is pass or fail on a scale of its own, so there is no target to choose.
+        ...(chosen === 'JLPT' && japanese === 'JFT' ? [] : (['score'] as const)),
+        'date',
+        'benefits',
+        'plan',
+        'start',
+      ];
+  const step = steps[stepIndex];
+  const last = stepIndex === steps.length - 1;
+
+  const testName = chosen === 'JLPT' && japaneseChoice
+    ? japaneseTest({ jlptLevel: japaneseChoice.level, natTest: japaneseChoice.nat })
+    : isFrench && frenchTest
+      ? frenchTestLabel(frenchTest)
+      : examName(chosen);
+  // N4 passes at 90 out of 180, N5 at 80.
+  const scores = chosen === 'JLPT' && japaneseChoice?.level === 'N4' ? [90, 100, 120, 140] : SCORE_SCALE[chosen].presets;
+  const days = examDate && examDate !== 'unbooked' ? daysUntil(examDate) : null;
+  const starts = STARTS.filter(
+    option => (option.id !== 'lesson' || hasLearnCourse(chosen)) && (option.id !== 'level-check' || isFrench),
+  );
+
+  /** What Danfe says on a step: his question, then his reply once it is answered. */
+  const says: Record<StepId, string> = {
+    welcome: `Namaste, ${firstName}! I'm Danfe. A few quick questions and we can start.`,
+    exam: exam ? `${examName(exam)} it is! Be sure: it can't be changed after setup.` : 'Which exam are you preparing for?',
+    test: frenchTest ? `${frenchTestLabel(frenchTest)}, great choice!` : 'Which test will you take?',
+    level: isFrench
+      ? frenchLevel ? "Okay, we'll build on what you know!" : 'How much French do you know?'
+      : japaneseChoice ? `${testName}. We'll start right there!` : 'Which Japanese test are you taking?',
+    referral: referralSource ? 'Good to know, thank you!' : 'How did you hear about Prepyo?',
+    goal: studyGoal ? GOAL_REPLIES[studyGoal] : `Why are you taking ${testName}?`,
+    score: score === 'unsure'
+      ? "No problem. You can set it later on Home."
+      : score ? `${formatScore(chosen, Number(score))}. Let's aim for it together!` : 'What score do you need?',
+    date: examDate === 'unbooked'
+      ? 'No rush. Add the date on Home once you book.'
+      : days === null ? 'When is your exam?' : days < 0 ? 'That day has passed. Pick an upcoming one.' : runwayAdvice(days),
+    benefits: "Here's what you'll get!",
+    plan: 'Choose your plan. You can start free!',
+    start: start ? "Perfect. Let's go!" : 'Where do you want to start?',
+  };
+
+  const answered: Record<StepId, boolean> = {
+    welcome: true,
+    exam: exam !== null,
+    test: frenchTest !== null,
+    level: isFrench ? frenchLevel !== null : japanese !== null,
+    referral: referralSource !== null,
+    goal: studyGoal !== null,
+    score: score !== null,
+    date: examDate === 'unbooked' || (days !== null && days >= 0),
+    benefits: true,
+    plan: selectedPlan !== null,
+    start: start !== null,
+  };
+  const canContinue = answered[step] && !saving;
 
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -386,44 +377,49 @@ export default function OnboardingFlow({
     headingRef.current?.focus({ preventScroll: true });
   }, [stepIndex]);
 
-  const go = (next: number) => {
-    if (next < 0 || next >= steps.length || next === stepIndex) return;
-    setDirection(next > stepIndex ? 1 : -1);
-    setStepIndex(next);
+  const next = () => {
+    if (!canContinue) return;
+    if (last) void finish();
+    else setStepIndex(stepIndex + 1);
   };
+  const back = () => setStepIndex(Math.max(0, stepIndex - 1));
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
-      if (event.key === 'ArrowRight' && canContinue) {
-        if (stepIndex === steps.length - 1) {
-          void finish('/dashboard');
-        } else {
-          go(stepIndex + 1);
-        }
-      }
-      if (event.key === 'ArrowLeft' && stepIndex > 0) go(stepIndex - 1);
+      if (checkoutModalOpen || (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
+      if (event.key === 'ArrowRight') next();
+      if (event.key === 'ArrowLeft') back();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  const chooseExam = (next: ExamType) => {
-    if (next === exam) return;
-    setExam(next);
-    if (next === 'CDS') {
+  const chooseExam = (nextExam: ExamType) => {
+    if (nextExam === exam) return;
+    setExam(nextExam);
+    // Answers that belong to the exam before.
+    setScore(null);
+    setStart(null);
+    if (nextExam === 'CDS') {
       setPlanId('cds_monthly');
-    } else if (next === 'NCC') {
+    } else if (nextExam === 'NCC') {
       setPlanId('ncc_monthly');
-    } else if (next === 'FRENCH') {
+    } else if (nextExam === 'FRENCH') {
       setPlanId('free');
     } else {
-      setPlanId(premiumPlanIdFor(next, currentPaidPlan));
+      setPlanId(premiumPlanIdFor(nextExam, currentPaidPlan));
     }
   };
 
-  const finish = async (path: string) => {
+  const chooseJapanese = (id: string) => {
+    if (id === japanese) return;
+    setJapanese(id);
+    // The scores on offer follow the level.
+    setScore(null);
+  };
+
+  const finish = async () => {
     if (exam && typeof setActiveExam === 'function') {
       void setActiveExam(exam);
     }
@@ -435,18 +431,21 @@ export default function OnboardingFlow({
     if (saving || !exam) return;
     setSaving(true);
     setSaveError(null);
+    const language = !isCds && !isNcc;
     try {
       await completeOnboarding({
         targetExam: exam,
-        ...(exam === 'IELTS' ? { targetModule: ieltsModule } : {}),
-        ...(exam === 'FRENCH' ? { frenchTest, frenchLevel } : {}),
-        targetScore: SCORE_SCALE[exam]?.fallback ?? 65,
-        studyGoal: exam === 'CDS' || exam === 'NCC' ? 'work' : 'other',
+        ...(exam === 'IELTS' ? { targetModule: ieltsModuleOf(user) } : {}),
+        ...(isFrench && frenchTest && frenchLevel ? { frenchTest, frenchLevel } : {}),
+        ...(exam === 'JLPT' && japaneseChoice ? { jlptLevel: japaneseChoice.level, natTest: japaneseChoice.nat } : {}),
+        // CDS and NCC are not asked for a target: they start on the usual one.
+        ...(!language ? { targetScore: SCORE_SCALE[exam].fallback } : steps.includes('score') && score !== 'unsure' ? { targetScore: Number(score) } : {}),
+        ...(language && examDate && examDate !== 'unbooked' ? { examDate } : {}),
+        ...(!language ? { studyGoal: 'work' as const } : steps.includes('goal') && studyGoal ? { studyGoal } : {}),
         destination: exam === 'EPS_TOPIK' ? 'south-korea' : exam === 'JLPT' ? 'japan' : exam === 'FRENCH' ? 'canada' : 'other',
-        priorAttempt: 'first',
-        focusSkill: skillsFor(exam)[0] ?? 'reading',
-        dailyMinutes: 30,
         ...(referralSource ? { referralSource } : {}),
+        ...(planId ? { onboardingPlan: planId } : {}),
+        ...(start ? { onboardingStart: start } : {}),
       });
       if (exam === 'NCC') {
         await cdsApi.setWing(nccWing).catch(() =>
@@ -458,9 +457,9 @@ export default function OnboardingFlow({
           toast.warning('Your CDS route was not saved', 'Choose IMA · INA · AFA or OTA on Home.'),
         );
       }
-      toast.success(`You're set for ${examName(exam)}`, 'Your plan is on your dashboard.');
+      toast.success(`You're set for ${testName}`, 'Your plan is on your dashboard.');
       onDone();
-      navigate(path);
+      navigate(STARTS.find(option => option.id === start)?.path ?? '/dashboard');
     } catch (err) {
       setSaveError(errorMessage(err));
     } finally {
@@ -468,193 +467,50 @@ export default function OnboardingFlow({
     }
   };
 
-  const progress = `${((stepIndex + 1) / steps.length) * 100}%`;
-  const selectedReferralLabel = REFERRAL_OPTIONS.find(o => o.id === referralSource)?.label ?? null;
-
-  const planLines: PlanLine[] = [
-    { label: 'Exam', icon: GraduationCap, value: exam ? examName(exam) : null },
-    { label: 'Found via', icon: Globe, value: selectedReferralLabel },
-    { label: 'Plan', icon: Crown, value: selectedPlan ? selectedPlan.name : null },
-  ];
-  const slide = direction === 1 ? 'motion-safe:slide-in-from-right-8' : 'motion-safe:slide-in-from-left-8';
-
   return (
     <OnboardingLayout>
-      <OnboardingSidebar steps={steps} stepIndex={stepIndex} plan={planLines} />
+      <OnboardingProgress
+        current={stepIndex + 1}
+        total={steps.length}
+        onBack={stepIndex > 0 ? back : undefined}
+        onExit={preview ? onDone : undefined}
+      />
 
-      {/* Main Flow Content Container */}
-      <div
-        className="flex min-w-0 flex-1 flex-col justify-between overflow-y-auto"
-        style={{
-          backgroundImage:
-            'radial-gradient(60rem 28rem at 50% -8rem, rgba(59,130,246,0.13), transparent 70%), radial-gradient(#d9e2f5 1px, transparent 1px)',
-          backgroundSize: 'auto, 22px 22px',
-        }}
-      >
-        <OnboardingProgress
-          current={stepIndex + 1}
-          total={steps.length}
-          progress={progress}
-          onExit={preview ? onDone : undefined}
-        />
+      <main className="min-h-0 flex-1 overflow-y-auto">
+        <div
+          className={`mx-auto flex min-h-full w-full max-w-5xl flex-col gap-6 px-4 pb-8 pt-2 sm:gap-8 sm:px-8 ${step === 'welcome' ? 'items-center justify-center' : ''}`}
+        >
+          {/* The same Danfe from question to question, so he moves between poses instead of starting over. */}
+          <DanfeSays
+            key={step === 'welcome' ? 'greeting' : 'asking'}
+            text={says[step]}
+            centered={step === 'welcome'}
+            happy={step === 'benefits' || (answered[step] && step !== 'welcome' && step !== 'plan')}
+            headingRef={headingRef}
+          />
 
-        {/* Content Body: Centered Container */}
-        {/* Phones start at the top: centring a short step on a tall screen leaves a gap above it. */}
-        <main className="mx-auto flex w-full max-w-5xl flex-1 justify-center px-4 py-5 sm:px-8 sm:py-8 lg:px-12">
-          <div className="flex w-full flex-col items-center justify-start sm:my-auto sm:justify-center sm:py-4">
-            <div
-              key={step.id}
-              className={`flex w-full justify-center motion-safe:animate-in motion-safe:fade-in duration-300 ${slide}`}
-            >
-              {/* Step 1: Welcome Screen */}
-              {step.id === 'welcome' && (
-                <div className="grid w-full max-w-4xl items-center gap-5 sm:gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-12">
-                  <div>
-                    <span className="mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-white sm:mb-5 sm:h-16 sm:w-16 sm:rounded-3xl shadow-[0_18px_40px_-20px_rgba(37,99,235,0.6)] ring-1 ring-blue-100 motion-safe:animate-onboarding-pop">
-                      <img src="/prepyo-mark.webp" alt="" className="h-7 w-7 object-contain sm:h-9 sm:w-9" />
-                    </span>
-                    <h2
-                      ref={headingRef}
-                      id="onboarding-title"
-                      tabIndex={-1}
-                      className="font-display text-[2rem] font-extrabold leading-tight tracking-tight text-slate-900 outline-none sm:text-5xl"
-                    >
-                      Namaste,{' '}
-                      <span className="text-blue-600">
-                        {firstName}!
-                      </span>
-                    </h2>
-                    <p className="mt-2 max-w-md text-sm leading-relaxed text-slate-500 sm:mt-3 sm:text-base">
-                      Welcome to Prepyo. Just 3 quick questions and your personalized study workspace and practice hub will be ready.
-                    </p>
-
-                    {/* The same three steps as the card beside it, so phones skip them. */}
-                    <div className="mt-6 hidden flex-wrap gap-2 sm:flex">
-                      {[
-                        { icon: GraduationCap, label: 'Choose exam' },
-                        { icon: Globe, label: 'Where you found us' },
-                        { icon: ShieldCheck, label: 'Start free' },
-                      ].map(item => (
-                        <span
-                          key={item.label}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm"
-                        >
-                          <item.icon className="h-3.5 w-3.5 text-blue-600" />
-                          {item.label}
+          {step !== 'welcome' && (
+            <div key={step} className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 duration-500">
+              {step === 'exam' && (
+                <div className="space-y-4">
+                  <Choices
+                    label="Which exam are you preparing for?"
+                    value={exam}
+                    onChange={chooseExam}
+                    options={exams.map(option => ({
+                      id: option.id,
+                      label: option.name,
+                      note: option.scale,
+                      icon: (
+                        <span className={`grid h-10 w-10 place-items-center rounded-xl text-base font-black text-white ${option.tile}`}>
+                          {option.mark}
                         </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="relative overflow-hidden rounded-3xl bg-blue-800 bg-gradient-to-br from-[#2a56cf] via-blue-700 to-[#132e7d] p-5 text-white sm:rounded-[2rem] sm:p-7 shadow-[0_30px_60px_-30px_rgba(29,78,216,0.8)]">
-                    <span aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full border-[26px] border-white/10" />
-                    <span className="relative text-[11px] font-bold uppercase tracking-wider text-sky-200">How it works</span>
-                    <ol className="relative mt-4 space-y-4 sm:mt-5 sm:space-y-5">
-                      {[
-                        { icon: GraduationCap, title: 'Pick your exam', text: exams.map(option => option.name).join(', ') + '.' },
-                        { icon: Globe, title: 'Tell us how you found us', text: 'YouTube, Instagram, TikTok, friends or search.' },
-                        { icon: Zap, title: 'Start your practice', text: 'Unlock daily sub-tests, full mocks and instant feedback.' },
-                      ].map((item, index, all) => (
-                        <li key={item.title} className="relative flex gap-3.5">
-                          {index < all.length - 1 && (
-                            <span aria-hidden className="absolute left-[19px] top-11 h-[calc(100%-1.75rem)] w-px bg-white/20" />
-                          )}
-                          <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/[0.12] text-white ring-1 ring-white/15">
-                            <item.icon className="h-[18px] w-[18px]" />
-                            <span className="absolute -right-1 -top-1 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-sky-300 text-xs font-bold text-[#0d1f5c] ring-2 ring-blue-700">
-                              {index + 1}
-                            </span>
-                          </span>
-                          <div className="pt-0.5">
-                            <span className="block text-sm font-bold text-white">{item.title}</span>
-                            <span className="mt-0.5 block text-xs leading-relaxed text-white/70">{item.text}</span>
-                          </div>
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
-                </div>
-              )}
-
-              {/* Step 2: Choose Exam */}
-              {step.id === 'exam' && (
-                <div className="w-full max-w-4xl space-y-4 sm:space-y-5">
-                  <QuestionHeader
-                    badge={step.label}
-                    icon={STEP_ICONS[step.id]}
-                    headingRef={headingRef}
-                    title="Which exam are you preparing for?"
-                    subtitle="Your practice, mock tests and scoring are all built around it."
+                      ),
+                    }))}
                   />
 
-                  {/* One long row per exam, on phones and desktop: name and scale, the blurb and tags (sm up), the score scale (lg up). */}
-                  <div className="grid gap-2.5 sm:gap-3">
-                    {exams.map(option => {
-                      const style = EXAM_STYLE[option.id];
-                      const selected = option.id === exam;
-                      const ielts = option.id === 'IELTS';
-                      return (
-                        <OptionCard
-                          key={option.id}
-                          selected={selected}
-                          onClick={() => chooseExam(option.id)}
-                          className="overflow-hidden rounded-2xl p-3.5 sm:rounded-3xl sm:px-5 sm:py-4"
-                        >
-                          <span
-                            aria-hidden
-                            className={`pointer-events-none absolute inset-0 bg-gradient-to-r ${style.wash} via-transparent to-transparent transition-opacity duration-300 ${
-                              selected ? 'opacity-100' : 'opacity-0 group-hover:opacity-70'
-                            }`}
-                          />
-                          <span className="relative flex items-center gap-3 sm:gap-5">
-                            <span className="min-w-0 flex-1 sm:w-48 sm:flex-none">
-                              <span className="block font-display text-lg font-bold leading-tight text-slate-900 sm:text-xl">{option.name}</span>
-                              <span className="mt-0.5 block text-xs font-semibold text-slate-500">{option.scale}</span>
-                              <span className="mt-1 block truncate text-[11px] text-slate-400 sm:hidden">{style.facts.join(' · ')}</span>
-                            </span>
-                            <span className="hidden min-w-0 flex-1 sm:block">
-                              <span className="block text-xs leading-relaxed text-slate-500">{option.blurb}</span>
-                              <span className="mt-2 flex flex-wrap gap-1.5">
-                                {style.facts.map(fact => (
-                                  <span
-                                    key={fact}
-                                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${selected ? style.soft : 'bg-slate-100 text-slate-500'}`}
-                                  >
-                                    {fact}
-                                  </span>
-                                ))}
-                              </span>
-                            </span>
-                            <span aria-hidden className="hidden w-32 shrink-0 lg:block">
-                              <span className="flex items-end gap-[2px]">
-                                {Array.from({ length: ielts ? 11 : 17 }).map((_, i, all) => (
-                                  <span
-                                    key={i}
-                                    style={{ height: `${5 + (i / (all.length - 1)) * 13}px` }}
-                                    className={`flex-1 rounded-sm transition-colors ${selected ? style.bar : 'bg-slate-200 group-hover:bg-slate-300'}`}
-                                  />
-                                ))}
-                              </span>
-                              <span className="mt-1 flex justify-between text-[11px] font-bold text-slate-400">
-                                <span>{SCALE_ENDS[option.id][0]}</span>
-                                <span>{SCALE_ENDS[option.id][1]}</span>
-                              </span>
-                            </span>
-                            <span
-                              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-all duration-200 ${
-                                selected ? `${style.tile} border-transparent` : 'border-slate-200 bg-white'
-                              }`}
-                            >
-                              {selected && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
-                            </span>
-                          </span>
-                        </OptionCard>
-                      );
-                    })}
-                  </div>
-
                   {exam === 'CDS' && (
-                    <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3 sm:p-4">
+                    <div className="mx-auto max-w-lg">
                       <ChoiceRow
                         label="Academy"
                         hint="Sets which papers you practise."
@@ -667,7 +523,7 @@ export default function OnboardingFlow({
                   )}
 
                   {exam === 'NCC' && (
-                    <div className="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-3 sm:p-4">
+                    <div className="mx-auto max-w-lg">
                       <ChoiceRow
                         label="Wing"
                         hint="Adds your wing's own subjects."
@@ -678,112 +534,120 @@ export default function OnboardingFlow({
                       />
                     </div>
                   )}
-
-                  {exam === 'FRENCH' && (
-                    <div className="space-y-4 rounded-2xl border border-sky-200 bg-sky-50/60 p-3 sm:p-4">
-                      <ChoiceRow
-                        label="Test"
-                        hint="Both are accepted for Canadian immigration."
-                        tone="sky"
-                        value={frenchTest}
-                        onChange={setFrenchTest}
-                        options={FRENCH_TESTS.map(test => ({ id: test.id, label: test.label, note: test.body }))}
-                      />
-                      <ChoiceRow
-                        label="Your level"
-                        hint="Where you start. You can change it later."
-                        tone="sky"
-                        value={frenchLevel}
-                        onChange={setFrenchLevel}
-                        options={FRENCH_LEVELS.map(level => ({ id: level.id, label: level.label, note: `${level.cefr} · aim ${level.goal}` }))}
-                      />
-                    </div>
-                  )}
-
-                  {exam === 'IELTS' && (
-                    <p className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
-                      <span className="font-bold text-slate-900">IELTS Academic</span>: the test universities and student visas ask for.
-                    </p>
-                  )}
-
-                  <div className="flex items-center gap-3 rounded-2xl border border-amber-200/70 bg-amber-50/60 px-4 py-3 text-xs text-amber-900">
-                    <Lock className="h-4 w-4 shrink-0 text-amber-600" />
-                    <p>
-                      <span className="font-bold">Choose carefully:</span> your exam can&apos;t be changed after setup, so pick the one you&apos;re sitting.
-                    </p>
-                  </div>
                 </div>
               )}
 
-              {/* Step 3: Referral / How you found us */}
-              {step.id === 'referral' && (
-                <div className="w-full max-w-3xl space-y-4 sm:space-y-5">
-                  <QuestionHeader
-                    badge={step.label}
-                    icon={STEP_ICONS[step.id]}
-                    headingRef={headingRef}
-                    title="Where did you hear about us?"
-                    subtitle="Help us understand how students and aspirants discover Prepyo."
-                  />
+              {step === 'test' && (
+                <Choices
+                  label="Which test will you take?"
+                  value={frenchTest}
+                  onChange={setFrenchTest}
+                  options={FRENCH_TESTS.map(test => ({ id: test.id, label: test.label, note: test.body }))}
+                />
+              )}
 
-                  {/* One long row per source, on phones and desktop: icon, name and blurb, the check on the right. */}
-                  <div className="grid gap-2.5 sm:gap-3">
-                    {REFERRAL_OPTIONS.map(option => {
-                      const Icon = option.icon;
-                      const selected = referralSource === option.id;
-                      return (
-                        <button
-                          key={option.id}
-                          type="button"
-                          aria-pressed={selected}
-                          onClick={() => setReferralSource(option.id)}
-                          className={`group flex items-center gap-3 rounded-2xl border p-3 text-left transition-all duration-200 sm:gap-4 sm:px-4 sm:py-3.5 ${
-                            selected
-                              ? 'border-blue-600 bg-blue-50/50 shadow-sm ring-1 ring-blue-600/20'
-                              : 'border-slate-200/80 bg-white hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md'
-                          }`}
-                        >
-                          <span
-                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors sm:h-10 sm:w-10 ${
-                              selected ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 group-hover:bg-blue-50 group-hover:text-blue-600'
-                            }`}
-                          >
-                            <Icon className="h-[18px] w-[18px] sm:h-5 sm:w-5" />
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <span className="block font-display text-sm font-bold leading-snug text-slate-900 sm:text-base">{option.label}</span>
-                            <span className="mt-0.5 block truncate text-xs text-slate-500">{option.blurb}</span>
-                          </div>
-                          <span
-                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-all ${
-                              selected ? 'border-blue-600 bg-blue-600' : 'border-slate-300 bg-white'
-                            }`}
-                          >
-                            {selected && <div className="h-2 w-2 rounded-full bg-white" />}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
+              {step === 'level' && isFrench && (
+                <Choices
+                  label="How much French do you know?"
+                  value={frenchLevel}
+                  onChange={setFrenchLevel}
+                  options={FRENCH_LEVELS.map((level, index) => ({
+                    id: level.id,
+                    label: level.label,
+                    note: `${level.cefr} · aim ${level.goal}`,
+                    icon: <Bars filled={index + 1} />,
+                  }))}
+                />
+              )}
+
+              {step === 'level' && !isFrench && (
+                <Choices label="Which Japanese test are you taking?" value={japanese} onChange={chooseJapanese} options={JAPANESE_TESTS} />
+              )}
+
+              {step === 'referral' && (
+                <Choices
+                  label="How did you hear about Prepyo?"
+                  value={referralSource}
+                  onChange={setReferralSource}
+                  options={Object.entries(REFERRAL_LABELS).map(([id, label]) => ({ id, label, icon: SOURCE_LOGOS[id] }))}
+                />
+              )}
+
+              {step === 'goal' && (
+                <Choices
+                  label={`Why are you taking ${testName}?`}
+                  value={studyGoal}
+                  onChange={setStudyGoal}
+                  options={STUDY_GOALS.map(goal => ({ id: goal.id, label: goal.label, note: goal.detail, icon: goal.emoji }))}
+                />
+              )}
+
+              {step === 'score' && (
+                <Choices
+                  label="What score do you need?"
+                  value={score}
+                  onChange={setScore}
+                  options={[
+                    ...scores.map(value => ({
+                      id: String(value),
+                      label: formatScore(chosen, value),
+                      note: isFrench ? undefined : scoreLabel(chosen, value),
+                    })),
+                    { id: 'unsure', label: "I'm not sure yet" },
+                  ]}
+                />
+              )}
+
+              {step === 'date' && (
+                <div className="space-y-4">
+                  <Choices
+                    label="When is your exam?"
+                    value={examDate}
+                    onChange={setExamDate}
+                    options={[
+                      ...DATE_MONTHS.map(months => ({
+                        id: isoDateAfterMonths(months),
+                        label: months === 1 ? 'In about a month' : `In about ${months} months`,
+                      })),
+                      { id: 'unbooked', label: 'Not booked yet' },
+                    ]}
+                  />
+                  <label className="mx-auto flex max-w-3xl flex-wrap items-center gap-3 text-sm font-bold">
+                    I know the exact date
+                    <Input
+                      type="date"
+                      min={toIsoDate(new Date())}
+                      value={examDate && examDate !== 'unbooked' ? examDate : ''}
+                      onChange={event => setExamDate(event.target.value || null)}
+                      className="h-12 w-48 rounded-2xl border-2"
+                    />
+                  </label>
                 </div>
               )}
 
-              {/* Step 4: Plan Selection & Pricing */}
-              {step.id === 'plan' && (
-                <div className="w-full max-w-5xl space-y-4 sm:space-y-5">
-                  <QuestionHeader
-                    badge={step.label}
-                    icon={STEP_ICONS[step.id]}
-                    headingRef={headingRef}
-                    title="Choose your preparation plan"
-                    subtitle={
-                      isCds || isNcc
-                        ? 'Affordable passes for defence aspirants and cadets. Start free anytime.'
-                        : isFrench
-                          ? 'Start free, or take French Monthly or the 1-Year Pass, paid by card. Upgrade anytime.'
-                          : 'Start free, or unlock unlimited practice and full mock tests. Upgrade anytime.'
-                    }
-                  />
+              {step === 'benefits' && (
+                <ul className="mx-auto max-w-lg divide-y-2 divide-border">
+                  {(BENEFITS[chosen] ?? []).map(([icon, title, text]) => (
+                    <li key={title} className="flex items-center gap-5 py-5">
+                      <span aria-hidden className="text-4xl leading-none">{icon}</span>
+                      <span>
+                        <span className="block text-base font-bold">{title}</span>
+                        <span className="mt-0.5 block text-sm text-muted-foreground">{text}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {step === 'plan' && (
+                <div className="space-y-4 sm:space-y-5">
+                  <p className="text-sm text-muted-foreground">
+                    {isCds || isNcc
+                      ? 'Affordable passes for defence aspirants and cadets. Start free anytime.'
+                      : isFrench
+                        ? 'Start free, or take French Monthly or the 1-Year Pass, paid by card. Upgrade anytime.'
+                        : 'Start free, or unlock unlimited practice and full mock tests. Upgrade anytime.'}
+                  </p>
 
                   {/* Phones get a radio list (features only under the chosen plan); md and up, cards side by side. */}
                   <div className={`grid gap-3 md:gap-4 ${displayPlans.length >= 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
@@ -817,39 +681,39 @@ export default function OnboardingFlow({
                           className="relative flex flex-col rounded-2xl p-3.5 sm:p-4 md:rounded-3xl md:p-5"
                         >
                           {plan.isPopular && (
-                            <span className="absolute -top-2.5 right-4 rounded-full bg-blue-600 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm md:left-5 md:right-auto md:text-[11px]">
+                            <span className="absolute -top-2.5 right-4 rounded-full bg-primary px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary-foreground shadow-sm md:left-5 md:right-auto md:text-[11px]">
                               Most popular
                             </span>
                           )}
                           <div className="flex items-center gap-3 md:items-start">
                             <span
                               className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-all md:order-last ${
-                                isSelected ? 'border-blue-600 bg-blue-600' : 'border-slate-300 bg-white'
+                                isSelected ? 'border-primary bg-primary' : 'border-border bg-card'
                               }`}
                             >
-                              {isSelected && <div className="h-2 w-2 rounded-full bg-white" />}
+                              {isSelected && <div className="h-2 w-2 rounded-full bg-primary-foreground" />}
                             </span>
                             <div className="min-w-0 flex-1">
-                              <span className="block text-[10px] font-bold uppercase tracking-widest text-blue-600 md:text-[11px]">
+                              <span className="block text-[10px] font-bold uppercase tracking-widest text-primary md:text-[11px]">
                                 {free ? 'Free Starter' : isCds || isNcc || isFrench ? (plan.id === 'cds_annual' || plan.id === 'ncc_pass' || plan.id === 'french_annual' ? 'Best Value' : 'Monthly Pass') : 'Premium'}
                               </span>
-                              <span className="mt-0.5 block truncate font-display text-base font-bold text-slate-900 md:mt-1 md:text-lg">{plan.name}</span>
+                              <span className="mt-0.5 block truncate font-display text-base font-bold text-foreground md:mt-1 md:text-lg">{plan.name}</span>
                             </div>
                             <div className="shrink-0 text-right md:hidden">
-                              <span className="block font-display text-lg font-black leading-tight text-slate-900">{price}</span>
-                              <span className="block text-[10px] font-semibold text-slate-400">{period.split(' · ')[0]}</span>
+                              <span className="block font-display text-lg font-black leading-tight text-foreground">{price}</span>
+                              <span className="block text-[10px] font-semibold text-muted-foreground">{period.split(' · ')[0]}</span>
                             </div>
                           </div>
 
                           <div className="hidden md:block">
-                            <span className="mt-3 block font-display text-3xl font-black text-slate-900">{price}</span>
-                            <span className="mt-0.5 block text-xs font-semibold text-slate-400">{period}</span>
+                            <span className="mt-3 block font-display text-3xl font-black text-foreground">{price}</span>
+                            <span className="mt-0.5 block text-xs font-semibold text-muted-foreground">{period}</span>
                           </div>
 
-                          <div className={`${isSelected ? 'grid' : 'hidden'} mt-3 gap-1.5 border-t border-slate-100 pt-3 md:mt-4 md:grid md:gap-2 md:pt-4`}>
+                          <div className={`${isSelected ? 'grid' : 'hidden'} mt-3 gap-1.5 border-t border-border pt-3 md:mt-4 md:grid md:gap-2 md:pt-4`}>
                             {plan.features.map(perk => (
-                              <div key={perk} className="flex items-start gap-2 text-xs text-slate-600">
-                                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-600" />
+                              <div key={perk} className="flex items-start gap-2 text-xs text-muted-foreground">
+                                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
                                 <span>{perk}</span>
                               </div>
                             ))}
@@ -859,22 +723,15 @@ export default function OnboardingFlow({
                     })}
                   </div>
 
-                  {saveError && (
-                    <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50/70 p-4 text-xs text-rose-800">
-                      <p className="font-bold">We couldn&apos;t save your plan.</p>
-                      <p className="mt-0.5">{saveError}</p>
-                    </div>
-                  )}
-
                   {needsPayment && selectedPlan && isFrench && (
-                    <div className="flex flex-col gap-3 rounded-2xl border border-blue-200 bg-blue-50/60 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+                    <div className="flex flex-col gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
                       <div>
-                        <p className="text-sm font-bold text-slate-900">
+                        <p className="text-sm font-bold text-foreground">
                           {paymentSubmitted
                             ? `Payment received for ${formatPlanName(selectedPlan.id)}`
                             : `Pay by card for ${formatPlanName(selectedPlan.id)} · ${formatPlanPrice(selectedPlan, 'FRENCH')}`}
                         </p>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-muted-foreground">
                           {paymentSubmitted
                             ? 'Your plan starts as soon as the payment goes through.'
                             : cardCheckout
@@ -886,7 +743,7 @@ export default function OnboardingFlow({
                         <Button
                           type="button"
                           onClick={() => setCheckoutModalOpen(true)}
-                          className="h-10 w-full rounded-full bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700 sm:w-auto"
+                          className="h-10 w-full rounded-full bg-primary px-5 text-xs font-bold text-primary-foreground hover:bg-primary/90 sm:w-auto"
                         >
                           <Crown className="mr-1.5 h-4 w-4" />
                           Pay by card
@@ -896,18 +753,18 @@ export default function OnboardingFlow({
                   )}
 
                   {needsPayment && selectedPlan && !isFrench && (
-                    <div className="flex flex-col gap-3 rounded-2xl border border-blue-200 bg-blue-50/60 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+                    <div className="flex flex-col gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
                       <div className="flex items-center gap-3">
-                        <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm sm:flex">
+                        <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm sm:flex">
                           <Crown className="h-6 w-6" />
                         </div>
                         <div>
-                          <p className="text-sm font-bold text-slate-900">
+                          <p className="text-sm font-bold text-foreground">
                             {paymentSubmitted
                               ? `Payment ${isCds || isNcc ? 'sent' : 'proof submitted'} for ${formatPlanName(selectedPlan.id)} · ${isCds || isNcc ? 'INR' : 'NPR'} ${selectedPlan.priceNPR.toLocaleString('en-US')}`
                               : `Pay ${isCds || isNcc ? 'by UPI' : 'with QR'} for ${formatPlanName(selectedPlan.id)} · ${isCds || isNcc ? 'INR' : 'NPR'} ${selectedPlan.priceNPR.toLocaleString('en-US')}`}
                           </p>
-                          <p className="text-xs text-slate-500">
+                          <p className="text-xs text-muted-foreground">
                             {isCds || isNcc
                               ? paymentSubmitted
                                 ? 'Your pass starts as soon as the payment is confirmed.'
@@ -923,7 +780,7 @@ export default function OnboardingFlow({
                         <Button
                           type="button"
                           onClick={() => setCheckoutModalOpen(true)}
-                          className="h-10 w-full rounded-full bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700 sm:w-auto"
+                          className="h-10 w-full rounded-full bg-primary px-5 text-xs font-bold text-primary-foreground hover:bg-primary/90 sm:w-auto"
                         >
                           <Crown className="mr-1.5 h-4 w-4" />
                           {isCds || isNcc ? 'Pay by UPI' : 'Pay with QR'}
@@ -931,50 +788,60 @@ export default function OnboardingFlow({
                       </div>
                     </div>
                   )}
+                </div>
+              )}
 
+              {step === 'start' && (
+                <Choices
+                  label="Where do you want to start?"
+                  value={start}
+                  onChange={setStart}
+                  options={starts.map(option => ({ id: option.id, label: START_LABELS[option.id], note: option.note, icon: option.icon }))}
+                />
+              )}
+
+              {saveError && (
+                <div role="alert" className="mx-auto mt-5 max-w-lg rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-700 dark:text-rose-300">
+                  <p className="font-bold">We couldn&apos;t save your answers.</p>
+                  <p className="mt-0.5">{saveError}</p>
                 </div>
               )}
             </div>
-          </div>
-        </main>
+          )}
+        </div>
+      </main>
 
-        <OnboardingNavigation
-          showBack={stepIndex > 0}
-          onBack={() => go(stepIndex - 1)}
-          onContinue={() => {
-            if (stepIndex === steps.length - 1) {
-              void finish('/dashboard');
-            } else {
-              go(stepIndex + 1);
-            }
+      <OnboardingFooter
+        onContinue={next}
+        disabled={!canContinue}
+        label={
+          step === 'welcome' ? "Let's go"
+            : step === 'plan' && selectedPlan?.priceNPR === 0 ? 'Start Free'
+              : last ? 'Finish Setup'
+                : 'Continue'
+        }
+      />
+
+      {/* QR Checkout Modal */}
+      {selectedPlan && isPaidTier(selectedPlan.id) && (
+        <QRPaymentCheckoutDialog
+          open={checkoutModalOpen}
+          onOpenChange={setCheckoutModalOpen}
+          selectedPlan={selectedPlan}
+          onSuccess={() => {
+            setPaymentSubmitted(true);
+            toast.success('Payment submitted', isCds || isNcc ? 'Your pass starts as soon as the payment is confirmed.' : 'Your proof has been received.');
           }}
-          disabled={!canContinue || saving}
-          label={stepIndex === steps.length - 1 ? (selectedPlan?.priceNPR === 0 ? 'Start Free' : 'Finish Setup') : step.id === 'welcome' ? "Let's go" : 'Continue'}
         />
-
-        {/* QR Checkout Modal */}
-        {selectedPlan && isPaidTier(selectedPlan.id) && (
-          <QRPaymentCheckoutDialog
-            open={checkoutModalOpen}
-            onOpenChange={setCheckoutModalOpen}
-            selectedPlan={selectedPlan}
-            onSuccess={() => {
-              setPaymentSubmitted(true);
-              toast.success('Payment submitted', isCds || isNcc ? 'Your pass starts as soon as the payment is confirmed.' : 'Your proof has been received.');
-            }}
-          />
-        )}
-      </div>
+      )}
     </OnboardingLayout>
   );
 }
 
-/** One labelled row of pill choices, as the CDS academy is asked. */
 /** Full class strings per accent, so Tailwind keeps them. */
 const ROW_TONE = {
   emerald: { on: 'border-emerald-600 ring-2 ring-emerald-600/15', dot: 'border-transparent bg-emerald-600 text-white', hover: 'hover:border-emerald-300' },
   indigo: { on: 'border-indigo-600 ring-2 ring-indigo-600/15', dot: 'border-transparent bg-indigo-600 text-white', hover: 'hover:border-indigo-300' },
-  sky: { on: 'border-sky-600 ring-2 ring-sky-600/15', dot: 'border-transparent bg-sky-600 text-white', hover: 'hover:border-sky-300' },
 };
 
 /** A small set of option cards (name, note, check), two or three across. */
@@ -990,8 +857,8 @@ function ChoiceRow<T extends string>({ label, hint, value, onChange, options, to
   return (
     <div role="group" aria-label={label} className="space-y-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-        <p className="text-sm font-bold text-slate-900">{label}</p>
-        {hint && <p className="text-xs text-slate-500">{hint}</p>}
+        <p className="text-sm font-bold text-foreground">{label}</p>
+        {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
       </div>
       <div className={`grid gap-2 ${options.length > 2 ? 'sm:grid-cols-3' : 'grid-cols-2'}`}>
         {options.map(option => {
@@ -1002,17 +869,17 @@ function ChoiceRow<T extends string>({ label, hint, value, onChange, options, to
               type="button"
               aria-pressed={selected}
               onClick={() => onChange(option.id)}
-              className={`flex items-center gap-3 rounded-xl border bg-white px-3 py-2.5 text-left transition-all duration-200 sm:px-3.5 sm:py-3 ${
-                selected ? accent.on : `border-slate-200 ${accent.hover}`
+              className={`flex items-center gap-3 rounded-xl border bg-card px-3 py-2.5 text-left transition-all duration-200 sm:px-3.5 sm:py-3 ${
+                selected ? accent.on : `border-border ${accent.hover}`
               }`}
             >
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-bold text-slate-900">{option.label}</span>
-                {option.note && <span className="mt-0.5 block text-xs leading-snug text-slate-500">{option.note}</span>}
+                <span className="block text-sm font-bold text-foreground">{option.label}</span>
+                {option.note && <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{option.note}</span>}
               </span>
               <span
                 className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-all duration-200 ${
-                  selected ? accent.dot : 'border-slate-200 bg-white'
+                  selected ? accent.dot : 'border-border bg-card'
                 }`}
               >
                 {selected && <Check className="h-3 w-3" strokeWidth={3} />}

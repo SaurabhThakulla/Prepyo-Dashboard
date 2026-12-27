@@ -1,5 +1,5 @@
-import React, { useId } from 'react';
-import danfeFaceRaw from '@/assets/danfe-face.svg?raw';
+import React from 'react';
+import Danfe from '@/components/common/Danfe';
 import { cn } from '@/lib/utils';
 
 /**
@@ -9,24 +9,14 @@ import { cn } from '@/lib/utils';
  * mark is shown.
  */
 export default function AnimatedLogo({ size = 40, className }: { size?: number; className?: string }) {
-  // The SVG's own blink runs on a timer of its own; here the eyelids are
-  // driven by CSS so the blinks land while Danfe is showing. The clip path
-  // gets an id of its own, as the logo is on the page twice (the sidebar and
-  // the phone's top bar).
-  const clipId = `danfe-clip-${useId().replace(/[^a-zA-Z0-9-]/g, '')}`;
-  const svg = danfeFaceRaw
-    .replace(/<title>.*?<\/title>/, '')
-    .replace(/width="\d+" height="\d+"/, 'width="100%" height="100%" aria-hidden="true"')
-    .replace(/bodyclip/g, clipId)
-    .replace(/ry="0"( fill="#17A27B")><animate[^>]*\/><\/ellipse>/g, 'ry="28"$1 class="danfe-lid"/>');
-
   return (
     <span className={cn('relative inline-flex shrink-0', className)} style={{ width: size, height: size }}>
       <span
         aria-hidden
         className="logo-danfe logo-loop absolute inset-0 overflow-hidden rounded-full bg-sky-100 dark:bg-sky-950"
-        dangerouslySetInnerHTML={{ __html: svg }}
-      />
+      >
+        <Danfe face className="h-full w-full" />
+      </span>
       <span className="logo-mark logo-loop absolute inset-0 flex items-center justify-center overflow-hidden rounded-2xl bg-white shadow-md shadow-primary/25">
         <img
           src="/prepyo-mark.webp"

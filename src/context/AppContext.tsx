@@ -24,6 +24,8 @@ export type OnboardingAnswers = Partial<
     UserProfile,
     | 'targetExam'
     | 'targetModule'
+    | 'jlptLevel'
+    | 'natTest'
     | 'frenchTest'
     | 'frenchLevel'
     | 'targetScore'
@@ -39,6 +41,9 @@ export type OnboardingAnswers = Partial<
 > & {
   /** How the learner found Prepyo; saved for Prepyo admins, not shown back to the learner. */
   referralSource?: string;
+  /** Where they chose to start, and the plan they picked, paid for or not; for admins too. */
+  onboardingStart?: string;
+  onboardingPlan?: string;
 };
 
 interface AppContextType {

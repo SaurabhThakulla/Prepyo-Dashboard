@@ -8,7 +8,7 @@ import { useLearnProgress } from '@/lib/hooks/useLearnProgress';
 import { useLearnCourse } from '@/lib/learn/course';
 import { CLOUD_BANK, cloudImage, groundOf, type Hour, type Layout, layoutFor, LAYOUTS, lengthFor, levelHeight, roadAt, SCENE_HOUR, sceneImage } from '@/lib/learn/world';
 import { chapterPlace, UNIT_STORY } from '@/data/learnStory';
-import danfeFace from '@/assets/danfe-face.svg';
+import Danfe from '@/components/common/Danfe';
 import { lessonStars, levelNumber, lessonState, nextLesson, unitDoneCount } from '@/lib/learn/progress';
 
 /** Each unit's colour as hex, for the glossy level spheres (the same as the app's UNIT_COLORS). */
@@ -227,7 +227,7 @@ function UnitPath({
             >
               {current && (
                 // Danfe waits at the level up next, on the side nearer the middle.
-                <img src={danfeFace} alt="" className={`danfe-wait absolute bottom-0 h-14 w-14 max-w-none rounded-full bg-sky-100 shadow-lg ring-4 ring-white ${spots[i].x > 0 ? 'right-full mr-3' : 'left-full ml-3'}`} />
+                <Danfe face className={`danfe-wait absolute bottom-0 h-14 w-14 max-w-none rounded-full bg-sky-100 shadow-lg ring-4 ring-white ${spots[i].x > 0 ? 'right-full mr-3' : 'left-full ml-3'}`} />
               )}
               {state === 'locked' ? (
                 <div title={`${lesson.title}: finish what comes before this to open it`} aria-label={`${lesson.title}, locked`}>

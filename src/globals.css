@@ -392,10 +392,10 @@ html.theme-switching *::after {
    long as the logo is on screen. Danfe pops in and blinks; then he spins away
    and the mark pops into his place; then the mark shrinks and Danfe is back. */
 .logo-danfe { opacity: 0; }
-.logo-danfe .danfe-lid { transform: scaleY(0); transform-box: fill-box; transform-origin: center; }
 
 .logo-danfe.logo-loop { animation: logo-loop-danfe 8s cubic-bezier(0.2, 0.8, 0.2, 1) infinite; }
-.logo-danfe.logo-loop .danfe-lid { animation: logo-loop-blink 8s linear infinite; }
+/* His own blink runs on another clock; here it must land while he is showing. */
+.logo-danfe.logo-loop .dz-lid { animation: logo-loop-blink 8s linear infinite; }
 .logo-mark.logo-loop { animation: logo-loop-mark 8s cubic-bezier(0.2, 0.8, 0.2, 1) infinite; }
 
 @keyframes logo-loop-danfe {
@@ -409,13 +409,8 @@ html.theme-switching *::after {
 
 /* A double blink about 1.4s in, and a single one at about 3s. */
 @keyframes logo-loop-blink {
-  0%, 16% { transform: scaleY(0); }
-  17% { transform: scaleY(1); }
-  18%, 20% { transform: scaleY(0); }
-  21% { transform: scaleY(1); }
-  22%, 37% { transform: scaleY(0); }
-  38% { transform: scaleY(1); }
-  39%, 100% { transform: scaleY(0); }
+  0%, 16%, 18%, 20%, 22%, 37%, 39%, 100% { transform: translateY(-82px); }
+  17%, 21%, 38% { transform: translateY(0); }
 }
 
 @keyframes logo-loop-mark {
@@ -429,7 +424,6 @@ html.theme-switching *::after {
 
 @media (prefers-reduced-motion: reduce) {
   .logo-danfe.logo-loop,
-  .logo-danfe.logo-loop .danfe-lid,
   .logo-mark.logo-loop {
     animation: none;
   }
@@ -464,6 +458,127 @@ html.theme-switching *::after {
 @keyframes proud-spark {
   0%, 100% { opacity: 0; transform: scale(0) rotate(0); }
   40%, 60% { opacity: 1; transform: scale(1) rotate(45deg); }
+}
+
+/* Danfe (components/common/Danfe.tsx): transform origins are the joints, in the drawing's own units.
+   Poses are transitions on the outer groups; loops run on the groups inside, so a change of pose never jumps. */
+.danfe-rig:not([data-face]) { overflow: visible; }
+.danfe-rig .dz-lean { transform-origin: 340px 450px; transition: transform .6s cubic-bezier(.34,1.4,.64,1); }
+.danfe-rig .dz-wing-left { transform-origin: 232px 306px; transition: transform .5s cubic-bezier(.34,1.5,.64,1); }
+.danfe-rig .dz-wing-right { transform-origin: 448px 306px; transition: transform .5s cubic-bezier(.34,1.5,.64,1); }
+.danfe-rig .dz-wing-left .dz-flap { transform-origin: 232px 306px; animation: dz-wing-idle 3.2s ease-in-out infinite; }
+.danfe-rig .dz-wing-right .dz-flap { transform-origin: 448px 306px; animation: dz-wing-idle 3.2s ease-in-out infinite reverse; }
+.danfe-rig .dz-squash { transform-origin: 340px 512px; animation: dz-breathe 3.2s ease-in-out infinite; }
+.danfe-rig .dz-sway { transform-origin: 340px 450px; animation: dz-sway 7s ease-in-out infinite; }
+.danfe-rig .dz-tail { transform-origin: 250px 420px; animation: dz-tail 3.2s ease-in-out infinite; }
+.danfe-rig .dz-plume { transform-origin: 340px 130px; animation: dz-plume 3.2s ease-in-out infinite; }
+.danfe-rig .dz-plume:nth-child(2) { animation-delay: -.25s; }
+.danfe-rig .dz-plume:nth-child(3) { animation-delay: -.5s; }
+/* The face slides a little and the pupils more, which reads as turning the head. */
+.danfe-rig .dz-face { transform: translate(calc(var(--gaze-x, 0) * 5px), calc(var(--gaze-y, 0) * 4px)); transition: transform .35s ease-out; }
+.danfe-rig .dz-gaze { transform: translate(calc(var(--gaze-x, 0) * 8px), calc(var(--gaze-y, 0) * 7px)); transition: transform .2s ease-out; }
+.danfe-rig .dz-glance { animation: dz-glance 7s ease-in-out infinite; }
+.danfe-rig .dz-lid { transform: translateY(-82px); animation: dz-blink 5.2s linear infinite; }
+.danfe-rig .dz-brow { transition: transform .3s ease-out; }
+.danfe-rig .dz-jaw { transition: transform .15s ease-out; }
+.danfe-rig .dz-shadow { transform-origin: 340px 518px; }
+.danfe-rig .dz-smile { opacity: 0; }
+.danfe-rig .dz-blush { opacity: .5; transition: opacity .3s; }
+.danfe-rig[data-party] .dz-blush, .danfe-rig[data-proud] .dz-blush { opacity: .95; }
+.danfe-rig[data-proud] .dz-open { opacity: 0; }
+.danfe-rig[data-proud] .dz-smile { opacity: 1; }
+
+.danfe-rig[data-talking] .dz-jaw { animation: dz-talk .46s ease-in-out infinite; }
+.danfe-rig[data-talking] .dz-brow { transform: translateY(-5px); }
+.danfe-rig[data-talking] .dz-wing-right { transform: rotate(-84deg); }
+
+.danfe-rig[data-hello] { animation: dz-enter .75s cubic-bezier(.3,.7,.3,1) both; transform-origin: 50% 95%; }
+.danfe-rig[data-hello] .dz-lean { transform: rotate(-5deg); }
+.danfe-rig[data-hello] .dz-brow { transform: translateY(-6px); }
+.danfe-rig[data-hello] .dz-wing-right { transform: translate(12px, 4px) rotate(-116deg); }
+.danfe-rig[data-hello] .dz-wing-right .dz-flap { animation: dz-wave 3.4s ease-in-out .45s infinite; }
+
+.danfe-rig[data-party] .dz-jump { animation: dz-party-jump 1.7s both; }
+.danfe-rig[data-party] .dz-squash { animation: dz-party-squash 1.7s both; }
+.danfe-rig[data-party] .dz-shadow { animation: dz-party-shadow 1.7s both; }
+.danfe-rig[data-party] .dz-wing-left .dz-flap { animation: dz-party-wing-left 1.7s ease-in-out both; }
+.danfe-rig[data-party] .dz-wing-right { transform: none; }
+.danfe-rig[data-party] .dz-wing-right .dz-flap { animation: dz-party-wing-right 1.7s ease-in-out both; }
+.danfe-rig[data-party] .dz-plume { animation: dz-party-plume 1.7s ease-out both; }
+.danfe-rig[data-party] .dz-open { animation: dz-party-open 1.7s step-end both; }
+.danfe-rig[data-party] .dz-smile { animation: dz-party-smile 1.7s step-end both; }
+.danfe-rig .dz-feather { transform-origin: 340px 288px; animation: dz-party-feather 1.5s both; }
+
+@keyframes dz-breathe { 50% { transform: scale(1.012, .982); } }
+@keyframes dz-wing-idle { 50% { transform: rotate(5deg); } }
+@keyframes dz-tail { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg); } }
+@keyframes dz-plume { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(4deg); } }
+@keyframes dz-sway { 0%, 40%, 100% { transform: rotate(0); } 50%, 66% { transform: rotate(3.5deg); } 78% { transform: rotate(-1deg); } }
+@keyframes dz-glance { 0%, 44%, 72%, 100% { transform: translate(0, 0); } 50%, 66% { transform: translate(5px, 3px); } }
+/* One blink, then a quick double one. */
+@keyframes dz-blink {
+  0%, 30%, 34%, 74%, 77.5%, 79.5%, 83%, 100% { transform: translateY(-82px); }
+  31.6%, 32.4%, 75.6%, 76.2%, 81%, 81.6% { transform: translateY(0); }
+}
+@keyframes dz-talk { 0%, 100% { transform: translateY(1px); } 25% { transform: translateY(11px); } 50% { transform: translateY(4px); } 75% { transform: translateY(9px); } }
+@keyframes dz-enter {
+  0% { opacity: 0; transform: translateY(60px) scale(.7, .5); }
+  45% { opacity: 1; transform: translateY(-16px) scale(.94, 1.08); }
+  68% { transform: translateY(0) scale(1.07, .92); }
+  84% { transform: scale(.98, 1.03); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes dz-wave {
+  0%, 62%, 100% { transform: rotate(0); }
+  6%, 18%, 30%, 42% { transform: rotate(-16deg); }
+  12%, 24%, 36%, 48% { transform: rotate(24deg); }
+}
+/* Crouch, spring up, land soft, settle. */
+@keyframes dz-party-jump {
+  0%, 10% { transform: translateY(0); animation-timing-function: cubic-bezier(.15,.7,.4,1); }
+  27% { transform: translateY(-58px); animation-timing-function: cubic-bezier(.6,0,.85,.4); }
+  43% { transform: translateY(0); animation-timing-function: cubic-bezier(.2,.7,.4,1); }
+  53% { transform: translateY(-13px); animation-timing-function: cubic-bezier(.6,0,.85,.4); }
+  62%, 100% { transform: translateY(0); }
+}
+@keyframes dz-party-squash {
+  0%, 100% { transform: none; }
+  9% { transform: scale(1.1, .86); }
+  17% { transform: scale(.93, 1.1); }
+  30% { transform: scale(1, 1.02); }
+  42% { transform: scale(.96, 1.05); }
+  46% { transform: scale(1.12, .85); }
+  55% { transform: scale(.97, 1.04); }
+  65% { transform: scale(1.04, .96); }
+  76% { transform: scale(.99, 1.01); }
+}
+@keyframes dz-party-shadow { 0%, 10%, 43%, 62%, 100% { transform: scale(1); } 27% { transform: scale(.62); } 53% { transform: scale(.9); } }
+@keyframes dz-party-wing-left {
+  0%, 100% { transform: rotate(0); }
+  9% { transform: rotate(-14deg); }
+  20%, 38%, 54% { transform: rotate(116deg); }
+  29%, 46%, 62% { transform: rotate(82deg); }
+  84% { transform: rotate(-5deg); }
+}
+@keyframes dz-party-wing-right {
+  0%, 100% { transform: rotate(0); }
+  9% { transform: rotate(14deg); }
+  20%, 38%, 54% { transform: rotate(-116deg); }
+  29%, 46%, 62% { transform: rotate(-82deg); }
+  84% { transform: rotate(5deg); }
+}
+@keyframes dz-party-plume { 0%, 100% { transform: rotate(-3deg); } 12% { transform: rotate(-14deg); } 28% { transform: rotate(16deg); } 46% { transform: rotate(-12deg); } 62% { transform: rotate(8deg); } 80% { transform: rotate(-5deg); } }
+@keyframes dz-party-open { 0%, 78% { opacity: 1; } 8% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes dz-party-smile { 0%, 78% { opacity: 0; } 8% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes dz-party-feather {
+  0%, 10% { opacity: 0; transform: translate(0, 0) scale(.3); animation-timing-function: cubic-bezier(.1,.7,.3,1); }
+  14% { opacity: 1; }
+  55% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--turn)) scale(1); animation-timing-function: ease-in; }
+  100% { opacity: 0; transform: translate(calc(var(--x) * 1.1), calc(var(--y) + 110px)) rotate(calc(var(--turn) * 1.6)) scale(.8); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .danfe-rig, .danfe-rig * { animation: none !important; transition: none !important; }
+  .danfe-rig .dz-feather { display: none; }
 }
 
 /* Learn map levels and the level card. */

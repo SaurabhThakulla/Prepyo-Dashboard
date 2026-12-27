@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/toast';
+import Danfe from '@/components/common/Danfe';
 import { SayButton } from '@/components/vocab/sound';
 import WordCards from '@/components/vocab/WordCards';
 import WordTile from '@/components/vocab/WordTile';
@@ -148,7 +149,7 @@ function Hero({ label, title, text, action, children }: { label?: string; title:
   return (
     <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[color:var(--brand-from,#2a56cf)] via-primary to-[color:var(--brand-to,#132e7d)] p-5 text-white shadow-float dark:from-blue-900 dark:via-blue-950 dark:to-slate-950 sm:p-7">
       <span aria-hidden className="pointer-events-none absolute -right-14 -top-20 h-60 w-60 rounded-full border-[28px] border-white/10" />
-      <img src="/danfe.svg" alt="" className="danfe-wait absolute bottom-0 right-4 h-24 max-h-[calc(100%-1rem)] sm:right-8 sm:h-40" />
+      <Danfe className="absolute bottom-0 right-4 h-24 max-h-[calc(100%-1rem)] sm:right-8 sm:h-40" />
       <div className="relative space-y-4 pr-20 sm:pr-44">
         <div className="space-y-1.5">
           {label && <span className="inline-block rounded-full bg-amber-300 px-3 py-1 text-xs font-bold text-amber-950">{label}</span>}
@@ -260,7 +261,7 @@ function WordBank({ language }: { language: ScriptLanguage }) {
 
       {bank.data && words.length === 0 && (
         <Card className="space-y-2 px-6 py-10 text-center">
-          <img src="/danfe.svg" alt="" className="danfe-wait mx-auto h-28" />
+          <Danfe className="mx-auto h-28" />
           <h2 className="font-display text-lg font-semibold">No words yet</h2>
           <p className="mx-auto max-w-md text-sm text-muted-foreground">
             {HOW_TO_SAVE[language]} You can also add a word yourself. Saved words come back for review the next day.
