@@ -61,6 +61,13 @@ export default function CurrentPlanCard({ user, aiGraded = true }: CurrentPlanCa
   // What the date line says with no end date.
   const practiceUnlimited = sub.unlimited || !aiGraded;
   const noDate = notActivated ? `Not activated yet: ask ${consultancy} to activate you for AI marking` : isFree ? 'Free plan' : 'Active subscription';
+  // EPS-TOPIK and JLPT are multiple choice, so there are no AI gradings to count. JLPT mocks are
+  // unlimited on a paid plan (mocks.submit on the server); EPS-TOPIK has none for learners.
+  const exam = user?.targetExam;
+  const showGradings = aiGraded && exam !== 'JLPT' && exam !== 'EPS_TOPIK';
+  const mocksUnlimited = exam === 'JLPT' && sub.planId !== 'free';
+  // An institution's full mocks are paid in AI credits, so there is no count to show.
+  const showMocks = aiGraded && !sub.fullMocksFromPool && exam !== 'EPS_TOPIK';
   const lockedHint = `Ask ${consultancy} to activate you`;
 
   // Usage is shown as a share of the allowance, never as counts.
@@ -85,9 +92,8 @@ export default function CurrentPlanCard({ user, aiGraded = true }: CurrentPlanCa
       validity={validity}
       quotas={[
         { label: 'Practice', percentUsed: subTestsPercent, unlimited: practiceUnlimited },
-        ...(aiGraded ? [{ label: 'AI grading', percentUsed: gradingsPercent, locked: notActivated }] : []),
-        // An institution's full mocks are paid in AI credits, so there is no count to show.
-        ...(sub.fullMocksFromPool || !aiGraded ? [] : [{ label: 'Mocks', percentUsed: mocksPercent, locked: notActivated }]),
+        ...(showGradings ? [{ label: 'AI grading', percentUsed: gradingsPercent, locked: notActivated }] : []),
+        ...(showMocks ? [{ label: 'Mocks', percentUsed: mocksPercent, unlimited: mocksUnlimited, locked: notActivated }] : []),
       ]}
     />
     <div className="relative hidden w-full overflow-hidden rounded-2xl border border-border/80 bg-card p-5 shadow-xs transition-shadow duration-300 hover:shadow-md dark:border-white/10 dark:bg-[#12161c] sm:block sm:p-6">
@@ -175,7 +181,7 @@ export default function CurrentPlanCard({ user, aiGraded = true }: CurrentPlanCa
             accent="text-indigo-500"
           />
 
-          {aiGraded && (
+          {showGradings && (
           <QuotaGauge
             title="AI gradings"
             percentUsed={gradingsPercent}
@@ -192,10 +198,11 @@ export default function CurrentPlanCard({ user, aiGraded = true }: CurrentPlanCa
           />
           )}
 
-          {!sub.fullMocksFromPool && aiGraded && (
+          {showMocks && (
             <QuotaGauge
               title="Full mock tests"
               percentUsed={mocksPercent}
+              unlimited={mocksUnlimited}
               period={isFree ? 'in total' : 'this month'}
               hint={packLeft > 0 ? `Includes ${packLeft} bought` : isFree ? 'Included with your account' : 'Renews on the 1st'}
               accent="text-violet-500"
@@ -399,7 +406,7 @@ function QuotaGauge({ title, percentUsed, period, hint, accent, unlimited = fals
                 : 'text-muted-foreground/80'
           }`}
         >
-          {unlimited ? 'No daily limit on your plan' : tone === 'out' ? `All used · ${hint.toLowerCase()}` : tone === 'low' ? `Running low · ${hint.toLowerCase()}` : hint}
+          {unlimited ? 'No limit on your plan' : tone === 'out' ? `All used · ${hint.toLowerCase()}` : tone === 'low' ? `Running low · ${hint.toLowerCase()}` : hint}
         </p>
       </div>
     </div>
