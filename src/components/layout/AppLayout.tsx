@@ -62,8 +62,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   // A mock test holds the learner until they leave it from its own controls.
   const locked = !!activeTestSession?.isActive && !!activeTestSession.locked;
-  const lockedNotice = () =>
-    toast.info('You are in a mock test', 'Finish it, or press Save and Exit, before going anywhere else.');
+  const lockedNotice = () => {
+    if (activeTestSession?.onLeaveAttempt) activeTestSession.onLeaveAttempt();
+    else toast.info('You are in a mock test', 'Finish it, or press Save and Exit, before going anywhere else.');
+  };
 
   // The browser's Back button too: a copy of this page is pushed, and going
   // back to it puts the learner where they were.

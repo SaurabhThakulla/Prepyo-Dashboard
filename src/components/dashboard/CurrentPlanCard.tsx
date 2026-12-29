@@ -75,7 +75,7 @@ export default function CurrentPlanCard({ user, aiGraded = true }: CurrentPlanCa
     sub.dailySubTestsUsed ?? sub.dailyEvaluationsUsed ?? 0,
     sub.dailySubTestsLimit ?? sub.dailyEvaluationsLimit ?? 0,
   );
-  const packLeft = sub.mockPackLeft ?? 0;
+  const packLeft = (exam === 'FRENCH' ? sub.frenchPackLeft : sub.mockPackLeft) ?? 0;
   const mocksPercent = usagePercent(sub.mockTestsUsed, sub.totalMockTestsAllowed + packLeft);
   const gradingsPercent = usagePercent(sub.aiGradingsUsed ?? 0, sub.aiGradingsLimit ?? 0);
 

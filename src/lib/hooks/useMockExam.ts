@@ -43,8 +43,11 @@ export function useMockExam(onAttemptFinished: (attempt: MockAttempt) => void, i
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [startingMockId, setStartingMockId] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<MockSubmitOutcome | null>(null);
+  // The learner asked to leave the mock, and is being asked whether to end it.
+  const [leaving, setLeaving] = useState(false);
 
   const exit = useCallback(() => {
+    setLeaving(false);
     setActiveMock(null);
     setQuestions([]);
     setOutcome(null);
@@ -58,6 +61,8 @@ export function useMockExam(onAttemptFinished: (attempt: MockAttempt) => void, i
         isActive: true,
         title: activeMock.title || `${activeMock.exam} Mock Exam`,
         skill: activeMock.sections?.[0]?.skill,
+        locked: true,
+        onLeaveAttempt: () => setLeaving(true),
         onStop: () => {
           exit();
         },
@@ -179,6 +184,7 @@ export function useMockExam(onAttemptFinished: (attempt: MockAttempt) => void, i
           setActiveMock(data.mock);
           setQuestions(data.questions ?? []);
         }
+        setLeaving(false);
         setCurrentIndex(0);
         setSectionIndex(0);
         earlierSeconds.current = 0;
@@ -265,7 +271,9 @@ export function useMockExam(onAttemptFinished: (attempt: MockAttempt) => void, i
     isSubmitting,
     startingMockId,
     outcome,
+    leaving,
     // Actions
+    setLeaving,
     start,
     startPaper,
     endSection,

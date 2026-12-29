@@ -30,7 +30,7 @@ export default function SetPaperRunner({ id, paper, onDone, onLeave }: { id: str
     startPaper(paper.mock, paper.questions, { answers: state.answers ?? [], ...resumeAt(paper.mock, state, away) });
   }, [paper, startPaper]);
 
-  // Leaving from the app's own bar ends the running test there.
+  // Ending the test in the runner leaves this page.
   const wasOpen = useRef(false);
   useEffect(() => {
     if (exam.activeMock) wasOpen.current = true;
@@ -56,6 +56,9 @@ export default function SetPaperRunner({ id, paper, onDone, onLeave }: { id: str
       onNext={exam.goToNext}
       onFinish={exam.endSection}
       onExit={exam.exit}
+      leaving={exam.leaving}
+      onLeaving={exam.setLeaving}
+      leaveNote="Your answers are saved and you can come back, but the clock keeps running."
     />
   );
 }

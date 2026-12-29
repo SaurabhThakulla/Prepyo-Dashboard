@@ -17,6 +17,8 @@ export interface ActiveTestSession {
   skill?: string;
   /** A mock test: the app hides its navigation and refuses to leave until the test is exited from its own controls. */
   locked?: boolean;
+  /** A locked test that asks whether to end it, when the learner tries to leave some other way. */
+  onLeaveAttempt?: () => void;
   onStop?: () => Promise<void> | void;
 }
 

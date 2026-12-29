@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Flag, AlertCircle } from 'lucide-react';
+import { AlertCircle, ArrowRight, Flag } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import ConfirmSubmit from '@/components/mocks/ConfirmSubmit';
 import MockHeader from '@/components/mocks/MockHeader';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardTitle, CardDescription } from '@/components/ui/card';
 import MockAnswerInput from '@/components/mocks/MockAnswerInput';
-import FrenchQuestion from '@/components/mocks/FrenchQuestion';
+import FrenchProgress from '@/components/mocks/FrenchProgress';
+import FrenchQuestion, { isTwoColumn } from '@/components/mocks/FrenchQuestion';
 import { MarkedText } from '@/components/practice/OptionContent';
 import PromptAudio from '@/components/practice/PromptAudio';
 import QuestionFigure from '@/components/practice/QuestionFigure';
@@ -33,6 +34,11 @@ interface MockExamRunnerProps {
   onNext: () => void;
   onFinish: () => void;
   onExit: () => void;
+  /** The learner is being asked whether to end the test. */
+  leaving?: boolean;
+  /** What ending it does to the answers. */
+  leaveNote?: string;
+  onLeaving?: (leaving: boolean) => void;
   /** A spoken answer is being recorded or saved: the section's end waits for it. */
   onSpeaking?: (speaking: boolean) => void;
 }
@@ -55,6 +61,9 @@ export default function MockExamRunner({
   onNext,
   onFinish,
   onExit,
+  leaving = false,
+  leaveNote = 'Your answers will not be saved and you will not get a score.',
+  onLeaving,
   onSpeaking,
 }: MockExamRunnerProps) {
   const first = section?.start ?? 0;
@@ -64,6 +73,11 @@ export default function MockExamRunner({
   const [confirming, setConfirming] = useState(false);
   // Handing in the paper in the middle of a spoken answer would lose it.
   const [speaking, setSpeaking] = useState(false);
+  // The TCF and TEF go one way: no going back, no jumping ahead (the user's decision of 2026-12-29).
+  const oneWay = mock.exam === 'FRENCH';
+  const [leavingBlank, setLeavingBlank] = useState(false);
+  const given = currentQuestion ? answers[currentQuestion.id] : undefined;
+  const isBlank = !given?.selectedOptions?.length && !given?.textResponse?.trim() && !given?.audio;
   const endsSection = Boolean(section && !section.isLast);
   const end = section ? () => setConfirming(true) : onFinish;
   const endLabel = endsSection ? 'End Section' : 'Finish & Submit';
@@ -76,7 +90,7 @@ export default function MockExamRunner({
   useEffect(() => { window.scrollTo({ top: 0 }); }, [currentIndex]);
 
   return (
-    <div data-practice-workspace className="w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6 pb-10">
+    <div data-practice-workspace className={`w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6 pb-10 ${oneWay ? 'lg:flex lg:min-h-[calc(100dvh-var(--app-header-h))] lg:flex-col' : ''}`}>
       {section && (
         <ConfirmSubmit
           open={confirming}
@@ -87,19 +101,41 @@ export default function MockExamRunner({
           confirmLabel={endsSection ? 'Yes, end it' : undefined}
         />
       )}
+      <ConfirmSubmit
+        open={leavingBlank}
+        onCancel={() => setLeavingBlank(false)}
+        onConfirm={onNext}
+        title="Leave this question blank?"
+        description="You cannot come back to it."
+        confirmLabel="Yes, next"
+      />
+      <ConfirmSubmit
+        open={leaving}
+        onCancel={() => onLeaving?.(false)}
+        onConfirm={onExit}
+        title="End this test?"
+        description={leaveNote}
+        confirmLabel="Yes, end test"
+      />
       {/* The test bar, kept in view at the top. */}
       <MockHeader
-        className="-mx-4 -mt-6 sm:-mx-6 lg:-mx-8"
+        className="-mx-4 -mt-6 sm:-mx-6 lg:top-[var(--app-header-h)] lg:-mx-8"
         code={`${currentIndex - first + 1}`}
         title={mock.title}
         subtitle={`Question ${currentIndex - first + 1} of ${shown.length}${currentSection ? ` • ${mock.exam === 'FRENCH' ? currentSection.skill.replace(/^./, c => c.toUpperCase()) : currentSection.name}` : ''} • ${mock.exam === 'FRENCH' ? (mock.examVersionId.startsWith('tef') ? 'TEF Canada' : 'TCF Canada') : mock.exam.replace('_', '-')}`}
         secondsLeft={secondsLeft}
         answered={{ done: shown.filter(question => answers[question.id]).length, total: shown.length }}
-        actions={
-          <Button onClick={end} disabled={isSubmitting || speaking} aria-label={endLabel} className="h-9 rounded-full px-4 text-xs font-bold">
-            {isSubmitting ? 'Scoring…' : <><span className="sm:hidden">{endsSection ? 'End' : 'Submit'}</span><span className="hidden sm:inline">{endLabel}</span></>}
+        actions={<>
+          <Button variant={oneWay ? 'default' : 'outline'} onClick={() => onLeaving?.(true)} disabled={isSubmitting} aria-label="End test" className="h-9 rounded-full px-4 text-xs font-bold">
+            End<span className="hidden sm:inline">&nbsp;test</span>
           </Button>
-        }
+          {/* On a phone this one is under the question palette. */}
+          {!oneWay && (
+          <Button onClick={end} disabled={isSubmitting || speaking} className="hidden h-9 rounded-full px-4 text-xs font-bold sm:inline-flex">
+            {isSubmitting ? 'Scoring…' : endLabel}
+          </Button>
+          )}
+        </>}
       />
 
       {!currentQuestion ? (
@@ -110,16 +146,24 @@ export default function MockExamRunner({
           <Button variant="outline" size="sm" onClick={onExit} className="font-bold text-xs">Back</Button>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <Card className="lg:col-span-8 p-4 space-y-6 sm:p-6">
+        <>
+        {oneWay && (
+          <FrenchProgress
+            mock={mock}
+            sectionIndex={mock.sections.findIndex(s => s.id === currentSection?.id)}
+            answered={shown.map(question => Boolean(answers[question.id]))}
+            current={currentIndex - first}
+            tasks={shown.length > 1 && (currentQuestion.skill === 'writing' || currentQuestion.skill === 'speaking') ? shown.map(question => question.typeName.split(' · ').pop()!) : undefined}
+          />
+        )}
+        <div className={oneWay ? `mx-auto w-full lg:flex lg:flex-1 lg:flex-col lg:justify-center ${isTwoColumn(currentQuestion) ? 'max-w-6xl' : 'max-w-3xl'}` : 'grid grid-cols-1 lg:grid-cols-12 gap-6'}>
+          <Card className={`p-4 space-y-6 sm:p-6 ${oneWay ? 'overflow-visible' : 'lg:col-span-8'}`}>
             {currentQuestion.exam === 'FRENCH' ? (
               <FrenchQuestion
                 question={currentQuestion}
-                number={currentIndex + 1}
+                number={currentIndex - first + 1}
                 answer={answers[currentQuestion.id]}
                 onChange={patch => onAnswer(currentQuestion, patch)}
-                flagged={flaggedIds.includes(currentQuestion.id)}
-                onToggleFlag={() => onToggleFlag(currentQuestion.id)}
                 timeUp={secondsLeft <= 5}
                 onSpeaking={busy => { setSpeaking(busy); onSpeaking?.(busy); }}
                 onSpoken={!isLastQuestion && questions[currentIndex + 1]?.skill === 'speaking' ? onNext : undefined}
@@ -199,8 +243,10 @@ export default function MockExamRunner({
             </div>
             </>)}
 
-            <div className="flex justify-between items-center pt-4 border-t border-border">
-              <Button
+            {/* On a phone the TCF / TEF button stays in reach under a long text. */}
+            <div className={`flex justify-between items-center gap-3 border-t border-border pt-4 ${oneWay ? 'max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-4 max-sm:-mb-4 max-sm:rounded-b-xl max-sm:bg-card max-sm:p-4' : ''}`}>
+              {oneWay && <p className="text-xs text-muted-foreground">You cannot come back to a question.</p>}
+              {!oneWay && <Button
                 variant="outline"
                 size="sm"
                 disabled={currentIndex === first}
@@ -208,19 +254,19 @@ export default function MockExamRunner({
                 className="font-bold text-xs"
               >
                 Previous
-              </Button>
+              </Button>}
               <Button
                 size="sm"
-                disabled={isLastQuestion && speaking}
-                onClick={isLastQuestion ? end : onNext}
-                className="font-bold text-xs"
+                disabled={((oneWay || isLastQuestion) && speaking) || (oneWay && isSubmitting)}
+                onClick={isLastQuestion ? end : oneWay && isBlank ? () => setLeavingBlank(true) : onNext}
+                className={oneWay ? 'ml-auto h-11 shrink-0 gap-2 rounded-full px-6 text-sm font-bold' : 'ml-auto font-bold text-xs'}
               >
-                {isLastQuestion ? endLabel : 'Next Question ➔'}
+                {isLastQuestion ? (oneWay && isSubmitting ? 'Scoring…' : endLabel) : oneWay ? <>Next Question <ArrowRight className="h-4 w-4" /></> : 'Next Question ➔'}
               </Button>
             </div>
           </Card>
 
-          <Card className="lg:col-span-4 p-5 space-y-4">
+          {!oneWay && <Card className="lg:col-span-4 p-5 space-y-4">
             <CardTitle className="text-xs uppercase">Question palette</CardTitle>
             <div className="grid grid-cols-6 gap-2 sm:grid-cols-10 lg:grid-cols-4">
               {shown.map((question, position) => {
@@ -250,8 +296,12 @@ export default function MockExamRunner({
                 );
               })}
             </div>
-          </Card>
+            <Button onClick={end} disabled={isSubmitting || speaking} className="w-full font-bold text-xs sm:hidden">
+              {isSubmitting ? 'Scoring…' : endLabel}
+            </Button>
+          </Card>}
         </div>
+        </>
       )}
     </div>
   );

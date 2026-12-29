@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Mic, MicOff, RotateCcw, Square } from 'lucide-react';
+import { Check, Mic, MicOff, RotateCcw, Square } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { ExaminerAvatar, ExaminerWave, SpeakingDots, TimerRing, VoiceMeter } from '@/components/practice/SpeakingMockStage';
+import { ExaminerWave, SpeakingDots, TimerRing, VoiceMeter } from '@/components/practice/SpeakingMockStage';
 import { AnswerRecorder } from '@/lib/answerRecorder';
 import { beep, encodeForUpload, formatDuration } from '@/lib/audio';
 import { Playback, playClips } from '@/lib/scriptPlayer';
@@ -30,16 +30,30 @@ const BARS = 28;
 const LEAD_SECONDS = 3;
 
 const STATUS: Record<Phase, string> = {
-  opening: 'Allow the microphone to begin.',
+  opening: 'Press Allow if your browser asks.',
   blocked: '',
-  soon: 'The examiner is about to speak.',
-  examiner: 'Listen to the examiner. Recording starts after the beep.',
-  prep: 'Prepare what you will say. Recording starts by itself after the beep.',
-  ready: 'Read the task above, then start. Recording begins after the beep.',
-  recording: 'Recording. Speak now.',
+  soon: 'Listen first. Recording starts after the beep.',
+  examiner: 'Recording starts after the beep.',
+  prep: 'Recording starts by itself when the time is up.',
+  ready: 'Read the task, then start. Recording begins after the beep.',
+  recording: 'Recording. Answer in French.',
+  saving: 'One moment.',
+  done: '',
+};
+const TITLE: Record<Phase, string> = {
+  opening: 'Opening your microphone',
+  blocked: '',
+  soon: 'The examiner is about to speak',
+  examiner: 'The examiner is speaking',
+  prep: 'Prepare what you will say',
+  ready: 'Ready when you are',
+  recording: 'Speak now',
   saving: 'Saving your answer…',
   done: '',
 };
+const ALLOW_STEPS = ['Click the icon beside the web address at the top.', 'Set Microphone to Allow.', 'Come back here and press Try again.'];
+/** One frame for every state, so the page does not jump between them. */
+const PANEL = 'rounded-2xl border p-4 sm:p-6 lg:min-h-[21rem]';
 
 /**
  * One spoken task in a French mock, run as an interview like the IELTS one: the
@@ -59,10 +73,13 @@ export default function SpokenAnswer({
   const [seconds, setSeconds] = useState(0);
   const [levels, setLevels] = useState<number[]>(() => Array(BARS).fill(0));
   const [error, setError] = useState('');
+  // The learner can put this right in the browser; a missing microphone needs something else.
+  const [denied, setDenied] = useState(false);
 
   const open = async () => {
     const current = run.current;
     setError('');
+    setDenied(false);
     setPhase('opening');
     if (!AnswerRecorder.supported()) {
       setError('This browser cannot record audio. Open Prepyo in Chrome, Edge or Safari.');
@@ -72,9 +89,11 @@ export default function SpokenAnswer({
     const next = new AnswerRecorder();
     try {
       await next.open();
-    } catch {
+    } catch (cause) {
       if (current !== run.current) return;
-      setError('Your browser blocked the microphone. Allow it from the icon in the address bar, then press Try again.');
+      const refused = cause instanceof DOMException && cause.name === 'NotAllowedError';
+      setDenied(refused);
+      setError(refused ? 'Your browser is blocking it, so your answer cannot be recorded.' : 'No working microphone was found. Connect one, or close other apps that use it, then try again.');
       setPhase('blocked');
       return;
     }
@@ -109,7 +128,7 @@ export default function SpokenAnswer({
       examiner.current = playClips([{ url: audioUrl! }]);
       await examiner.current.done;
     } catch {
-      if (current === run.current) setError("The examiner's voice couldn't play. Read the questions above and answer them.");
+      if (current === run.current) setError("The examiner's voice couldn't play. Read the task on the screen and answer it.");
     }
     if (current === run.current) await record(false);
   };
@@ -198,12 +217,12 @@ export default function SpokenAnswer({
 
   if (phase === 'done') {
     return (
-      <div className="flex flex-col items-center gap-4 rounded-2xl border border-border bg-card px-5 py-7 text-center">
-        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600">
-          <Mic className="h-7 w-7" />
+      <div className={`${PANEL} flex flex-col items-center justify-center gap-4 border-emerald-500/30 bg-emerald-500/[0.06] text-center`}>
+        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500 text-white shadow-md">
+          <Check className="h-8 w-8" />
         </span>
         <div className="space-y-1">
-          <p className="text-sm font-bold text-foreground">Answer recorded{recorded && ` · ${formatDuration(recorded.durationSeconds)}`}</p>
+          <p className="text-base font-bold text-foreground">Answer recorded{recorded && ` · ${formatDuration(recorded.durationSeconds)}`}</p>
           <p className="text-sm text-muted-foreground">It is rated when you submit.</p>
         </div>
         {playback && <audio controls src={playback} className="w-full max-w-sm" />}
@@ -213,36 +232,52 @@ export default function SpokenAnswer({
 
   if (phase === 'blocked') {
     return (
-      <div className="flex flex-col items-center gap-4 rounded-2xl border border-border bg-card px-5 py-7 text-center">
-        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-red-500/10 text-red-600">
-          <MicOff className="h-7 w-7" />
-        </span>
-        <div className="max-w-sm space-y-1" role="alert">
-          <p className="text-sm font-bold text-foreground">Microphone not available</p>
-          <p className="text-sm text-muted-foreground">{error}</p>
+      <div className={`${PANEL} flex flex-col justify-center gap-5 border-amber-500/40 bg-amber-500/[0.06]`}>
+        <div className="flex items-center gap-4" role="alert">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400">
+            <MicOff className="h-6 w-6" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-base font-bold text-foreground">{denied ? 'Turn on your microphone' : 'Microphone problem'}</p>
+            <p className="text-sm text-muted-foreground">{error}</p>
+          </div>
         </div>
-        <Button variant="outline" onClick={() => void open()} className="h-10 gap-2 rounded-full px-5 font-bold text-xs">
-          <RotateCcw className="h-3.5 w-3.5" /> Try again
-        </Button>
+        {denied && (
+          <ol className="space-y-2.5">
+            {ALLOW_STEPS.map((step, i) => (
+              <li key={step} className="flex items-start gap-3 text-sm text-foreground">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-card text-xs font-bold text-foreground shadow-xs" aria-hidden>{i + 1}</span>
+                <span className="pt-0.5">{step}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+        <div className="space-y-2">
+          <Button onClick={() => void open()} className="h-11 w-full gap-2 rounded-full font-bold">
+            <RotateCcw className="h-4 w-4" /> Try again
+          </Button>
+          <p className="text-center text-xs text-muted-foreground">The test clock keeps running.</p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="flex items-center gap-4 rounded-2xl border border-border bg-muted/30 p-4 sm:gap-8 sm:px-8 sm:py-6">
+    // Beside the timer on a phone, so the task stays in view; one centred column on a computer.
+    <div className={`${PANEL} flex items-center gap-4 sm:gap-8 lg:flex-col lg:justify-center lg:gap-5 lg:text-center ${busy ? 'border-rose-500/40 bg-rose-500/[0.05]' : 'border-primary/20 bg-primary/[0.04]'}`}>
       <TimerRing
         seconds={left}
         total={total}
-        tone={phase === 'recording' ? 'recording' : phase === 'soon' || phase === 'prep' ? 'primary' : 'idle'}
-        label={phase === 'recording' ? 'Speak' : phase === 'prep' ? 'Prepare' : phase === 'soon' ? 'Starts in' : phase === 'examiner' ? 'Listen' : 'Wait'}
+        tone={phase === 'recording' ? 'recording' : phase === 'soon' || phase === 'prep' || phase === 'ready' ? 'primary' : 'idle'}
+        label={phase === 'recording' || phase === 'ready' ? 'Speak' : phase === 'prep' ? 'Prepare' : phase === 'soon' ? 'Starts in' : phase === 'examiner' ? 'Listen' : 'Wait'}
       />
-      <div className="flex min-w-0 flex-1 flex-col items-start gap-3 sm:gap-4">
-        <div className="flex items-center gap-4">
-          <span className="max-sm:hidden"><ExaminerAvatar speaking={phase === 'examiner'} /></span>
-          <div className="min-w-0" aria-live="polite">
-            <p className="flex items-center gap-2 text-sm font-bold text-foreground">Examiner {phase === 'examiner' && <SpeakingDots />}</p>
-            <p className="text-sm text-muted-foreground">{STATUS[phase]}</p>
-          </div>
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-3 lg:w-full lg:flex-none lg:items-center lg:gap-4">
+        <div className="min-w-0 space-y-0.5" aria-live="polite">
+          <p className="flex items-center gap-2 text-base font-bold text-foreground lg:justify-center">
+            {phase === 'recording' && <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-rose-500" aria-hidden />}
+            {TITLE[phase]} {phase === 'examiner' && <SpeakingDots />}
+          </p>
+          <p className="text-sm text-muted-foreground lg:max-w-xs">{STATUS[phase]}</p>
         </div>
         {error && <p role="alert" className="text-sm text-amber-700 dark:text-amber-400">{error}</p>}
         {phase === 'examiner' && <ExaminerWave />}

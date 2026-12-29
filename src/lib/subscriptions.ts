@@ -15,7 +15,7 @@ export const PLANS_ON_SALE: SubscriptionTier[] = ['free', 'elite', 'elite_asia',
  * The primary paid plan offered on an exam: CDS offers CDS Monthly (or CDS
  * 1-Year Pass if already on it), NCC offers NCC Monthly (or the NCC 3-Year
  * Pass if already on it), EPS-TOPIK and JLPT
- * offer NPR 249 (unless already on global Premium), and IELTS and PTE offer
+ * offer their own Premium (unless already on global Premium), and IELTS and PTE offer
  * Premium.
  */
 export function premiumPlanIdFor(exam: ExamType, currentPlanId?: string | null): PaidTier {
@@ -28,7 +28,7 @@ export function premiumPlanIdFor(exam: ExamType, currentPlanId?: string | null):
 
 const INR_TIERS = new Set<string>(['cds_monthly', 'cds_annual', 'ncc_monthly', 'ncc_pass']);
 
-const CAD_TIERS = new Set<string>(['french_monthly', 'french_annual']);
+const CAD_TIERS = new Set<string>(['french_monthly', 'french_annual', 'french_mocks_5', 'french_mocks_10', 'french_mocks_25']);
 
 /** Currency shown for an exam or plan tier: INR for CDS and NCC, CAD for French, NPR otherwise. */
 export function planCurrency(planIdOrExam?: string | null): 'INR' | 'NPR' | 'CAD' {
@@ -73,11 +73,59 @@ export interface SubscriptionPlanCard {
   title: string;
   blurb: string;
   price: string;
+  /** The monthly plan a longer pass is compared with (see savingOn). */
+  monthly?: SubscriptionPlan;
   per?: string;
   note: string;
   badge?: string;
   highlight?: boolean;
   features: string[];
+}
+
+/**
+ * What a longer pass saves against paying monthly for the same time, in the currency shown
+ * (`byCard`: Paddle's). Only from prices really charged; null when nothing is saved.
+ */
+export function savingOn(pass: SubscriptionPlan, monthly: SubscriptionPlan | undefined, byCard: boolean) {
+  const amount = (plan: SubscriptionPlan) => (byCard ? plan.priceUSD : plan.priceNPR) ?? 0;
+  const months = pass.durationMonths;
+  const total = monthly ? amount(monthly) * months : 0;
+  if (total <= amount(pass)) return null;
+  return {
+    months,
+    total: byCard ? formatCardPrice(pass.id, total) : formatPlanPrice({ id: pass.id, priceNPR: total }),
+    percent: Math.floor(100 - (amount(pass) * 100) / total),
+  };
+}
+
+/**
+ * What each plan will cost once prices are raised, in its own currency. Display only: checkout charges the
+ * `plans` rows and Paddle. Remove a plan here if its rise is dropped. Must agree with prepyo-landing/src/data/pricing.ts.
+ */
+const NEXT_PRICES: Partial<Record<SubscriptionPlan['id'], number>> = {
+  french_monthly: 30, french_annual: 149, elite: 999, elite_asia: 599,
+  cds_monthly: 499, cds_annual: 2999, ncc_monthly: 299, ncc_pass: 999,
+};
+/** The same in US dollars: 50% above the prices of 2026-12-29. Fixed, not worked out from the plan, or the notice would never end. */
+const NEXT_PRICES_USD: typeof NEXT_PRICES = {
+  elite: 21, elite_asia: 14, cds_monthly: 11, cds_annual: 68, ncc_monthly: 6, ncc_pass: 23,
+};
+
+/** "CAD 30": the plan's coming price in the currency shown; null once the plan costs it. */
+export function nextPrice(plan: SubscriptionPlan, byCard: boolean): string | null {
+  const usd = byCard && planCurrency(plan.id) !== 'CAD';
+  const next = (usd ? NEXT_PRICES_USD : NEXT_PRICES)[plan.id];
+  if (!next || next <= ((usd ? plan.priceUSD : plan.priceNPR) ?? 0)) return null;
+  return usd ? formatCardPrice(plan.id, next) : formatPlanPrice({ id: plan.id, priceNPR: next });
+}
+
+/** "About NPR 17 a day" for a monthly plan, in the currency shown; null for the free plan and the longer passes. */
+export function perDayNote(plan: SubscriptionPlan, byCard: boolean): string | null {
+  const price = (byCard ? plan.priceUSD : plan.priceNPR) ?? 0;
+  if (plan.durationMonths !== 1 || price <= 0) return null;
+  const day = price / planAccessDays(plan);
+  const text = (amount: number) => (byCard ? formatCardPrice(plan.id, amount) : formatPlanPrice({ id: plan.id, priceNPR: amount }));
+  return day < 1 ? `Less than ${text(1)} a day` : `About ${text(Math.round(day))} a day`;
 }
 
 /** Builds exam-appropriate Basic and Paid plan cards for /subscription. */
@@ -131,13 +179,13 @@ export function buildSubscriptionCards(
         badge: 'Best Value',
         blurb: 'Full-year coverage across both CDS (I & II) cycles',
         price: formatPlanPrice(annual, 'CDS'),
+        monthly,
         per: '/ year',
         note: `Paid yearly · ${planAccessDays(annual)} days access`,
         features: [
           'Everything in CDS Monthly',
           '365 days of unlimited CDS mock tests',
           'Covers both annual CDS exam cycles',
-          'Save 50% compared to monthly billing',
           'CDS access only',
         ],
       },
@@ -183,13 +231,14 @@ export function buildSubscriptionCards(
         title: formatPlanName(pass.name),
         badge: 'Best Value',
         blurb: "One payment from your 'B' to your 'C' certificate",
+        // No crossed-out total: 36 months paid monthly is a true comparison, but its 95% looks made up.
         price: formatPlanPrice(pass, 'NCC'),
         per: '/ 3 years',
         note: `Paid once · ${planAccessDays(pass).toLocaleString('en-US')} days access`,
         features: [
           'Everything in NCC Monthly',
           '3 years of unlimited NCC mock tests',
-          'Save over 90% compared to monthly billing',
+          'Costs less than 4 months of NCC Monthly',
           'NCC access only',
         ],
       },
@@ -237,9 +286,9 @@ export function buildSubscriptionCards(
       {
         plan: annual,
         title: formatPlanName(annual.name),
-        badge: `Save ${Math.round(100 - (annual.priceNPR * 100) / (monthly.priceNPR * 12))}%`,
         blurb: 'A year to reach your NCLC target',
         price: formatPlanPrice(annual, 'FRENCH'),
+        monthly,
         per: '/ year',
         note: `Paid once · ${planAccessDays(annual)} days access`,
         features: [
@@ -287,7 +336,7 @@ export function buildSubscriptionCards(
             'Unlimited EPS-TOPIK and JLPT practice',
             'Unlimited full mock tests',
             'Help in English on every item',
-            'IELTS and PTE need Premium (NPR 499)',
+            `IELTS and PTE need Premium (${formatPlanPrice(planFor('elite'))})`,
           ]
         : [
             'Everything in Basic',

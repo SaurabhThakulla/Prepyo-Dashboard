@@ -1,18 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, BookOpen, Headphones, Mic, PenLine } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { FRENCH_SKILLS } from '@/components/mocks/frenchSkills';
 import { useApp } from '@/context/AppContext';
 import { CEFR_LEVELS, FRENCH_LEVEL_CHECK_ID, FRENCH_LEVELS, Mock, MockAttempt, MockSubmitOutcome, SkillType } from '@/lib/types';
 import { DEFAULT_NCLC_TARGET, nclcLabel, reachesNclc } from '@/lib/nclc';
 
-/** Each skill keeps its own colour across the report. */
-const SKILLS: { skill: SkillType; en: string; icon: typeof BookOpen; tint: string; bar: string }[] = [
-  { skill: 'reading', en: 'Reading', icon: BookOpen, tint: 'bg-blue-500/10 text-blue-600 dark:text-blue-400', bar: 'bg-blue-500' },
-  { skill: 'listening', en: 'Listening', icon: Headphones, tint: 'bg-violet-500/10 text-violet-600 dark:text-violet-400', bar: 'bg-violet-500' },
-  { skill: 'writing', en: 'Writing', icon: PenLine, tint: 'bg-amber-500/10 text-amber-600 dark:text-amber-400', bar: 'bg-amber-500' },
-  { skill: 'speaking', en: 'Speaking', icon: Mic, tint: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400', bar: 'bg-emerald-500' },
-];
 const STEPS = CEFR_LEVELS.slice(1);
 const NAMES: Record<string, string> = {
   'Pre-A1': 'Starting out', A1: 'Beginner', A2: 'Elementary', B1: 'Intermediate', B2: 'Upper intermediate', C1: 'Advanced', C2: 'Mastery',
@@ -39,7 +33,7 @@ function Scale({ level, bar }: { level?: string; bar: string }) {
 export default function FrenchLevelReport({ attempt, mock, outcome, onBack }: { attempt: MockAttempt; mock?: Mock; outcome?: MockSubmitOutcome; onBack: () => void }) {
   const { user } = useApp();
   const levelCheck = attempt.mockId === FRENCH_LEVEL_CHECK_ID;
-  const skills = SKILLS.filter(s => !mock || mock.sections.some(section => section.skill === s.skill));
+  const skills = FRENCH_SKILLS.filter(s => !mock || mock.sections.some(section => section.skill === s.skill));
   const result = outcome?.frenchLevel;
   const levelOf = (skill: SkillType) =>
     result ? result.skills[skill] : attempt.skillScores[skill] != null ? CEFR_LEVELS[attempt.skillScores[skill]!] : undefined;
@@ -174,7 +168,7 @@ export default function FrenchLevelReport({ attempt, mock, outcome, onBack }: { 
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-muted/40 px-4 py-4 text-sm text-muted-foreground sm:px-10 sm:py-5">
           <span>
             {levelCheck && plan && <>Course set to <span className="font-semibold text-foreground">{plan.label} ({plan.cefr})</span> · </>}
-            CEFR levels and estimated NCLC, not an official {mock?.id.startsWith('mock-tef-') ? 'TEF' : 'TCF'} score
+            CEFR levels and estimated NCLC, not an official {attempt.mockId.startsWith('mock-tef-') ? 'TEF' : 'TCF'} score
           </span>
           <Button asChild size="sm" className="h-10 rounded-full px-5 font-bold text-sm">
             <Link to="/dashboard">Go to Home</Link>
