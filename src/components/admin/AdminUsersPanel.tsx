@@ -1,14 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Activity, CalendarDays, ChevronRight, ClipboardList, Clock, LineChart, Loader2, MessageCircle, Search, Sparkles, Trophy, UserCog, Users, X, Zap } from 'lucide-react';
+import { Activity, CalendarDays, ClipboardList, Clock, Coins, Columns3, Filter, Flame, Gauge, LineChart, Loader2, MessageCircle, Search, Sparkles, Star, Trophy, UserCog, Users, X, Zap, type LucideIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle, CardDescription } from '@/components/ui/card';
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { TabsContent } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/toast';
 import StudentActivityPanel from '@/institution/StudentActivity';
 import StudentProgressPanel from '@/institution/StudentProgress';
-import { ChoiceSelect, MiniStat, ProfileDialog, TONES, UsageBox } from '@/institution/ui';
+import { ChoiceSelect, MiniStat, ProfileDialog, TONES } from '@/institution/ui';
 import { api, ApiError, errorMessage } from '@/lib/api';
 import { formatExamDate } from '@/lib/dates';
 import { formatPlanName, planCurrency } from '@/lib/subscriptions';
@@ -129,6 +130,16 @@ export default function AdminUsersPanel() {
   const [savingId, setSavingId] = useState<string | null>(null);
   // The user whose details are open; kept apart from the list, so a change that filters them out leaves them open.
   const [opened, setOpened] = useState<AdminUser | null>(null);
+  const [segmentsOpen, setSegmentsOpen] = useState(false);
+  // This admin's own view, so it lives in this browser.
+  const [hidden, setHidden] = useState(readHidden);
+  const toggleColumn = (column: string) => {
+    const next = hidden.includes(column) ? hidden.filter(other => other !== column) : [...hidden, column];
+    setHidden(next);
+    try {
+      localStorage.setItem(HIDDEN_KEY, JSON.stringify(next));
+    } catch { /* A full or blocked store only means the view is not remembered. */ }
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -247,6 +258,28 @@ export default function AdminUsersPanel() {
     );
   }
 
+  // A filter that is on is never hidden.
+  const segmentsShown = segmentsOpen || Boolean(examFilter || joinedFilter);
+  const columns = COLUMNS.filter(column => !hidden.includes(column));
+
+  const cells = (user: AdminUser): Record<(typeof COLUMNS)[number], React.ReactNode> => ({
+    Exam: <ChoiceSelect label={`Exam of ${user.name}`} value={examValue(user)} disabled={savingId === user.id} onChange={choice => changeExam(user, choice)} choices={EXAM_CHOICES} className={CELL_SELECT} />,
+    Plan: <ChoiceSelect label={`Role of ${user.name}`} value={user.role} disabled={savingId === user.id} onChange={role => changeRole(user, role)} choices={roleChoices(user.role)} className={CELL_SELECT} />,
+    XP: (
+      <span className="flex items-center gap-2 font-bold tabular-nums">
+        <span className="flex h-6 w-6 items-center justify-center rounded-md border border-sky-500 text-sky-500"><Zap className="h-3.5 w-3.5 fill-current" aria-hidden /></span>
+        {user.xp.toLocaleString('en-US')}
+      </span>
+    ),
+    Streak: (
+      <span className="inline-flex items-center gap-2 rounded-full border border-border pr-3 text-xs font-bold uppercase tabular-nums">
+        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400"><Flame className="h-4 w-4" aria-hidden /></span>
+        {streakText(user.streakDays)}
+      </span>
+    ),
+    'Found us via': REFERRAL_LABELS[user.referralSource] ?? '—',
+  });
+
   const totalUsers = counts.reduce((sum, entry) => sum + entry.count, 0);
   const from = total === 0 ? 0 : offset + 1;
   const to = Math.min(offset + PAGE_SIZE, total);
@@ -294,32 +327,58 @@ export default function AdminUsersPanel() {
       </div>
 
       <Card className="p-4 sm:p-6 space-y-4 sm:space-y-5">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="space-y-0.5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <CardTitle className="text-lg font-bold text-foreground">
-              {roleFilter ? `${ROLE_LABELS[roleFilter] ?? roleFilter} users` : 'All users'}
+              {roleFilter ? `${ROLE_LABELS[roleFilter] ?? roleFilter} users` : 'All users'}{' '}
+              <span className="text-sm font-normal text-foreground/50">({total.toLocaleString('en-US')})</span>
             </CardTitle>
-            <CardDescription className="text-sm text-foreground/60">
-              Click a user to see their practice, progress and account.
-            </CardDescription>
+            <button
+              type="button"
+              aria-expanded={segmentsShown}
+              onClick={() => setSegmentsOpen(!segmentsShown)}
+              className="inline-flex h-8 items-center gap-1.5 rounded-[3px] border border-sky-400 bg-sky-50 px-2.5 text-xs font-bold text-sky-700 hover:bg-sky-100 dark:bg-sky-500/10 dark:text-sky-300"
+            >
+              <Filter className="h-3.5 w-3.5 fill-current" aria-hidden /> Segment search
+            </button>
           </div>
 
-          <form onSubmit={submitSearch} className="flex items-center gap-2">
-            <div className="relative min-w-0 flex-1">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-foreground/50" />
-              <Input
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                placeholder="Search name or email"
-                className="pl-9 w-full md:w-64"
-              />
-            </div>
-            <Button type="submit" size="sm" className="shrink-0 font-bold">
-              Search
-            </Button>
-          </form>
+          <div className="flex flex-wrap items-center gap-2">
+            <form onSubmit={submitSearch} className="flex w-full items-center gap-2 sm:w-auto">
+              <div className="relative min-w-0 flex-1">
+                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-foreground/50" />
+                <Input
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                  placeholder="Search name or email"
+                  className="h-8 pl-9 w-full rounded-[3px] md:w-64"
+                />
+              </div>
+              <Button type="submit" size="sm" className="h-8 shrink-0 rounded-[3px] font-bold">
+                Search
+              </Button>
+            </form>
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger className="inline-flex h-8 items-center gap-1.5 rounded-[3px] border border-border bg-background px-2.5 text-xs font-bold text-foreground/70 hover:border-primary/40">
+                <Columns3 className="h-3.5 w-3.5" aria-hidden /> Configure Table
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {COLUMNS.map(column => (
+                  <DropdownMenuCheckboxItem
+                    key={column}
+                    checked={!hidden.includes(column)}
+                    onCheckedChange={() => toggleColumn(column)}
+                    onSelect={event => event.preventDefault()}
+                  >
+                    {column}
+                  </DropdownMenuCheckboxItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
 
+        {segmentsShown && (
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 rounded-xl bg-muted/50 p-2">
           <ChoiceSelect
             label="Filter by exam"
@@ -356,6 +415,7 @@ export default function AdminUsersPanel() {
             </button>
           )}
         </div>
+        )}
 
         {error && (
           <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-sm font-medium text-rose-600 dark:text-rose-400">
@@ -363,49 +423,57 @@ export default function AdminUsersPanel() {
           </div>
         )}
 
-        <div className="overflow-x-auto rounded-xl border border-border">
-          <table className="w-full text-sm">
+        <div className="overflow-x-auto border border-border">
+          <table className="w-full text-sm whitespace-nowrap">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-foreground/70 font-bold bg-muted/60 whitespace-nowrap">
-                <th className="py-3 px-4">User</th>
-                <th className="hidden py-3 pr-3 sm:table-cell">Exam</th>
-                <th className="hidden py-3 pr-3 sm:table-cell">Plan</th>
-                <th className="py-3 pr-3 hidden sm:table-cell">Joined</th>
-                <th className="w-10"><span className="sr-only">Open</span></th>
+              <tr className={`text-left text-xs uppercase tracking-wide text-foreground font-bold ${HEAD}`}>
+                <th className={`${PINNED} ${HEAD} py-3 px-3`}>
+                  User
+                </th>
+                {columns.map(column => (
+                  <th key={column} className="relative py-3 px-3 before:absolute before:inset-y-1.5 before:left-0 before:w-px before:bg-slate-400/60">{column}</th>
+                ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {users.map(user => (
-                <tr key={user.id} onClick={() => setOpened(user)} className="cursor-pointer transition-colors hover:bg-muted/40">
-                  <td className="w-full max-w-0 px-3 py-3 sm:px-4">
-                    <div className="flex items-center gap-3">
-                      <span
-                        className={`hidden sm:flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-sm font-black ${
-                          ROLE_STYLES[user.role] ?? ROLE_STYLES.suru
-                        }`}
-                        aria-hidden
-                      >
-                        {initials(user.name)}
-                      </span>
-                      <div className="min-w-0">
-                        {/* The row's click reaches here too; the button is for the keyboard and screen readers. */}
-                        <button type="button" className="block max-w-full truncate font-bold text-foreground hover:underline">
-                          {user.name}
-                        </button>
-                        <div className="text-xs text-foreground/60 truncate">{user.email}</div>
-                        {/* The columns a phone has no room for. */}
-                        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-foreground/75 sm:hidden">
-                          <RoleBadge role={user.role} /> {examLabel(user)} · {formatExamDate(user.createdAt)}
+              {users.map(user => {
+                const cell = cells(user);
+                const premium = user.role !== 'suru' && user.role !== 'admin';
+                return (
+                  <tr key={user.id} onClick={() => setOpened(user)} className="group cursor-pointer">
+                    {/* Stays in view while the other columns scroll, so it needs a solid background. */}
+                    <td className={`${PINNED} bg-card px-3 py-4 transition-colors group-hover:bg-muted`}>
+                      <div className="flex w-36 items-center gap-3 sm:w-72">
+                        <Star
+                          role="img"
+                          aria-label={premium ? 'Premium' : 'Not premium'}
+                          className={`hidden h-4 w-4 shrink-0 fill-current sm:block ${premium ? 'text-amber-400' : 'text-slate-300 dark:text-slate-600'}`}
+                        />
+                        <span className={`hidden h-10 w-10 shrink-0 items-center justify-center rounded-[10px] text-base font-medium sm:flex ${tileColor(user.id)}`} aria-hidden>
+                          {(user.name.trim()[0] ?? '?').toUpperCase()}
+                        </span>
+                        <div className="min-w-0">
+                          {/* The row's click reaches here too; the button is for the keyboard and screen readers. */}
+                          <button type="button" className="block max-w-full truncate font-bold text-foreground hover:underline">
+                            {user.name}
+                          </button>
+                          <div className="text-xs text-foreground/60 truncate">{user.email}</div>
                         </div>
                       </div>
-                    </div>
-                  </td>
-                  <td className="hidden py-3 pr-3 text-foreground/75 whitespace-nowrap sm:table-cell">{examLabel(user)}</td>
-                  <td className="hidden py-3 pr-3 sm:table-cell"><RoleBadge role={user.role} /></td>
-                  <td className="py-3 pr-3 text-foreground/75 whitespace-nowrap hidden sm:table-cell">{formatExamDate(user.createdAt)}</td>
-                  <td className="py-3 pr-3 text-muted-foreground"><ChevronRight className="h-4 w-4" aria-hidden /></td>
-                </tr>
-              ))}
+                    </td>
+                    {columns.map(column => (
+                      <td
+                        key={column}
+                        // Choosing an exam or plan must not open the user.
+                        onClick={column === 'Exam' || column === 'Plan' ? event => event.stopPropagation() : undefined}
+                        className="px-3 py-4 text-foreground/75 transition-colors group-hover:bg-muted/40"
+                      >
+                        {cell[column]}
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -453,6 +521,31 @@ export default function AdminUsersPanel() {
   );
 }
 
+/** Every column after the name. */
+const COLUMNS = ['Exam', 'Plan', 'XP', 'Streak', 'Found us via'] as const;
+const HEAD = 'bg-[#d9e6ee] dark:bg-slate-800';
+const PINNED = 'sticky left-0 z-10 !shadow-[1px_0_0_hsl(var(--border))]';
+const CELL_SELECT = 'h-9 w-36 !rounded-[3px] !px-2 !text-xs !font-bold uppercase tracking-wide';
+
+const TILE_COLORS = [
+  'bg-red-300 text-red-800', 'bg-emerald-200 text-emerald-700', 'bg-fuchsia-200 text-fuchsia-700',
+  'bg-cyan-200 text-cyan-700', 'bg-pink-200 text-pink-700', 'bg-amber-200 text-amber-700',
+];
+/** The same colour for a user every time. */
+const tileColor = (id: string) => TILE_COLORS[[...id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % TILE_COLORS.length];
+
+const HIDDEN_KEY = 'prepyo-admin-hidden-user-columns';
+function readHidden(): string[] {
+  try {
+    const list = JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? '[]');
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+const roleChoices = (current: UserRole) => (ROLES.includes(current) ? ROLES : [...ROLES, current]).map(role => ({ id: role, name: ROLE_LABELS[role] }));
+const streakText = (days: number) => `${days} ${days === 1 ? 'day' : 'days'}`;
 const examValue = (user: AdminUser) => (user.targetExam === 'FRENCH' ? `FRENCH:${user.frenchTest || 'TCF_CANADA'}` : user.targetExam);
 const examLabel = (user: AdminUser) => EXAM_OPTIONS.find(option => option.value === examValue(user))?.label ?? user.targetExam;
 
@@ -532,7 +625,7 @@ function UserDialog({ user, saving, onClose, onRole, onExam }: {
         {/* Keyed by exam: switching it changes which mocks and target are shown. */}
         <StudentProgressPanel key={examValue(user)} id={user.id} base="/admin/users" />
       </TabsContent>
-      <TabsContent value="account" className="mt-0 space-y-6">
+      <TabsContent value="account" className="-mt-4 space-y-5">
         <Section title="Plan">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             <MiniStat label="Plan" value={formatPlanName(user.planId)} />
@@ -580,7 +673,7 @@ function UserDialog({ user, saving, onClose, onRole, onExam }: {
                 <MiniStat label="Google sign-in" value={account.googleSignIn ? 'Linked' : 'Not linked'} />
                 <MiniStat label="Last sign-in" value={formatExamDate(account.lastSignInAt ?? undefined, 'Signed out')} />
                 <MiniStat label="Last practised" value={formatExamDate(account.lastPracticeOn ?? undefined, 'Never')} />
-                <MiniStat label="Streak" value={`${user.streakDays} ${user.streakDays === 1 ? 'day' : 'days'}`} />
+                <MiniStat label="Streak" value={streakText(user.streakDays)} />
                 <MiniStat label="Timezone" value={account.timezone} />
                 {account.banCount > 0 && <MiniStat label="Bans so far" value={account.banCount} />}
               </>
@@ -616,8 +709,8 @@ function UserDialog({ user, saving, onClose, onRole, onExam }: {
                 label="Role"
                 value={user.role}
                 disabled={saving}
-                onChange={role => onRole(user, role as UserRole)}
-                choices={(ROLES.includes(user.role) ? ROLES : [...ROLES, user.role]).map(role => ({ id: role, name: ROLE_LABELS[role] }))}
+                onChange={role => onRole(user, role)}
+                choices={roleChoices(user.role)}
                 className="h-10 w-full"
               />
               <span className="block text-xs text-muted-foreground">
@@ -661,54 +754,78 @@ function renewalText(renewal: UserAccount['renewal']): string {
   return renewal.nextBilledAt ? `Renews ${formatExamDate(renewal.nextBilledAt)}` : 'On';
 }
 
+/** What is left on the plan, then everything they have done since joining. */
 function AccountUsage({ account: { usage, subscription } }: { account: UserAccount }) {
-  const total = Math.round(usage.aiGradings * 10) / 10;
+  const totals: [LucideIcon, string, string, string][] = [
+    [ClipboardList, 'Practice answers', usage.practice.toLocaleString('en-US'), TONES.amber.icon],
+    [Trophy, 'Mocks finished', usage.mocks.toLocaleString('en-US'), TONES.violet.icon],
+    [Sparkles, 'Answers marked by AI', usage.aiEvaluations.toLocaleString('en-US'), TONES.blue.icon],
+    [MessageCircle, 'AI Coach questions', usage.tutorMessages.toLocaleString('en-US'), TONES.green.icon],
+    [Gauge, 'AI gradings used', oneDecimal(usage.aiGradings), TONES.blue.icon],
+    // Costs under a dollar keep the fractions of a cent.
+    [Coins, 'AI cost to us', `$${usage.aiCostUsd.toFixed(usage.aiCostUsd > 0 && usage.aiCostUsd < 1 ? 4 : 2)}`, TONES.amber.icon],
+  ];
   return (
-    <UsageBox
-      title="Used since joining"
-      counts={[
-        { icon: ClipboardList, value: usage.practice, label: 'Practice answers', tone: TONES.amber },
-        { icon: Trophy, value: usage.mocks, label: 'Mocks finished', tone: TONES.violet },
-        { icon: Sparkles, value: usage.aiEvaluations, label: 'Answers marked by AI', tone: TONES.blue },
-        { icon: MessageCircle, value: usage.tutorMessages, label: 'AI Coach questions', tone: TONES.green },
-      ]}
-      gradings={{ used: subscription.aiGradingsUsed ?? 0, limit: subscription.aiGradingsLimit ?? 0, note: `resets ${formatExamDate(subscription.aiGradingsRenewOn)}` }}
-    >
-      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-4">
-        <Fact label="AI gradings, all time">{total.toLocaleString('en-US')}</Fact>
-        <Fact label="AI cost, all time">${usage.aiCostUsd.toFixed(usage.aiCostUsd < 1 ? 4 : 2)}</Fact>
-        <Fact label="Practice today">{subscription.dailySubTestsUsed}{subscription.unlimited ? ' · no limit' : ` of ${subscription.dailySubTestsLimit}`}</Fact>
-        <Fact label="Full mocks used">{subscription.mockTestsUsed} of {subscription.totalMockTestsAllowed}</Fact>
+    <div className="overflow-hidden rounded-xl border border-border bg-background">
+      <h3 className={STRIP}>Left on this plan</h3>
+      <div className="grid divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <Meter
+          label="AI marking"
+          used={subscription.aiGradingsUsed ?? 0}
+          limit={subscription.aiGradingsLimit ?? 0}
+          note={subscription.aiGradingsRenewOn ? `Resets ${formatExamDate(subscription.aiGradingsRenewOn)}` : ''}
+        />
+        <Meter label="Practice today" used={subscription.dailySubTestsUsed} limit={subscription.unlimited ? null : subscription.dailySubTestsLimit} note="Resets every day" />
+        <Meter label="Full mocks" used={subscription.mockTestsUsed} limit={subscription.totalMockTestsAllowed} note="" />
+      </div>
+      <h3 className={`${STRIP} border-t`}>Since joining</h3>
+      {/* The 1px gaps over the border colour draw the lines between the cells. */}
+      <dl className="grid grid-cols-2 gap-px bg-border sm:grid-cols-3">
+        {totals.map(([Icon, label, value, tone]) => (
+          <div key={label} className="flex items-center gap-3 bg-background px-3 py-3 sm:px-4">
+            <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${tone}`}><Icon className="h-4 w-4" aria-hidden /></span>
+            <div className="flex min-w-0 flex-col-reverse">
+              <dt className="text-xs leading-snug text-muted-foreground">{label}</dt>
+              <dd className="font-display text-lg font-semibold leading-tight tabular-nums text-foreground">{value}</dd>
+            </div>
+          </div>
+        ))}
       </dl>
-    </UsageBox>
+    </div>
+  );
+}
+
+const STRIP = `border-b border-border px-4 py-2 text-xs font-bold uppercase tracking-wide text-foreground ${HEAD}`;
+const oneDecimal = (value: number) => (Math.round(value * 10) / 10).toLocaleString('en-US');
+
+/** One allowance: how much is left, as a number and a bar. No limit (null) has no bar. */
+function Meter({ label, used, limit, note }: { label: string; used: number; limit: number | null; note: string }) {
+  const share = limit ? Math.min(100, (used / limit) * 100) : 100;
+  return (
+    <div className="px-4 py-3">
+      <p className="text-xs font-semibold text-muted-foreground">{label}</p>
+      <p className="mt-1 text-foreground">
+        <span className="font-display text-xl font-semibold tabular-nums">{limit === null ? 'No limit' : oneDecimal(Math.max(0, limit - used))}</span>
+        {limit !== null && <span className="text-xs text-muted-foreground"> left of {limit.toLocaleString('en-US')}</span>}
+      </p>
+      {limit !== null && (
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
+          <div className={`h-full rounded-full ${share >= 90 ? 'bg-rose-500' : share >= 70 ? 'bg-amber-500' : 'bg-emerald-500'}`} style={{ width: `${100 - share}%` }} />
+        </div>
+      )}
+      <p className="mt-1.5 text-xs text-muted-foreground">{oneDecimal(used)} used{note && ` · ${note}`}</p>
+    </div>
   );
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="space-y-2.5">
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{title}</h3>
+    <section className="space-y-3">
+      {/* The negative margins undo ProfileDialog's padding, so the strip reaches both edges. */}
+      <h3 className={`${STRIP} -mx-4 border-t sm:-mx-5 sm:px-5`}>{title}</h3>
       {children}
     </section>
   );
-}
-
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="font-semibold tabular-nums text-foreground">{children}</dd>
-    </div>
-  );
-}
-
-/** "Ram Bahadur Thapa" → "RT", "sita" → "S". */
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return '?';
-  const first = parts[0][0] ?? '';
-  const last = parts.length > 1 ? parts[parts.length - 1][0] ?? '' : '';
-  return (first + last).toUpperCase();
 }
 
 /**
