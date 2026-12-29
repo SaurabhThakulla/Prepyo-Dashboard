@@ -33,6 +33,8 @@ interface MockExamRunnerProps {
   onNext: () => void;
   onFinish: () => void;
   onExit: () => void;
+  /** A spoken answer is being recorded or saved: the section's end waits for it. */
+  onSpeaking?: (speaking: boolean) => void;
 }
 
 /** The exam itself: timer bar, the current question, and the palette. */
@@ -53,12 +55,15 @@ export default function MockExamRunner({
   onNext,
   onFinish,
   onExit,
+  onSpeaking,
 }: MockExamRunnerProps) {
   const first = section?.start ?? 0;
   const shown = section ? questions.slice(section.start, section.end) : questions;
   const isLastQuestion = currentIndex >= first + shown.length - 1;
   // Ending a section is asked about first: it cannot be opened again.
   const [confirming, setConfirming] = useState(false);
+  // Handing in the paper in the middle of a spoken answer would lose it.
+  const [speaking, setSpeaking] = useState(false);
   const endsSection = Boolean(section && !section.isLast);
   const end = section ? () => setConfirming(true) : onFinish;
   const endLabel = endsSection ? 'End Section' : 'Finish & Submit';
@@ -91,7 +96,7 @@ export default function MockExamRunner({
         secondsLeft={secondsLeft}
         answered={{ done: shown.filter(question => answers[question.id]).length, total: shown.length }}
         actions={
-          <Button onClick={end} disabled={isSubmitting} aria-label={endLabel} className="h-9 rounded-full px-4 text-xs font-bold">
+          <Button onClick={end} disabled={isSubmitting || speaking} aria-label={endLabel} className="h-9 rounded-full px-4 text-xs font-bold">
             {isSubmitting ? 'Scoring…' : <><span className="sm:hidden">{endsSection ? 'End' : 'Submit'}</span><span className="hidden sm:inline">{endLabel}</span></>}
           </Button>
         }
@@ -115,6 +120,9 @@ export default function MockExamRunner({
                 onChange={patch => onAnswer(currentQuestion, patch)}
                 flagged={flaggedIds.includes(currentQuestion.id)}
                 onToggleFlag={() => onToggleFlag(currentQuestion.id)}
+                timeUp={secondsLeft <= 5}
+                onSpeaking={busy => { setSpeaking(busy); onSpeaking?.(busy); }}
+                onSpoken={!isLastQuestion && questions[currentIndex + 1]?.skill === 'speaking' ? onNext : undefined}
               />
             ) : (<>
             <div className="flex items-center justify-between border-b border-border pb-3">
@@ -203,6 +211,7 @@ export default function MockExamRunner({
               </Button>
               <Button
                 size="sm"
+                disabled={isLastQuestion && speaking}
                 onClick={isLastQuestion ? end : onNext}
                 className="font-bold text-xs"
               >

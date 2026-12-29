@@ -1,11 +1,13 @@
 // The building blocks the institution pages share, in the admin dashboard's style.
 import React, { useCallback, useState } from 'react';
+import * as SheetPrimitive from '@radix-ui/react-dialog';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, Check, ChevronDown, Info, LucideIcon } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Check, ChevronDown, Info, LucideIcon, X } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { ExamCode } from './api';
 
 /** One colour family per meaning, used the same way in every card. */
@@ -288,6 +290,7 @@ export function ChoiceSelect<T extends string>({
   value,
   choices,
   onChange,
+  disabled,
   className = 'h-10 w-full',
 }: {
   id?: string;
@@ -295,17 +298,18 @@ export function ChoiceSelect<T extends string>({
   value: T;
   choices: { id: T; name: string }[];
   onChange: (value: T) => void;
+  disabled?: boolean;
   className?: string;
 }) {
   const current = choices.find(c => c.id === value) ?? choices[0];
   return (
     <DropdownMenu modal={false}>
-      <DropdownMenuTrigger asChild>
+      <DropdownMenuTrigger asChild disabled={disabled}>
         <button
           id={id}
           type="button"
           aria-label={label}
-          className={`inline-flex items-center justify-between gap-2 rounded-xl border border-input bg-background px-3 text-sm font-medium text-foreground shadow-2xs transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 data-[state=open]:border-primary ${className}`}
+          className={`inline-flex items-center justify-between gap-2 rounded-xl border border-input bg-background px-3 text-sm font-medium text-foreground shadow-2xs transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:opacity-50 data-[state=open]:border-primary ${className}`}
         >
           <span className="truncate">{current?.name}</span>
           <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
@@ -320,5 +324,146 @@ export function ChoiceSelect<T extends string>({
         ))}
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+/** "Ram Bahadur Thapa" → "RB". */
+export const initialsOf = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map(word => word[0]?.toUpperCase())
+    .join('');
+
+/** One person's profile in a window over the page: who they are, a few numbers, and tabs (children are their TabsContent). */
+export function ProfileDialog({ open, onClose, name, email, pills, stats, tabs, children }: {
+  open: boolean;
+  onClose: () => void;
+  name: string;
+  email?: string;
+  pills: React.ReactNode;
+  stats: { label: string; value: React.ReactNode; icon: LucideIcon; tone: (typeof TONES)[Tone] }[];
+  /** value, label and icon; the first is open at the start. */
+  tabs: [value: string, label: string, icon: LucideIcon][];
+  children: React.ReactNode;
+}) {
+  return (
+    <SheetPrimitive.Root open={open} onOpenChange={next => !next && onClose()}>
+      <SheetPrimitive.Portal>
+        <SheetPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[1px] data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+        <SheetPrimitive.Content className="fixed left-1/2 top-1/2 z-50 flex max-h-[88dvh] min-h-[min(30rem,88dvh)] w-[calc(100%-1rem)] sm:w-[calc(100%-2rem)] max-w-4xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xl data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95">
+          {/* A soft band in the brand colour behind the name. */}
+          <div className="relative bg-primary px-4 pb-4 pt-4 sm:px-5 sm:pt-5 text-primary-foreground">
+            <div className="flex items-start gap-3 sm:gap-4">
+              <span
+                aria-hidden
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15 font-display text-base sm:h-14 sm:w-14 sm:text-xl font-semibold text-primary-foreground ring-1 ring-white/25"
+              >
+                {initialsOf(name) || '?'}
+              </span>
+              <div className="min-w-0 flex-1 pt-0.5">
+                <SheetPrimitive.Title className="break-words font-display text-xl font-semibold leading-tight text-primary-foreground">{name}</SheetPrimitive.Title>
+                <SheetPrimitive.Description className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-primary-foreground/80">
+                  {email && (
+                    <a href={`mailto:${email}`} className="min-w-0 truncate hover:text-primary-foreground hover:underline">
+                      {email}
+                    </a>
+                  )}
+                </SheetPrimitive.Description>
+                <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs [&>*:not(:last-child)]:bg-card">
+                  {pills}
+                </div>
+              </div>
+              <SheetPrimitive.Close className="rounded-full border border-white/30 bg-white/15 p-1.5 text-primary-foreground hover:bg-white/25">
+                <X className="h-4 w-4" />
+                <span className="sr-only">Close</span>
+              </SheetPrimitive.Close>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 px-4 pt-4 sm:px-5">
+            {stats.map(stat => (
+              <div key={stat.label} className={`min-w-0 rounded-xl border p-2.5 sm:p-3 ${stat.tone.card}`}>
+                <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${stat.tone.icon}`}>
+                  <stat.icon className="h-3.5 w-3.5" />
+                </span>
+                <p className="mt-2 font-display text-sm font-semibold tabular-nums leading-tight sm:text-lg sm:leading-none text-foreground">{stat.value}</p>
+                <p className="mt-1 truncate text-xs text-muted-foreground">{stat.label}</p>
+              </div>
+            ))}
+          </div>
+
+          <Tabs defaultValue={tabs[0][0]} className="mt-4 flex min-h-0 flex-1 flex-col">
+            <TabsList className="grid h-auto w-full shrink-0 auto-cols-fr grid-flow-col gap-1 rounded-none border-x-0 border-y border-border bg-muted p-1 shadow-none">
+              {tabs.map(([tab, label, Icon]) => (
+                <TabsTrigger
+                  key={tab}
+                  value={tab}
+                  className="h-11 gap-2 rounded-none border border-transparent px-2 text-sm font-medium text-muted-foreground shadow-none hover:text-foreground data-[state=active]:border-border data-[state=active]:bg-background data-[state=active]:font-semibold data-[state=active]:text-primary data-[state=active]:shadow-sm"
+                >
+                  <Icon className="hidden h-4 w-4 sm:block" />
+                  {label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-4 sm:px-5 text-sm">
+              {children}
+            </div>
+          </Tabs>
+        </SheetPrimitive.Content>
+      </SheetPrimitive.Portal>
+    </SheetPrimitive.Root>
+  );
+}
+
+export function MiniStat({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="min-w-0 rounded-xl border border-border bg-muted/30 px-3 py-2.5">
+      <p className="text-[11px] font-semibold text-muted-foreground">{label}</p>
+      <div className="break-words font-display text-base font-medium tabular-nums text-foreground">{value}</div>
+    </div>
+  );
+}
+
+/** What a learner has used, in plain words, and how much of their AI marking is left. */
+export function UsageBox({ title, counts, gradings, children }: {
+  title: string;
+  counts: { icon: LucideIcon; value: number; label: string; tone: (typeof TONES)[Tone] }[];
+  gradings: { used: number; limit: number; note: string };
+  children?: React.ReactNode;
+}) {
+  const used = Math.round(gradings.used * 10) / 10;
+  const share = gradings.limit > 0 ? Math.min(100, (used / gradings.limit) * 100) : 0;
+  return (
+    <div className="overflow-hidden rounded-xl border border-border bg-background">
+      <p className="border-b border-border px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{title}</p>
+      <div className="grid divide-y divide-border sm:auto-cols-fr sm:grid-flow-col sm:divide-x sm:divide-y-0">
+        {counts.map(c => (
+          <div key={c.label} className="flex items-center gap-3 px-4 py-3">
+            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${c.tone.icon}`}>
+              <c.icon className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="font-display text-xl font-semibold leading-none tabular-nums text-foreground">{c.value.toLocaleString('en-US')}</p>
+              <p className="mt-1 text-xs leading-snug text-muted-foreground">{c.label}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="border-t border-border px-4 py-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+          <p className="font-medium text-foreground">AI marking allowance</p>
+          <p className="text-xs text-muted-foreground">
+            <span className="font-semibold tabular-nums text-foreground">{used.toLocaleString('en-US')}</span> of{' '}
+            {gradings.limit.toLocaleString('en-US')} used · {gradings.note}
+          </p>
+        </div>
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
+          <div className={`h-full rounded-full ${share >= 90 ? 'bg-rose-500' : share >= 70 ? 'bg-amber-500' : 'bg-emerald-500'}`} style={{ width: `${share}%` }} />
+        </div>
+        {children}
+      </div>
+    </div>
   );
 }

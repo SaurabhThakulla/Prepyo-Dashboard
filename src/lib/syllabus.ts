@@ -64,12 +64,16 @@ export function taskSummary(exam: ExamType, skill: SkillType, name: string): str
 }
 
 /** level: the one JLPT level a task is set at, when it is not set at both. frenchLevel: a French topic's, beginner when unset. everyLevel: a French topic listed whatever the learner's level. */
-type Topic = { name: string; module?: string; level?: JLPTLevel; test?: FrenchTest; frenchLevel?: FrenchLevel; everyLevel?: boolean };
+type Topic = { name: string; typeId?: string; module?: string; level?: JLPTLevel; test?: FrenchTest; frenchLevel?: FrenchLevel; everyLevel?: boolean };
 
 const FRENCH_LEVEL_ORDER: FrenchLevel[] = ['beginner', 'intermediate', 'advanced'];
 
 const frenchTopic = (name: string) =>
   Object.values(syllabusData.exams.FRENCH.skills as Record<string, { topics: Topic[] }>).flatMap(s => s.topics).find(t => t.name === name);
+
+/** The type id behind a French grammar topic's `?type=` key, to ask the server for that topic alone. */
+export const frenchTypeId = (key?: string | null): string | undefined =>
+  (syllabusData.exams.FRENCH.skills.reading.topics as Topic[]).find(t => t.typeId && (t.typeId === key || matchesTypeKey(t.name, key)))?.typeId;
 
 /** A French topic's level, beginner when unset. */
 export const frenchLevelOf = (name: string): FrenchLevel => frenchTopic(name)?.frenchLevel ?? 'beginner';

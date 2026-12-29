@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { announcePromptPlaying, onRecordingStarted } from '@/lib/audioFocus';
-import { Volume2, Play, Square, Pause, ChevronDown, ChevronUp, FileText } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Volume2, Play, Square, Pause, ChevronDown, FileText } from 'lucide-react';
 import { api } from '@/lib/api';
 import { hasBrowserVoice } from '@/lib/learn/speech';
 import { assignVoices, FALLBACK_LANG, scriptLanguage, splitSentences, splitTurns, type ScriptLanguage } from '@/lib/listeningScript';
@@ -71,7 +70,16 @@ interface PromptAudioProps {
    * time, progress, speed and volume in one row (every practice recording).
    */
   layout?: PlayerLayout;
+  /** Buttons for the transcript's row, such as Help in English. Shown alone when there is nothing to play. */
+  beside?: React.ReactNode;
 }
+
+/**
+ * A row of buttons that each open a panel: the buttons stay side by side and an
+ * open panel takes the full width under them. Each child is one wrapper holding
+ * its button first, then its panel.
+ */
+export const HELP_ROW = 'flex flex-wrap gap-2 empty:hidden [&>*]:contents [&>*>:not(button)]:order-1 [&>*>:not(button)]:w-full';
 
 type PlayerLayout = 'full' | 'button' | 'bar';
 // Read by VoicePanel, so the three ways of playing (recording, server voice, browser voice) all look alike.
@@ -167,6 +175,7 @@ function PromptAudioPlayer({
   serverAudioUrl,
   autoPlayAfter,
   lang,
+  beside,
 }: PromptAudioProps) {
   const notes = playNotes(repeat);
   const playbackUrl = scriptUrl ?? (questionId ? `/questions/${questionId}/playback` : undefined);
@@ -445,6 +454,7 @@ function PromptAudioPlayer({
       questionId={questionId}
       scriptUrl={playbackUrl}
       onScriptFetched={text => setFetchedScript(text)}
+      beside={beside}
     />
   );
 
@@ -465,7 +475,7 @@ function PromptAudioPlayer({
     );
   }
 
-  if (!script && !scriptOnRequest && !recordingBroken) return null;
+  if (!script && !scriptOnRequest && !recordingBroken) return beside ? <div className={HELP_ROW}>{beside}</div> : null;
 
   if (serverSpoken && spokenUrl) {
     return (
@@ -492,7 +502,7 @@ function PromptAudioPlayer({
         <p className="text-[11px] text-muted-foreground leading-relaxed">
           Audio can't play on this device. Try opening Prepyo in Chrome or Edge.
         </p>
-        {allowTranscript && transcriptFooter}
+        {transcriptFooter}
       </div>
     );
   }
@@ -1107,6 +1117,7 @@ interface TranscriptSectionProps {
   questionId?: string;
   scriptUrl?: string;
   onScriptFetched?: (script: string) => void;
+  beside?: React.ReactNode;
 }
 
 function TranscriptSection({
@@ -1116,6 +1127,7 @@ function TranscriptSection({
   questionId,
   scriptUrl,
   onScriptFetched,
+  beside,
 }: TranscriptSectionProps) {
   const [showTranscript, setShowTranscript] = useState(false);
   const [fetchedScript, setFetchedScript] = useState<string | null>(null);
@@ -1127,9 +1139,10 @@ function TranscriptSection({
     setFetchedScript(null);
     setFetchError(null);
     setLoading(false);
-  }, [questionId, script]);
+    // Not on `script`: fetching it changes it, which would close the panel just opened.
+  }, [questionId]);
 
-  if (!allowTranscript) return null;
+  if (!allowTranscript) return beside ? <div className={HELP_ROW}>{beside}</div> : null;
 
   const currentScript = script?.trim() || fetchedScript?.trim() || '';
 
@@ -1167,14 +1180,14 @@ function TranscriptSection({
   };
 
   return (
-    <div className="space-y-2 pt-2 border-t border-border/50">
-      <Button
+    <div className={`${HELP_ROW} pt-1`}>
+      <div>
+      <button
         type="button"
         onClick={handleToggle}
-        size="sm"
-        variant="ghost"
         disabled={loading}
-        className="font-bold gap-1.5 text-muted-foreground hover:text-foreground -ml-2 transition-colors"
+        aria-expanded={showTranscript}
+        className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-bold text-foreground transition-colors hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60"
       >
         {loading ? (
           <span className="w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
@@ -1182,8 +1195,7 @@ function TranscriptSection({
           <FileText className="w-3.5 h-3.5 text-primary" />
         )}
         <span>{loading ? 'Loading transcript…' : showTranscript ? 'Hide transcript' : 'Show transcript'}</span>
-        {showTranscript ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-      </Button>
+      </button>
 
       {fetchError && <p role="alert" className="text-xs text-destructive">{fetchError}</p>}
 
@@ -1202,6 +1214,8 @@ function TranscriptSection({
           </div>
         </div>
       )}
+      </div>
+      {beside}
     </div>
   );
 }

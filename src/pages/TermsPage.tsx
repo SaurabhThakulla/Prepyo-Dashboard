@@ -234,7 +234,7 @@ export default function TermsPage() {
               <strong>Single-User License:</strong> Each account is granted for individual, personal use by a single learner only. Account sharing, credential passing, or multi-user logins from different physical locations are strictly prohibited.
             </li>
             <li>
-              <strong>Security Monitoring:</strong> We implement automated session telemetry. If suspicious concurrent sessions or abnormal usage patterns are detected, your account will be automatically locked.
+              <strong>Security Monitoring:</strong> We implement automated session telemetry. If suspicious concurrent sessions or abnormal usage patterns are detected, your account will be automatically locked. Signing in on another device again and again without logging out brings one last warning, then a ban of one week, and each further ban is a week longer.
             </li>
             <li>
               <strong>Community Score:</strong> Your practice results are shared, without your name, email, photo or institution, with other signed-in learners who open the same practice question: your score, your answer (written text or the transcript of what you said), the AI feedback and, for speaking tasks, your recording while it is kept (1 year). By submitting a practice answer you agree to this. Mock test answers are never shared. You can delete any of your practice scores from My Score at any time, which also removes it from Community Score. Do not include personal details in your answers, and do not copy, download or republish other learners' answers or recordings.

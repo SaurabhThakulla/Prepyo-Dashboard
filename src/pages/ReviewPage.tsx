@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Flame, RotateCcw, Target, X, XCircle, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ChoiceCard } from '@/components/learn/exercises';
+import { Nepali, NepaliHelpButton, NepaliHelpProvider } from '@/components/learn/NepaliHelp';
 import { useLearnProgress } from '@/lib/hooks/useLearnProgress';
 import { useLearnCourse } from '@/lib/learn/course';
 import { buildReview } from '@/lib/learn/progress';
@@ -16,6 +17,14 @@ type Phase = 'answer' | 'checked';
  * the end of the session, as in a lesson.
  */
 export default function ReviewPage() {
+  return (
+    <NepaliHelpProvider>
+      <ReviewRun />
+    </NepaliHelpProvider>
+  );
+}
+
+function ReviewRun() {
   const navigate = useNavigate();
   const course = useLearnCourse();
   const { progress, streak, finishReview } = useLearnProgress();
@@ -112,6 +121,7 @@ export default function ReviewPage() {
         <p className="mb-4 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
           <RotateCcw className="h-3.5 w-3.5" /> Word review
         </p>
+        <NepaliHelpButton />
         <ChoiceCard key={position} ex={exercise} voice={voice} selected={selected} checked={phase === 'checked'} onSelect={setSelected} />
       </main>
 
@@ -133,7 +143,7 @@ export default function ReviewPage() {
                   <p className={`font-bold ${correct ? 'text-emerald-800 dark:text-emerald-200' : 'text-rose-800 dark:text-rose-200'}`}>
                     {correct ? 'Correct!' : 'Not quite. It will come round again.'}
                   </p>
-                  {exercise.explain && <p className="text-sm text-foreground/80">{exercise.explain}</p>}
+                  {exercise.explain && <p className="text-sm text-foreground/80">{exercise.explain}<Nepali of={exercise.explain} /></p>}
                 </div>
               </div>
             )}

@@ -52,7 +52,7 @@ export function getMobileTab(pathname: string, searchParams: URLSearchParams): M
   if (startsWithAny(pathname, ['/mocks', '/diagnostic'])) return 'mocks';
   if (startsWithAny(pathname, ['/practice', '/mistakes'])) return 'practice';
   if (startsWithAny(pathname, ['/learn', '/tutorials', '/videos'])) return 'learn';
-  if (startsWithAny(pathname, [ME_HREF, '/subscription', '/account', '/reports', '/materials', '/vocab'])) {
+  if (startsWithAny(pathname, [ME_HREF, '/subscription', '/account', '/reports', '/materials'])) {
     return 'me';
   }
   return 'home';
@@ -113,5 +113,6 @@ export function mobileTitle(pathname: string, searchParams: URLSearchParams, act
   if (pathname === '/admin') return 'Admin';
   if (pathname === '/admin/payments') return 'Plan Management';
   if (pathname === '/admin/reports') return 'Issue Reports';
+  if (pathname === '/admin/consultancies') return 'Consultancies';
   return 'Prepyo';
 }

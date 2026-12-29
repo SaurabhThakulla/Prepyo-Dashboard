@@ -41,11 +41,16 @@ export class ApiError extends Error {
   }
 }
 
-/** Fired on window when the server ended this session because the account signed in on another device. */
+/**
+ * Fired on window when the server ended this session because the account signed
+ * in on another device. Its detail is the ban message when the account is banned for that.
+ */
 export const SESSION_REPLACED_EVENT = 'prepyo:session-replaced';
 
 function failed(status: number, err: ApiErrorBody): ApiError {
-  if (err.code === 'session_replaced') window.dispatchEvent(new Event(SESSION_REPLACED_EVENT));
+  if (err.code === 'session_replaced') window.dispatchEvent(new CustomEvent(SESSION_REPLACED_EVENT));
+  // A 401 is a signed-in device learning of the ban; a refused sign-in (403) shows its own message.
+  if (err.code === 'account_banned' && status === 401) window.dispatchEvent(new CustomEvent(SESSION_REPLACED_EVENT, { detail: err.message }));
   return new ApiError(status, err);
 }
 
@@ -179,6 +184,7 @@ const MESSAGES: Record<string, string> = {
 const SERVER_WORDED: ReadonlySet<string> = new Set([
   'unauthorized',
   'session_replaced',
+  'account_banned',
   'forbidden',
   'conflict',
   'limit_reached',

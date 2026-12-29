@@ -28,7 +28,16 @@ interface EnglishVersionProps {
  */
 /** "A. Yes. B. No." or "1. Yes. 2. No." → one line per choice. */
 export function splitChoices(text: string): string[] {
-  return text.split(/\s+(?=(?:[B-D]|[2-4])\.\s)/);
+  const lines: string[] = [];
+  let rest = text;
+  // One number after another, so a choice may itself end in a number: "2. April 3. 3. March 3."
+  for (const next of ['B|2', 'C|3', 'D|4']) {
+    const at = rest.search(new RegExp(`\\s(${next})\\.\\s(?!\\1\\.\\s)`));
+    if (at < 0) break;
+    lines.push(rest.slice(0, at).trimEnd());
+    rest = rest.slice(at).trimStart();
+  }
+  return [...lines, rest];
 }
 
 /**

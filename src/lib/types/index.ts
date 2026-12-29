@@ -217,6 +217,8 @@ export interface UserProfile {
 
   /** Null until the learner finishes or skips onboarding; absent on servers that predate it. */
   onboardingCompletedAt?: string | null;
+  /** The last warning about signing in on several devices. */
+  signInWarnedAt?: string;
   studyGoal?: 'university' | 'migration' | 'work' | 'other';
   destination?: 'australia' | 'uk' | 'canada' | 'usa' | 'new-zealand' | 'south-korea' | 'japan' | 'other';
   priorAttempt?: 'first' | 'retake';

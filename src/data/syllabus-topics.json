@@ -583,62 +583,77 @@
           "topics": [
             {
               "name": "Articles and Spelling",
+              "typeId": "fr-grammar-01",
               "simpleDescription": "Fill in du, de la, des or de l’, and pick the right spelling"
             },
             {
               "name": "Gender of Nouns",
+              "typeId": "fr-grammar-02",
               "simpleDescription": "Give each noun its article to show if it is masculine or feminine"
             },
             {
               "name": "More Nouns and Gender",
+              "typeId": "fr-grammar-03",
               "simpleDescription": "Choose un or une, le or la for people, places and things"
             },
             {
               "name": "Numbers",
+              "typeId": "fr-grammar-04",
               "simpleDescription": "Write numbers in French words, and French numbers in figures"
             },
             {
               "name": "Everyday Vocabulary",
+              "typeId": "fr-grammar-05",
               "simpleDescription": "Complete each sentence with the right everyday word"
             },
             {
               "name": "Building Sentences",
+              "typeId": "fr-grammar-06",
               "simpleDescription": "Complete sentences with the right object or negative word"
             },
             {
               "name": "Asking Questions",
+              "typeId": "fr-grammar-07",
               "simpleDescription": "Complete questions with the right question word"
             },
             {
               "name": "Exclamations and Commands",
+              "typeId": "fr-grammar-08",
               "simpleDescription": "Complete exclamations with quel or comme, and give commands"
             },
             {
               "name": "Linking Clauses",
+              "typeId": "fr-grammar-09",
               "simpleDescription": "Join two parts of a sentence with the right linking word"
             },
             {
               "name": "Present Tense: -er Verbs",
+              "typeId": "fr-grammar-10",
               "simpleDescription": "Put -er verbs in the present tense"
             },
             {
               "name": "Present Tense: -ir and -re Verbs",
+              "typeId": "fr-grammar-11",
               "simpleDescription": "Put -ir and -re verbs in the present tense"
             },
             {
               "name": "To Be, To Have and Irregular Verbs",
+              "typeId": "fr-grammar-12",
               "simpleDescription": "Use être, avoir, aller, faire and other irregular verbs in the present"
             },
             {
               "name": "Near Future and Near Past",
+              "typeId": "fr-grammar-13",
               "simpleDescription": "Use aller, venir de and faire with an infinitive"
             },
             {
               "name": "Pronominal Verbs",
+              "typeId": "fr-grammar-14",
               "simpleDescription": "Put reflexive verbs like se lever in the present tense"
             },
             {
               "name": "The Past Tense",
+              "typeId": "fr-grammar-15",
               "simpleDescription": "Put verbs in the passé composé with avoir or être"
             },
             {
@@ -651,86 +666,103 @@
             },
             {
               "name": "Imperfect and Pluperfect",
+              "typeId": "fr-grammar-16",
               "frenchLevel": "intermediate",
               "simpleDescription": "Put verbs in the imparfait or the plus-que-parfait"
             },
             {
               "name": "Future and Future Perfect",
+              "typeId": "fr-grammar-17",
               "frenchLevel": "intermediate",
               "simpleDescription": "Put verbs in the futur simple or the futur antérieur"
             },
             {
               "name": "The Conditional",
+              "typeId": "fr-grammar-18",
               "frenchLevel": "intermediate",
               "simpleDescription": "Use the conditional for wishes, advice and if-clauses"
             },
             {
               "name": "Could, Should, Would",
+              "typeId": "fr-grammar-19",
               "frenchLevel": "intermediate",
               "simpleDescription": "Use pouvoir, devoir and vouloir in the conditional"
             },
             {
               "name": "The Subjunctive",
+              "typeId": "fr-grammar-20",
               "frenchLevel": "intermediate",
               "simpleDescription": "Choose the subjunctive after il faut que, vouloir que and more"
             },
             {
               "name": "Prepositions",
+              "typeId": "fr-grammar-21",
               "frenchLevel": "intermediate",
               "simpleDescription": "Choose à, de, en, dans and other prepositions"
             },
             {
               "name": "The Infinitive",
+              "typeId": "fr-grammar-22",
               "frenchLevel": "intermediate",
               "simpleDescription": "Complete sentences with an infinitive and the right preposition"
             },
             {
               "name": "The Imperative",
+              "typeId": "fr-grammar-23",
               "frenchLevel": "intermediate",
               "simpleDescription": "Give orders and advice, with pronouns too"
             },
             {
               "name": "Present Participle and Gerund",
+              "typeId": "fr-grammar-24",
               "frenchLevel": "intermediate",
               "simpleDescription": "Use -ant forms and en + -ant"
             },
             {
               "name": "Pronouns",
+              "typeId": "fr-grammar-26",
               "frenchLevel": "intermediate",
               "simpleDescription": "Choose object pronouns, y, en and stressed pronouns"
             },
             {
               "name": "Relative Pronouns",
+              "typeId": "fr-grammar-27",
               "frenchLevel": "intermediate",
               "simpleDescription": "Join sentences with qui, que, dont, où and lequel"
             },
             {
               "name": "Adjectives",
+              "typeId": "fr-grammar-28",
               "frenchLevel": "intermediate",
               "simpleDescription": "Make adjectives agree and compare them"
             },
             {
               "name": "Adverbs",
+              "typeId": "fr-grammar-29",
               "frenchLevel": "intermediate",
               "simpleDescription": "Form adverbs and put them in the right place"
             },
             {
               "name": "Simple Past, Passive and Reported Speech",
+              "typeId": "fr-grammar-25",
               "frenchLevel": "advanced",
               "simpleDescription": "Use the passé simple, the passive and indirect speech"
             },
             {
               "name": "Transitions and Letters",
+              "typeId": "fr-grammar-30",
               "frenchLevel": "advanced",
               "simpleDescription": "Link ideas and use the formulas of a formal letter"
             },
             {
               "name": "Confusing Verbs",
+              "typeId": "fr-grammar-31",
               "frenchLevel": "advanced",
               "simpleDescription": "Choose between savoir and connaître, partir and quitter, and more"
             },
             {
               "name": "French Oddities and Prepositions",
+              "typeId": "fr-grammar-32",
               "frenchLevel": "advanced",
               "simpleDescription": "Use depuis, pendant, il y a and other tricky expressions"
             },

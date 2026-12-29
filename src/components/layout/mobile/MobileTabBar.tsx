@@ -29,7 +29,7 @@ function useTypingFocus(): boolean {
 const GLIDE = 'transition-transform duration-500 ease-[cubic-bezier(0.34,1.3,0.64,1)] motion-reduce:transition-none';
 
 /**
- * The phone's floating tab bar: five destinations, always one tap away. The
+ * The phone's floating tab bar: five or six destinations, always one tap away. The
  * current one sits in a raised circle, and the bar dips to hold it; both glide
  * across when the tab changes. AppLayout's --mobile-nav-h holds its height.
  *
@@ -76,10 +76,10 @@ export default function MobileTabBar() {
         )}
       </div>
 
-      <ul className="relative grid h-full grid-cols-5 px-4">
+      <ul className="relative grid h-full auto-cols-fr grid-flow-col px-4">
         {index >= 0 && (
           <li aria-hidden className="pointer-events-none absolute inset-y-0 left-4 right-4">
-            <span className={cn('block w-1/5', GLIDE)} style={{ transform: `translateX(${index * 100}%)` }}>
+            <span className={cn('block', GLIDE)} style={{ width: `${100 / tabs.length}%`, transform: `translateX(${index * 100}%)` }}>
               <span className="mx-auto -mt-[1.125rem] block h-[2.75rem] w-[2.75rem] rounded-full bg-primary bg-gradient-to-br from-sky-500 to-blue-800 shadow-[0_5px_12px_rgba(30,64,175,0.4)]" />
             </span>
           </li>

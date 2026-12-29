@@ -6,6 +6,7 @@ import { LearnVoice, sayText } from '@/lib/learn/speech';
 interface SpeakButtonProps {
   text: string;
   voice: LearnVoice;
+  /** `lg` is a listening question's: worded buttons that never name the text, which is the answer. */
   size?: 'sm' | 'lg';
   /** Say it once as soon as it appears, as a new word or listening question does. */
   autoPlay?: boolean;
@@ -41,32 +42,36 @@ export default function SpeakButton({ text, voice, size = 'sm', autoPlay = false
 
   const big = size === 'lg';
   return (
-    <span className="inline-flex items-end gap-2">
+    <span className="inline-flex items-center gap-2">
     <button
       type="button"
       onClick={() => play()}
       disabled={voice !== 'ready'}
-      aria-label={label ?? `Play "${text}"`}
+      aria-label={label ?? (big ? undefined : `Play "${text}"`)}
       title={voice === 'none' ? `This device has no ${course.language} voice` : 'Play'}
       className={`relative inline-flex shrink-0 items-center justify-center rounded-2xl border-b-4 text-white transition-all active:translate-y-0.5 active:border-b-2 disabled:cursor-not-allowed disabled:opacity-40 ${
-        big ? 'h-20 w-20' : 'h-11 w-11'
+        big ? 'h-14 gap-2.5 px-7 text-lg font-bold' : 'h-11 w-11'
       } ${playing ? 'bg-sky-400 border-sky-600' : 'bg-sky-500 border-sky-700 hover:bg-sky-400'}`}
     >
       {playing && <span aria-hidden className="absolute inset-0 rounded-2xl bg-sky-300/50 motion-safe:animate-ping" />}
-      <Volume2 className={big ? 'h-9 w-9' : 'h-5 w-5'} />
+      <Volume2 aria-hidden className={big ? 'h-6 w-6' : 'h-5 w-5'} />
+      {big && 'Listen'}
     </button>
     {/* Half speed, as the practice players offer. */}
     <button
       type="button"
       onClick={() => play(0.5)}
       disabled={voice !== 'ready'}
-      aria-label={`Play "${text}" slowly`}
+      aria-label={big ? undefined : `Play "${text}" slowly`}
       title="Play slowly"
-      className={`inline-flex shrink-0 items-center justify-center rounded-xl border-b-4 border-sky-700 bg-sky-500 text-white transition-all hover:bg-sky-400 active:translate-y-0.5 active:border-b-2 disabled:cursor-not-allowed disabled:opacity-40 ${
-        big ? 'h-12 w-12' : 'h-9 w-9'
+      className={`inline-flex shrink-0 items-center justify-center border-b-4 transition-all active:translate-y-0.5 active:border-b-2 disabled:cursor-not-allowed disabled:opacity-40 ${
+        big
+          ? 'h-14 gap-2 rounded-2xl border-2 border-sky-300 bg-card px-5 text-lg font-bold text-sky-700 hover:bg-sky-50 dark:border-sky-700 dark:text-sky-300 dark:hover:bg-sky-950'
+          : 'h-9 w-9 rounded-xl border-sky-700 bg-sky-500 text-white hover:bg-sky-400'
       }`}
     >
-      <Turtle className={big ? 'h-6 w-6' : 'h-4 w-4'} />
+      <Turtle aria-hidden className={big ? 'h-6 w-6' : 'h-4 w-4'} />
+      {big && 'Slow'}
     </button>
     </span>
   );

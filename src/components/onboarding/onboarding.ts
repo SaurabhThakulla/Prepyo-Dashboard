@@ -1,4 +1,4 @@
-import { EXAM_LABELS, ExamType, SkillType, UserProfile, isAdmin, isInstitutionStudent, frenchTestLabel, japaneseTest } from '@/lib/types';
+import { isCdsSchemaExam, EXAM_LABELS, ExamType, SkillType, UserProfile, isAdmin, isInstitutionStudent, frenchTestLabel, japaneseTest } from '@/lib/types';
 
 export type StudyGoal = NonNullable<UserProfile['studyGoal']>;
 export type Destination = NonNullable<UserProfile['destination']>;
@@ -68,6 +68,26 @@ export function scoreLabel(exam: ExamType, score: number): string {
   const band = IELTS_BANDS.find(([floor]) => score >= floor);
   return band ? `Band ${band[0]}: ${band[1]}` : '';
 }
+
+/** The answers to "How did you hear about Prepyo?", by the id the server stores. */
+export const REFERRAL_LABELS: Record<string, string> = {
+  instagram: 'Facebook/Instagram',
+  tiktok: 'TikTok',
+  youtube: 'YouTube',
+  search: 'Google Search',
+  friends: 'Friends/family',
+  other: 'Other',
+};
+
+export type OnboardingStart = 'lesson' | 'level-check' | 'practice' | 'mock';
+
+/** The answers to "Where do you want to start?", by the id the server stores. */
+export const START_LABELS: Record<OnboardingStart, string> = {
+  lesson: 'First lesson',
+  'level-check': 'Free level check',
+  practice: 'Practice questions',
+  mock: 'Mock test',
+};
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
@@ -170,7 +190,8 @@ export function planHeadline(user: UserProfile): string {
   const place = user.destination && user.destination !== 'other' ? destinationLabel(user.destination) : undefined;
   const parts = [`Aiming for ${exam}${target}`];
 
-  if (user.studyGoal && user.studyGoal !== 'other') {
+  // CDS and NCC are never asked for a goal; older accounts were all given "work".
+  if (user.studyGoal && user.studyGoal !== 'other' && !isCdsSchemaExam(user.targetExam)) {
     const goal = goalLabel(user.studyGoal);
     parts.push(place ? `${goal} in ${place}` : goal!);
   } else if (place) {

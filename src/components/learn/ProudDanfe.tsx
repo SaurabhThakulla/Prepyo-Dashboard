@@ -1,4 +1,4 @@
-import danfeProud from '@/assets/danfe-proud.svg';
+import Danfe from '@/components/common/Danfe';
 
 // Sparkles around the circle: position (% of the box), size (px), colour and when each twinkles.
 const SPARKS = [
@@ -25,7 +25,7 @@ export default function ProudDanfe() {
       />
       <span className="proud-glow absolute h-28 w-28 rounded-full bg-sky-300/60 dark:bg-white/20" />
       <span className="proud-pop relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-full bg-sky-100 dark:bg-sky-950 ring-4 ring-white dark:ring-white/10 shadow-xl shadow-sky-500/25">
-        <img src={danfeProud} alt="" className="proud-bob h-full w-full" />
+        <Danfe face proud className="proud-bob h-full w-full" />
       </span>
       {SPARKS.map((s, i) => (
         <svg

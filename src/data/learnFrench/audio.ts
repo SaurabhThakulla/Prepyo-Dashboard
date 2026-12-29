@@ -1464,4 +1464,18 @@ export const LEARN_AUDIO_FR: Record<string, string> = {
   "la maîtrise lexicale": "tts_fr_c5dccd8264fa2b567346",
   "la précision grammaticale": "tts_fr_2fe83fcf4ae048f30329",
   "l’argumentation structurée": "tts_fr_ba1de6174642ac5e231c",
+  // Soleil (MAI-Voice), 2026-12-25: prepyo-voicegen/out-soleil-learn-fr.
+  "nous avons faim": "tts_fr_d60aa10380ee67ce3122",
+  "vous avez soif": "tts_fr_8c78ab14c16fd15af7c2",
+  "tu parles": "tts_fr_3dc734eb3b1d11624926",
+  "il parle": "tts_fr_015ef689877de141958f",
+  "nous parlons": "tts_fr_d2fb873e59b6a4a068ec",
+  "vous parlez": "tts_fr_14c7813f00365463babf",
+  "elles parlent": "tts_fr_47d5524fa762944a6a6b",
+  "tu finis": "tts_fr_cc846d788f2945656552",
+  "il finit": "tts_fr_62a153daf8de752ca157",
+  "vous finissez": "tts_fr_ac7bd99f649a29cf460a",
+  "ils finissent": "tts_fr_6e6b41850b92c1932d0f",
+  "tu fais": "tts_fr_3bb784fefab48a370d04",
+  "il fait": "tts_fr_07db4fa8e517f1577b12",
 };

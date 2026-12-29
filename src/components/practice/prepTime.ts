@@ -32,7 +32,7 @@ const PREP_SECONDS: Record<string, number> = {
  * Undefined where the learner starts it.
  */
 export function audioDelayFor(question: { exam: string; skill: string; typeId?: string }): number | undefined {
-  if (question.exam === 'PTE' && question.skill === 'speaking') return 3;
+  if ((question.exam === 'PTE' || question.exam === 'FRENCH') && question.skill === 'speaking') return 3;
   if (question.exam === 'IELTS' && question.skill === 'speaking') return 1;
   if (question.exam === 'PTE' && question.skill === 'listening') return question.typeId?.includes('highlight-incorrect') ? 10 : 7;
   if (['IELTS', 'EPS_TOPIK', 'JLPT'].includes(question.exam) && question.skill === 'listening') return 3;

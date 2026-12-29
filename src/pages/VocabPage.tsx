@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/toast';
+import Danfe from '@/components/common/Danfe';
 import { SayButton } from '@/components/vocab/sound';
 import WordCards from '@/components/vocab/WordCards';
 import WordTile from '@/components/vocab/WordTile';
@@ -50,8 +51,11 @@ export default function VocabPage() {
   );
 }
 
-/** Today's ten words and the ones forgotten before. The set waits until its cards are done; the next ten open the day after. */
-function DailyWords({ language }: { language: ScriptLanguage }) {
+/** How many of today's words Home shows; the rest are on the Vocab page. */
+const HOME_WORDS = 4;
+
+/** Today's ten words and the ones forgotten before. The set waits until its cards are done; the next ten open the day after. Home shows them in short. */
+export function DailyWords({ language, home = false }: { language: ScriptLanguage; home?: boolean }) {
   const { activeExam, user } = useApp();
   const toast = useToast();
   const deck = dailyDeck(activeExam, user);
@@ -82,17 +86,38 @@ function DailyWords({ language }: { language: ScriptLanguage }) {
   }
 
   const learned = Math.max(0, Math.min(deck.words.length, (day + (done ? 1 : 0)) * DAILY_WORDS) - forgotten.length);
+  const dayLabel = `Day ${(day % daysOf(deck)) + 1} of ${daysOf(deck)}`;
+  const startLabel = done ? 'Practise again' : 'Start learning';
+  if (home) {
+    return (
+      <section aria-label="Daily Vocab" className="space-y-4 rounded-2xl border border-border/80 bg-card p-4 shadow-sm sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-lg font-bold text-foreground">Daily Vocab</h2>
+            <p className="text-sm text-muted-foreground">{dayLabel} · {done ? 'Done for today!' : `${words.length} words today`}</p>
+          </div>
+          <Button onClick={() => setLearning(true)} className="gap-2 rounded-full px-5">
+            {done ? <RotateCcw className="h-4 w-4" /> : <Play className="h-4 w-4 fill-current" />} {startLabel}
+          </Button>
+        </div>
+        <ul className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          {words.slice(0, HOME_WORDS).map((word, i) => <WordTile key={word.word} word={word} index={i} language={language} />)}
+        </ul>
+        <Link to="/vocab" className="block text-center text-sm font-semibold text-primary hover:underline">See all {words.length} words and My Vocab</Link>
+      </section>
+    );
+  }
   const comeBack = `${forgotten.length} forgotten ${forgotten.length === 1 ? 'word comes' : 'words come'} back`;
   return (
     <div className="space-y-6 pt-3">
       <Hero
-        label={`Day ${(day % daysOf(deck)) + 1} of ${daysOf(deck)}`}
+        label={dayLabel}
         title={done ? 'Done for today!' : again.length ? `${DAILY_WORDS} new words + ${again.length} to try again` : `${DAILY_WORDS} new words today`}
         text={done ? (forgotten.length ? `Ten new words open tomorrow, and ${comeBack}.` : 'Ten new words open tomorrow.') : 'Tap a card to hear the word and see its meaning. Then test yourself.'}
         action={
           <HeroButton onClick={() => setLearning(true)}>
             {done ? <RotateCcw className="h-5 w-5" /> : <Play className="h-5 w-5 fill-current" />}
-            {done ? 'Practise again' : 'Start learning'}
+            {startLabel}
           </HeroButton>
         }
       >
@@ -124,7 +149,7 @@ function Hero({ label, title, text, action, children }: { label?: string; title:
   return (
     <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[color:var(--brand-from,#2a56cf)] via-primary to-[color:var(--brand-to,#132e7d)] p-5 text-white shadow-float dark:from-blue-900 dark:via-blue-950 dark:to-slate-950 sm:p-7">
       <span aria-hidden className="pointer-events-none absolute -right-14 -top-20 h-60 w-60 rounded-full border-[28px] border-white/10" />
-      <img src="/danfe.svg" alt="" className="danfe-wait absolute bottom-0 right-4 h-24 max-h-[calc(100%-1rem)] sm:right-8 sm:h-40" />
+      <Danfe className="absolute bottom-0 right-4 h-24 max-h-[calc(100%-1rem)] sm:right-8 sm:h-40" />
       <div className="relative space-y-4 pr-20 sm:pr-44">
         <div className="space-y-1.5">
           {label && <span className="inline-block rounded-full bg-amber-300 px-3 py-1 text-xs font-bold text-amber-950">{label}</span>}
@@ -236,7 +261,7 @@ function WordBank({ language }: { language: ScriptLanguage }) {
 
       {bank.data && words.length === 0 && (
         <Card className="space-y-2 px-6 py-10 text-center">
-          <img src="/danfe.svg" alt="" className="danfe-wait mx-auto h-28" />
+          <Danfe className="mx-auto h-28" />
           <h2 className="font-display text-lg font-semibold">No words yet</h2>
           <p className="mx-auto max-w-md text-sm text-muted-foreground">
             {HOW_TO_SAVE[language]} You can also add a word yourself. Saved words come back for review the next day.

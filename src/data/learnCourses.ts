@@ -49,7 +49,7 @@ export const LEARN_COURSES: Record<CourseId, LearnCourse> = {
     tagline: 'Hangul to exam-ready, one small lesson at a time',
     intro:
       'Start from the alphabet. Short lessons, a few minutes each, take you through everyday and workplace Korean to every task in the test.',
-    units: withUnitTests(KOREAN_UNITS),
+    units: withUnitTests(KOREAN_UNITS, 'Korean'),
     taskUnitId: 'eps-topik',
     audio: KOREAN_AUDIO,
   },
@@ -63,7 +63,7 @@ export const LEARN_COURSES: Record<CourseId, LearnCourse> = {
     tagline: 'Hiragana to exam-ready, one small lesson at a time',
     intro:
       'Start from hiragana. Short lessons, a few minutes each, take you through katakana, everyday words, grammar and N5 kanji to every task in the test. Good for NAT-TEST 5Q too.',
-    units: withUnitTests(JAPANESE_UNITS),
+    units: withUnitTests(JAPANESE_UNITS, 'Japanese'),
     taskUnitId: 'jlpt-n5',
     audio: JAPANESE_AUDIO,
   },
@@ -77,7 +77,7 @@ export const LEARN_COURSES: Record<CourseId, LearnCourse> = {
     tagline: 'Sounds to exam-ready, one small lesson at a time',
     intro:
       'Start from the sounds and accents. Short lessons, a few minutes each, take you through everyday French, grammar and the TCF/TEF Canada tasks.',
-    units: withUnitTests(FRENCH_UNITS),
+    units: withUnitTests(FRENCH_UNITS, 'French'),
     taskUnitId: 'fr-exam-tcf',
     audio: FRENCH_AUDIO,
   },

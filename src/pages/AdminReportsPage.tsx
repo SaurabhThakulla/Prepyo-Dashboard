@@ -212,7 +212,7 @@ export default function AdminReportsPage() {
   return (
     <div className="w-full space-y-5 px-4 py-6 pb-10 sm:px-6 lg:px-8">
       <div className="border-b border-border pb-4">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <h1 className="font-display text-2xl font-bold text-foreground">Issue reports</h1>
           <Badge variant="destructive">Admin</Badge>
           {openCount > 0 && <Badge variant="outline">{openCount} open</Badge>}

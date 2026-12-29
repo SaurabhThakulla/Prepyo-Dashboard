@@ -313,8 +313,11 @@ export const fetchCreditLog = () => api.get<{ credits: CreditEntry[]; subscripti
 
 export const fetchStudents = (days: number) => api.get<{ students: Student[] }>(`/institution/students?days=${days}`);
 
-export const fetchStudentActivity = (id: string, days: number) =>
-  api.get<StudentActivity>(`/institution/students/${id}/activity?days=${days}`);
+/** Whose learners a view reads: a consultancy's own students, or any learner for the Prepyo admin. */
+export type LearnerBase = '/institution/students' | '/admin/users';
+
+export const fetchStudentActivity = (id: string, days: number, base: LearnerBase = '/institution/students') =>
+  api.get<StudentActivity>(`${base}/${id}/activity?days=${days}`);
 
 // A disabled student cannot sign in; their history and seat are kept.
 /** Uses a credit of the student's exam group: 30 more days of AI marking and full access. */
@@ -336,7 +339,8 @@ export const addStudent = (name: string, exam: ExamCode, batchId = '', email = '
 // An empty batchId takes the student out of their batch.
 export const setStudentBatch = (id: string, batchId: string) => api.put(`/institution/students/${id}/batch`, { batchId });
 
-export const fetchStudentProgress = (id: string) => api.get<StudentProgress>(`/institution/students/${id}/progress`);
+export const fetchStudentProgress = (id: string, base: LearnerBase = '/institution/students') =>
+  api.get<StudentProgress>(`${base}/${id}/progress`);
 
 // Batches. Deleting one keeps its students, without a batch.
 export const fetchBatches = () => api.get<{ batches: Batch[] }>('/institution/batches');

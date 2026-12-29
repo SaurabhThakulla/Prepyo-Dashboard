@@ -2,12 +2,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Lock, Music, Star, Trophy, VolumeX } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import FrenchVerbTable from '@/components/learn/FrenchVerbTable';
 import { lessonHref, type Unit } from '@/data/learnKorean';
 import { useLearnProgress } from '@/lib/hooks/useLearnProgress';
 import { useLearnCourse } from '@/lib/learn/course';
 import { CLOUD_BANK, cloudImage, groundOf, type Hour, type Layout, layoutFor, LAYOUTS, lengthFor, levelHeight, roadAt, SCENE_HOUR, sceneImage } from '@/lib/learn/world';
 import { chapterPlace, UNIT_STORY } from '@/data/learnStory';
-import danfeFace from '@/assets/danfe-face.svg';
+import Danfe from '@/components/common/Danfe';
 import { lessonStars, levelNumber, lessonState, nextLesson, unitDoneCount } from '@/lib/learn/progress';
 
 /** Each unit's colour as hex, for the glossy level spheres (the same as the app's UNIT_COLORS). */
@@ -26,6 +27,9 @@ const UNIT_HEX: Record<string, string> = {
   'fr-adv-verbs-idioms': '#059669', 'fr-adv-ideas-society': '#0284c7', 'fr-adv-arguing': '#d946ef',
   'fr-exam-tcf': '#f43f5e', 'fr-exam-tef': '#f43f5e',
 };
+
+/** The French units on the present, and on the past and near future: their gate opens the verb table. */
+const VERB_TABLE_UNITS = ['fr-present', 'fr-past-future'];
 
 /** A glossy sphere in `base`: a white shine top-left, shaded to a darker rim, sitting on a soft shadow. */
 function sphere(base: string): React.CSSProperties {
@@ -223,7 +227,7 @@ function UnitPath({
             >
               {current && (
                 // Danfe waits at the level up next, on the side nearer the middle.
-                <img src={danfeFace} alt="" className={`danfe-wait absolute bottom-0 h-14 w-14 max-w-none rounded-full bg-sky-100 shadow-lg ring-4 ring-white ${spots[i].x > 0 ? 'right-full mr-3' : 'left-full ml-3'}`} />
+                <Danfe face className={`danfe-wait absolute bottom-0 h-14 w-14 max-w-none rounded-full bg-sky-100 shadow-lg ring-4 ring-white ${spots[i].x > 0 ? 'right-full mr-3' : 'left-full ml-3'}`} />
               )}
               {state === 'locked' ? (
                 <div title={`${lesson.title}: finish what comes before this to open it`} aria-label={`${lesson.title}, locked`}>
@@ -597,6 +601,7 @@ function UnitGate({
                   {done}/{unit.lessons.length}
                 </span>
               </div>
+              {VERB_TABLE_UNITS.includes(unit.id) && <FrenchVerbTable />}
             </div>
           </div>
         </div>

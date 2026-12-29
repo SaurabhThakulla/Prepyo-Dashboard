@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   Bot,
   Bug,
+  Building2,
   ChevronRight,
   CreditCard,
   Crown,
@@ -96,6 +97,12 @@ export default function MePage() {
     admin
       ? { label: 'Issue reports', sublabel: 'What learners have reported', icon: MessageSquareWarning, tint: 'text-amber-600 bg-amber-500/10', href: '/admin/reports' }
       : { label: 'My reports', sublabel: 'Issues you have reported', icon: MessageSquare, tint: 'text-amber-600 bg-amber-500/10', href: '/reports' },
+    ...(admin
+      ? [
+          { label: 'Consultancies', sublabel: 'Institutions, students & usage', icon: Building2, tint: 'text-sky-600 bg-sky-500/10', href: '/admin/consultancies' },
+          { label: 'Onboarding preview', sublabel: "Test the learner's first run", icon: Sparkles, tint: 'text-indigo-600 bg-indigo-500/10', href: '/onboarding' },
+        ]
+      : []),
   ];
 
   const study: Row[] = [

@@ -1,5 +1,6 @@
 import React from 'react';
 import { useLocation } from 'react-router-dom';
+import Danfe from '@/components/common/Danfe';
 import { useApp } from '@/context/AppContext';
 import { PRACTICE_HUB_HREF } from './mobileNav';
 
@@ -29,12 +30,8 @@ export default function MobileCoachButton() {
         activeTutorialVideo ? 'max-sm:bottom-[calc(var(--mobile-nav-h,0px)+8.25rem)]' : ''
       }`}
     >
-      <img
-        src="/danfe.svg"
-        alt=""
-        width={52}
-        height={72}
-        className="h-[72px] w-[52px] object-contain drop-shadow-[0_6px_10px_rgba(15,23,42,0.28)]"
+      <Danfe
+        className="h-[72px] w-[52px] drop-shadow-[0_6px_10px_rgba(15,23,42,0.28)]"
       />
     </button>
   );
