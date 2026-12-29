@@ -28,6 +28,8 @@ interface AdminUser {
   /** TCF_CANADA or TEF_CANADA; used when targetExam is FRENCH. */
   frenchTest?: string;
   xp: number;
+  /** XP earned in the "Top XP" period; only when the list is ranked by one. */
+  periodXp?: number;
   streakDays: number;
   createdAt: string;
   /** How they found Prepyo (youtube, instagram…), from onboarding; empty if not answered. */
@@ -101,6 +103,13 @@ const JOINED_OPTIONS: { value: string; label: string }[] = [
   { value: 'month', label: 'Last month' },
   { value: '3months', label: 'Last 3 months' },
 ];
+/** "Top XP" periods, as the API's ?topXp= takes them; column names the XP column while it is on. */
+const TOP_XP_OPTIONS: { value: string; label: string; column: string }[] = [
+  { value: 'day', label: 'Today', column: 'XP today' },
+  { value: 'week', label: '7 days', column: 'XP in 7 days' },
+  { value: 'month', label: '30 days', column: 'XP in 30 days' },
+  { value: 'all', label: 'Lifetime', column: 'XP' },
+];
 // Abhyas (weekly) and Taiyari (pro) are retired: not offered, and their card shows only while someone is still on one.
 const ROLES: UserRole[] = ['admin', 'suru', 'udaan'];
 
@@ -124,6 +133,7 @@ export default function AdminUsersPanel() {
   const [roleFilter, setRoleFilter] = useState<UserRole | ''>('');
   const [examFilter, setExamFilter] = useState('');
   const [joinedFilter, setJoinedFilter] = useState('');
+  const [topXp, setTopXp] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [unavailable, setUnavailable] = useState(false);
@@ -150,6 +160,7 @@ export default function AdminUsersPanel() {
       // The API takes the French test itself (TCF_CANADA) for French.
       if (examFilter) params.set('exam', examFilter.replace('FRENCH:', ''));
       if (joinedFilter) params.set('joined', joinedFilter);
+      if (topXp) params.set('topXp', topXp);
 
       const data = await api.get<UsersResponse>(`/admin/users?${params}`);
       setUsers(data.users ?? []);
@@ -170,7 +181,7 @@ export default function AdminUsersPanel() {
     } finally {
       setLoading(false);
     }
-  }, [offset, query, roleFilter, examFilter, joinedFilter]);
+  }, [offset, query, roleFilter, examFilter, joinedFilter, topXp]);
 
   useEffect(() => {
     load();
@@ -236,7 +247,13 @@ export default function AdminUsersPanel() {
     setJoinedFilter(joined);
   };
 
-  const filtered = Boolean(query || roleFilter || examFilter || joinedFilter);
+  // Pressing the period that is on goes back to newest first.
+  const pickTopXp = (period: string) => {
+    setOffset(0);
+    setTopXp(period === topXp ? '' : period);
+  };
+
+  const filtered = Boolean(query || roleFilter || examFilter || joinedFilter || topXp);
   const clearFilters = () => {
     setOffset(0);
     setSearch('');
@@ -244,6 +261,7 @@ export default function AdminUsersPanel() {
     setRoleFilter('');
     setExamFilter('');
     setJoinedFilter('');
+    setTopXp('');
   };
 
   if (unavailable) {
@@ -259,8 +277,10 @@ export default function AdminUsersPanel() {
   }
 
   // A filter that is on is never hidden.
-  const segmentsShown = segmentsOpen || Boolean(examFilter || joinedFilter);
-  const columns = COLUMNS.filter(column => !hidden.includes(column));
+  const segmentsShown = segmentsOpen || Boolean(examFilter || joinedFilter || topXp);
+  // A list ranked by XP shows the XP first, where a phone has room for it.
+  const shown = COLUMNS.filter(column => !hidden.includes(column));
+  const columns = topXp ? ['XP' as const, ...shown.filter(column => column !== 'XP')] : shown;
 
   const cells = (user: AdminUser): Record<(typeof COLUMNS)[number], React.ReactNode> => ({
     Exam: <ChoiceSelect label={`Exam of ${user.name}`} value={examValue(user)} disabled={savingId === user.id} onChange={choice => changeExam(user, choice)} choices={EXAM_CHOICES} className={CELL_SELECT} />,
@@ -268,7 +288,7 @@ export default function AdminUsersPanel() {
     XP: (
       <span className="flex items-center gap-2 font-bold tabular-nums">
         <span className="flex h-6 w-6 items-center justify-center rounded-md border border-sky-500 text-sky-500"><Zap className="h-3.5 w-3.5 fill-current" aria-hidden /></span>
-        {user.xp.toLocaleString('en-US')}
+        {(user.periodXp ?? user.xp).toLocaleString('en-US')}
       </span>
     ),
     Streak: (
@@ -405,6 +425,25 @@ export default function AdminUsersPanel() {
             ))}
           </div>
 
+          <div role="group" aria-label="Top XP" className="flex w-full sm:w-auto items-center sm:gap-1 rounded-lg bg-card p-1 border border-input">
+            <span className="flex items-center gap-1 whitespace-nowrap px-1.5 text-[11px] font-bold text-foreground sm:text-xs">
+              <Zap className="h-3.5 w-3.5 fill-current text-sky-500" aria-hidden /> Top XP
+            </span>
+            {TOP_XP_OPTIONS.map(option => (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={topXp === option.value}
+                onClick={() => pickTopXp(option.value)}
+                className={`flex-auto whitespace-nowrap rounded-md px-1.5 py-1.5 text-[11px] sm:px-3 sm:py-1 sm:text-xs font-semibold transition-colors ${
+                  topXp === option.value ? 'bg-primary text-primary-foreground' : 'text-foreground/70 hover:bg-muted'
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+
           {filtered && (
             <button
               type="button"
@@ -431,7 +470,9 @@ export default function AdminUsersPanel() {
                   User
                 </th>
                 {columns.map(column => (
-                  <th key={column} className="relative py-3 px-3 before:absolute before:inset-y-1.5 before:left-0 before:w-px before:bg-slate-400/60">{column}</th>
+                  <th key={column} className="relative py-3 px-3 before:absolute before:inset-y-1.5 before:left-0 before:w-px before:bg-slate-400/60">
+                    {column === 'XP' ? TOP_XP_OPTIONS.find(option => option.value === topXp)?.column ?? column : column}
+                  </th>
                 ))}
               </tr>
             </thead>

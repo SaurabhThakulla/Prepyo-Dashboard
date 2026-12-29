@@ -85,7 +85,7 @@ export default function DashboardPage() {
         )}
         <div className="relative">
           <h1 className="font-display text-2xl sm:text-3xl font-black tracking-tight">
-            {isCds ? 'Jai Hind' : 'Namaste'}, {userName}
+            {isCds ? 'Jai Hind' : activeExam === 'FRENCH' ? 'Bonjour' : 'Namaste'}, {userName}
           </h1>
           <p className={`text-sm mt-1.5 font-medium ${isCds ? 'text-[#000080]/80 dark:text-white/75' : 'text-white/75'}`}>
             {user ? planHeadline(user) : `Preparing for ${examDisplayName}`}
