@@ -5,7 +5,7 @@ import { splitChoices } from './EnglishVersion';
 /** The stored text keeps the English labels, so it splits as the English does. */
 const LABELS: Record<string, string> = {
   Text: 'पाठ', Question: 'प्रश्न', Choices: 'विकल्पहरू', Audio: 'अडियो', Picture: 'चित्र', Photo: 'फोटो', Scene: 'दृश्य',
-  Man: 'पुरुष', Woman: 'महिला', Worker: 'कामदार', Teacher: 'शिक्षक',
+  Pieces: 'टुक्राहरू', Man: 'पुरुष', Woman: 'महिला', Worker: 'कामदार', Teacher: 'शिक्षक',
 };
 
 /** Nepali ends a sentence with "।"; the text is stored with "." for the same splitting. */
