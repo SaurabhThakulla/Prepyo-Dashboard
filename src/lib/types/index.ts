@@ -73,8 +73,8 @@ export const ROLE_LABELS: Record<UserRole, string> = {
 /** Tiers that can actually be bought — 'free' is the default, not a purchase. */
 export type PaidTier = Exclude<SubscriptionTier, 'free'>;
 
-/** IELTS and PTE full mocks bought on their own. A pack is never a learner's plan. */
-export type MockPackId = 'mocks_5' | 'mocks_10' | 'mocks_25';
+/** Full mocks bought on their own: IELTS and PTE, or TCF/TEF. A pack is never a learner's plan. */
+export type MockPackId = 'mocks_5' | 'mocks_10' | 'mocks_25' | 'french_mocks_5' | 'french_mocks_10' | 'french_mocks_25';
 
 export const ALL_SKILLS: SkillType[] = ['speaking', 'writing', 'reading', 'listening'];
 
@@ -152,6 +152,8 @@ export interface SubscriptionState {
   fullMocksFromPool?: boolean;
   /** IELTS and PTE full mocks left of the packs bought, spent after the plan's own. */
   mockPackLeft?: number;
+  /** The same for the TCF/TEF packs. */
+  frenchPackLeft?: number;
 }
 
 export type AIGradingsPeriod = 'day' | 'plan' | 'month';

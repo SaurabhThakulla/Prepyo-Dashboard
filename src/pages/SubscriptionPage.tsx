@@ -8,7 +8,7 @@ import { ExamType, isCdsSchemaExam, isInstitutionStudent, SubscriptionPlan } fro
 import { errorMessage } from '@/lib/api';
 import { useCheckoutOptions, useSubscriptionPlans } from '@/lib/hooks/useResources';
 import { paddlePriceFor, renewalNote } from '@/lib/paddle';
-import { buildSubscriptionCards, formatCardPrice, formatPlanName, formatPlanPrice, upgradeHeadlineFor } from '@/lib/subscriptions';
+import { buildSubscriptionCards, formatCardPrice, formatPlanName, formatPlanPrice, nextPrice, perDayNote, planCurrency, savingOn, upgradeHeadlineFor } from '@/lib/subscriptions';
 import QRPaymentCheckoutDialog from '@/components/subscription/QRPaymentCheckoutDialog';
 import QueuedPlansCard from '@/components/subscription/QueuedPlansCard';
 import RenewalCard from '@/components/subscription/RenewalCard';
@@ -35,9 +35,11 @@ function SubscriptionPlans() {
 
   const plansQuery = useSubscriptionPlans();
   const plans = plansQuery.data?.plans ?? [];
-  // Sold for the two exams whose full mocks are counted.
-  const mockPacks = exam === 'IELTS' || exam === 'PTE' ? (plansQuery.data?.mockPacks ?? []) : [];
-  const packLeft = user?.subscription?.mockPackLeft ?? 0;
+  // Sold for the exams whose full mocks are counted; the TCF/TEF packs are their own.
+  const mockPacks = exam === 'IELTS' || exam === 'PTE' || exam === 'FRENCH'
+    ? (plansQuery.data?.mockPacks ?? []).filter(pack => (planCurrency(pack.id) === 'CAD') === (exam === 'FRENCH'))
+    : [];
+  const packLeft = (exam === 'FRENCH' ? user?.subscription?.frenchPackLeft : user?.subscription?.mockPackLeft) ?? 0;
   const loading = plansQuery.isPending;
   const loadError = plansQuery.error
     ? errorMessage(plansQuery.error, 'Could not load plans.')
@@ -157,7 +159,12 @@ function SubscriptionPlans() {
             }`}
             aria-label="Subscription plans"
           >
-            {cards.map(({ plan, title, badge, highlight, price, per, features }) => (
+            {cards.map(({ plan, title, badge: label, highlight, price, monthly, per, features }) => {
+              const saving = savingOn(plan, monthly, paddleFor(plan));
+              const perDay = perDayNote(plan, paddleFor(plan));
+              const next = nextPrice(plan, paddleFor(plan));
+              const badge = saving ? `Save ${saving.percent}%` : label;
+              return (
               <Card
                 key={plan.id}
                 className={`relative flex flex-col rounded-2xl p-6 sm:p-7 ${highlight ? 'border-primary ring-1 ring-primary/40' : ''}`}
@@ -174,10 +181,20 @@ function SubscriptionPlans() {
                 )}
                 {/* Name, price, benefits, then the button at the bottom, level across the cards. */}
                 <h2 className="text-lg font-semibold text-foreground">{title}</h2>
-                <p className="mt-4 flex items-baseline gap-1.5">
+                <p className="mt-4 flex flex-wrap items-baseline gap-x-1.5">
+                  {saving && (
+                    <s className="relative whitespace-nowrap text-xl font-semibold text-foreground/80 no-underline before:absolute before:inset-x-0 before:top-1/2 before:h-[1.5px] before:-rotate-12 before:bg-red-600 before:content-[''] dark:before:bg-red-500"><span className="sr-only">{saving.months} months paid monthly: </span>{saving.total}</s>
+                  )}
+                  {/* The coming price; the red line below says so. A pass with a saving already has its own crossed-out total. */}
+                  {!saving && next && (
+                    <s className="relative whitespace-nowrap text-xl font-semibold text-foreground/80 no-underline before:absolute before:inset-x-0 before:top-1/2 before:h-[1.5px] before:-rotate-12 before:bg-red-600 before:content-[''] dark:before:bg-red-500"><span className="sr-only">Coming price: </span>{next}</s>
+                  )}
                   <span className="font-display text-3xl font-bold text-foreground">{priceOf(plan, price)}</span>
                   {per && <span className="text-sm text-muted-foreground">{per}</span>}
                 </p>
+                {saving && <p className="mt-1 text-xs text-muted-foreground">vs {saving.months} months paid monthly</p>}
+                {perDay && <p className="mt-1 text-xs text-muted-foreground">{perDay}</p>}
+                {next && <p className="mt-2 text-sm font-semibold text-red-700 dark:text-red-400">Goes up to {next} soon</p>}
                 <ul className="mt-5 flex-1 space-y-2.5 border-t border-border pt-5">
                   {features.map(feature => (
                     <li key={feature} className="flex items-start gap-2.5 text-sm text-muted-foreground">
@@ -202,7 +219,8 @@ function SubscriptionPlans() {
                   <p className="mt-2 text-center text-xs text-muted-foreground">{renewalNote(plan.id, checkout.data)}</p>
                 )}
               </Card>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
@@ -212,7 +230,7 @@ function SubscriptionPlans() {
           <div className="mx-auto max-w-4xl">
             <h2 id="mock-packs" className="text-lg sm:text-xl font-extrabold text-foreground">Only need mock tests?</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Full IELTS or PTE mocks with AI scoring. Pay once, no expiry. They are used after the mocks in your plan.
+              Full {isFrench ? 'TCF or TEF Canada' : 'IELTS or PTE'} mocks with AI scoring. Pay once, no expiry. They are used after the mocks in your plan.
               {packLeft > 0 && <strong className="font-bold text-foreground"> You have {packLeft} left.</strong>}
             </p>
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
@@ -222,15 +240,19 @@ function SubscriptionPlans() {
                   <p className="mt-2 font-display text-3xl font-black text-foreground">{priceOf(pack, formatPlanPrice(pack, exam))}</p>
                   <p className="mt-1 text-xs font-semibold text-muted-foreground">
                     {paddleFor(pack)
-                      ? `About USD ${((pack.priceUSD ?? 0) / (pack.mockCredits || 1)).toFixed(2)} a mock`
-                      : `About NPR ${Math.round(pack.priceNPR / (pack.mockCredits || 1))} a mock`}
+                      ? `About ${isFrench ? 'CAD' : 'USD'} ${((pack.priceUSD ?? 0) / (pack.mockCredits || 1)).toFixed(2)} a mock`
+                      : isFrench
+                        ? `About CAD ${(pack.priceNPR / (pack.mockCredits || 1)).toFixed(2)} a mock`
+                        : `About NPR ${Math.round(pack.priceNPR / (pack.mockCredits || 1))} a mock`}
                   </p>
                   <button
                     type="button"
+                    // No local method takes Canadian dollars.
+                    disabled={isFrench && !paddleFor(pack)}
                     onClick={() => handleOpenCheckout(pack)}
-                    className="mt-4 w-full rounded-xl border border-primary px-4 py-2.5 text-sm font-bold text-primary transition-colors hover:bg-primary/10"
+                    className="mt-4 w-full rounded-xl border border-primary px-4 py-2.5 text-sm font-bold text-primary transition-colors hover:bg-primary/10 disabled:cursor-default disabled:border-border disabled:text-muted-foreground disabled:hover:bg-transparent"
                   >
-                    Buy {pack.mockCredits} mocks
+                    {isFrench && !paddleFor(pack) ? 'Card payment coming soon' : `Buy ${pack.mockCredits} mocks`}
                   </button>
                 </Card>
               ))}
