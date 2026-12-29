@@ -288,7 +288,7 @@ export default function MistakesPage({ embedded = false }: { embedded?: boolean 
     (analyticsError && 'status' in analyticsError && (analyticsError as { status: number }).status === 403);
 
   const isSuru = !isCds && Boolean(isForbidden || (user && !isPremiumUser(user)));
-  // The upgrade offered here: NPR 249 on EPS-TOPIK and JLPT, Premium on IELTS and PTE.
+  // The upgrade offered here: EPS-TOPIK & JLPT Premium on those two, Premium on IELTS and PTE.
   const offer = DEFAULT_PLANS.find(plan => plan.id === premiumPlanIdFor(activeExam))!;
 
   const rawMistakes = isSuru
