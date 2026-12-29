@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { rememberInstitution } from '@/lib/signOutPath';
 import { api, ApiError, SESSION_REPLACED_EVENT } from '@/lib/api';
 import SessionReplaced from '@/components/auth/SessionReplaced';
+import SignInWarning from '@/components/auth/SignInWarning';
 import '@/lib/google';
 import { ExamType, isExamType, NotificationItem, UserProfile } from '@/lib/types';
 import { PteExamVariant } from '@/lib/pteExamConfig';
@@ -116,9 +117,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   // This account signed in on another device; any request may be the one that learns it.
-  const [sessionReplaced, setSessionReplaced] = useState(false);
+  // Holds the ban message when the account is banned for it, else true.
+  const [sessionReplaced, setSessionReplaced] = useState<string | boolean>(false);
   useEffect(() => {
-    const onReplaced = () => setSessionReplaced(true);
+    const onReplaced = (event: Event) => setSessionReplaced((event as CustomEvent<string | null>).detail || true);
     window.addEventListener(SESSION_REPLACED_EVENT, onReplaced);
     return () => window.removeEventListener(SESSION_REPLACED_EVENT, onReplaced);
   }, []);
@@ -520,8 +522,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   return (
     <AppContext.Provider value={value}>
       {children}
+      {user?.signInWarnedAt && !sessionReplaced && <SignInWarning key={user.signInWarnedAt} warnedAt={user.signInWarnedAt} />}
       {sessionReplaced && (
         <SessionReplaced
+          banned={typeof sessionReplaced === 'string' ? sessionReplaced : undefined}
           onLogOut={async () => {
             await logout();
             setSessionReplaced(false);

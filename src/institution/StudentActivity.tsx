@@ -2,10 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { BookOpen, Check, ChevronDown, ChevronRight, Headphones, Layers, Loader2, Mic, SquarePen, Trophy, X } from 'lucide-react';
 import { errorMessage } from '@/lib/api';
 import { onExamScale } from '@/components/practice/ResultParts';
-import type { ExamType } from '@/lib/types';
-import { ExamCode, fetchStudentActivity, StudentActivity } from './api';
+import { cdsSetLink } from '@/cds/cdsShared';
+import { EXAM_LABELS, type ExamType } from '@/lib/types';
+import { fetchStudentActivity, LearnerBase, StudentActivity } from './api';
 import StudentAnswerDialog from './StudentAnswerDialog';
-import { examName } from './profile';
 
 type Item = StudentActivity['recent'][number];
 
@@ -52,6 +52,7 @@ const TONES = {
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const ms = (at: string) => Date.parse(at);
+const isCdsSet = (it: Item) => it.kind === 'practice' && !it.questionId && (it.exam === 'CDS' || it.exam === 'NCC');
 
 /**
  * Groups answers the way the student's own history does: a reading passage or
@@ -65,10 +66,11 @@ export function groupActivity(recent: Item[]): Entry[] {
   const single = (it: Item, i: number): Entry => ({
     key: `${it.kind}-${it.at}-${i}`,
     kind: it.kind,
-    title: it.title || it.task || 'Practice',
+    // A CDS or NCC set comes with its question type's key as the task.
+    title: it.title || (isCdsSet(it) ? cdsSetLink(it.task, 1, '').name : it.task) || 'Practice',
     exam: it.exam,
     skill: it.kind === 'mock' ? 'mock' : it.skill,
-    task: it.task,
+    task: isCdsSet(it) ? '' : it.task,
     at: it.at,
     items: [it],
     isSet: false,
@@ -115,8 +117,10 @@ export function groupActivity(recent: Item[]): Entry[] {
 /** How the entry went: a fraction from 0 to 1 when it was marked, and the text its pill shows. */
 export function outcome(e: Entry): { ratio: number | null; text: string; detail?: string } {
   if (e.kind === 'mock') {
-    const s = e.items[0].score;
-    return { ratio: null, text: s === null ? '—' : String(Math.round(s * 10) / 10) };
+    const { score: s, maxScore: max } = e.items[0];
+    const marks = (n: number) => Math.round(n * 10) / 10;
+    // Only a CDS or NCC paper comes with its full marks; other mocks are on their exam's scale.
+    return { ratio: null, text: s === null ? '—' : max ? `${marks(s)}/${marks(max)}` : String(marks(s)) };
   }
   if (e.items.length > 1) {
     const right = e.items.filter(it => it.isCorrect).length;
@@ -162,7 +166,7 @@ function byDay(entries: Entry[]) {
 const timeOf = (at: string) => new Date(at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 
 /** One student's practice by skill over the period, and everything they did in it, grouped as their history shows it. */
-export default function StudentActivityPanel({ id, days, period }: { id: string; days: number; period: string }) {
+export default function StudentActivityPanel({ id, days, period, base }: { id: string; days: number; period: string; base?: LearnerBase }) {
   const [activity, setActivity] = useState<StudentActivity | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [visible, setVisible] = useState(PAGE);
@@ -172,13 +176,13 @@ export default function StudentActivityPanel({ id, days, period }: { id: string;
     let current = true;
     setActivity(null);
     setVisible(PAGE);
-    fetchStudentActivity(id, days)
+    fetchStudentActivity(id, days, base)
       .then(data => current && (setActivity(data), setError(null)))
       .catch(err => current && setError(errorMessage(err)));
     return () => {
       current = false;
     };
-  }, [id, days]);
+  }, [id, days, base]);
 
   const entries = React.useMemo(() => (activity ? groupActivity(activity.recent) : []), [activity]);
 
@@ -220,7 +224,7 @@ export default function StudentActivityPanel({ id, days, period }: { id: string;
           </div>
         )}
       </section>
-      {opened && <StudentAnswerDialog studentId={id} item={opened} onClose={() => setOpened(null)} />}
+      {opened && <StudentAnswerDialog studentId={id} item={opened} onClose={() => setOpened(null)} base={base} />}
     </div>
   );
 }
@@ -237,7 +241,7 @@ function EntryCard({ entry: e, onOpen }: { entry: Entry; onOpen: (item: Item) =>
   const t = tone(result.ratio);
   const many = e.items.length > 1;
   const meta = [
-    e.exam && examName(e.exam as ExamCode),
+    e.exam && (EXAM_LABELS[e.exam as ExamType] ?? e.exam),
     e.kind === 'mock' ? 'Mock test' : e.skill && capital(e.skill),
     timeOf(e.at),
     many && `${e.items.length} questions`,

@@ -113,5 +113,6 @@ export function mobileTitle(pathname: string, searchParams: URLSearchParams, act
   if (pathname === '/admin') return 'Admin';
   if (pathname === '/admin/payments') return 'Plan Management';
   if (pathname === '/admin/reports') return 'Issue Reports';
+  if (pathname === '/admin/consultancies') return 'Consultancies';
   return 'Prepyo';
 }

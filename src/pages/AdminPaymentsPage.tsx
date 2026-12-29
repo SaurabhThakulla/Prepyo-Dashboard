@@ -117,7 +117,7 @@ export default function AdminPaymentsPage() {
   return (
     <div className="w-full px-4 sm:px-6 lg:px-8 py-6 space-y-5 pb-10">
       <div className="border-b border-border pb-4">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <h1 className="font-display text-2xl font-bold text-foreground">Purchase requests</h1>
           <Badge variant="destructive">Admin</Badge>
           {pendingCount > 0 && (
@@ -186,7 +186,7 @@ export default function AdminPaymentsPage() {
                 <p className="text-[11px] text-muted-foreground">{payment.userEmail}</p>
               </div>
 
-              <div className="text-right">
+              <div className="sm:text-right">
                 <div className="font-display text-lg font-black text-foreground">
                   NPR {payment.amountNpr.toLocaleString('en-US')}
                 </div>

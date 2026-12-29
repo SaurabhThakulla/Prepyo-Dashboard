@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { ClipboardList, LineChart, Loader2 } from 'lucide-react';
 import { errorMessage } from '@/lib/api';
-import { EXAM_MAX_SCORE } from '@/lib/types';
-import { ExamCode, fetchStudentProgress, StudentProgress } from './api';
-import { examName } from './profile';
+import { EXAM_LABELS, EXAM_MAX_SCORE } from '@/lib/types';
+import { ExamCode, fetchStudentProgress, LearnerBase, StudentProgress } from './api';
 
 /** A score on its exam's own scale: 6.5 / 9, 72 / 90. */
 export function scoreOutOf(exam: ExamCode, score: number): string {
@@ -98,20 +97,20 @@ function MockScores({ mocks, exam, target, max }: { mocks: Mock[]; exam: ExamCod
 }
 
 /** One student's mock scores over time and their practice in each of the last 12 weeks. */
-export default function StudentProgressPanel({ id }: { id: string }) {
+export default function StudentProgressPanel({ id, base }: { id: string; base?: LearnerBase }) {
   const [progress, setProgress] = useState<StudentProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let current = true;
     setProgress(null);
-    fetchStudentProgress(id)
+    fetchStudentProgress(id, base)
       .then(data => current && (setProgress(data), setError(null)))
       .catch(err => current && setError(errorMessage(err)));
     return () => {
       current = false;
     };
-  }, [id]);
+  }, [id, base]);
 
   if (error) return <p className="text-rose-600 dark:text-rose-400">{error}</p>;
   if (!progress) return <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />;
@@ -143,7 +142,7 @@ export default function StudentProgressPanel({ id }: { id: string }) {
     <div className="space-y-4">
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="font-display font-semibold text-foreground">Mock scores · {examName(progress.exam)}</p>
+          <p className="font-display font-semibold text-foreground">Mock scores · {EXAM_LABELS[progress.exam] ?? progress.exam}</p>
           <div className="flex flex-wrap items-center gap-2 text-muted-foreground">
             {change !== null && (
               <span className={change >= 0 ? 'font-semibold text-emerald-600 dark:text-emerald-400' : 'font-semibold text-rose-600 dark:text-rose-400'}>
@@ -155,7 +154,7 @@ export default function StudentProgressPanel({ id }: { id: string }) {
         </div>
         {mocks.length === 0 ? (
           <p className="flex items-center gap-2 rounded-lg border border-dashed border-border px-3 py-3 text-muted-foreground">
-            <ClipboardList className="h-4 w-4 shrink-0" /> No mock tests yet
+            <ClipboardList className="h-4 w-4 shrink-0" /> {['CDS', 'NCC'].includes(progress.exam) ? 'Finished papers are listed under Activity' : 'No mock tests yet'}
           </p>
         ) : (
           <MockScores mocks={mocks} exam={progress.exam} target={progress.targetScore} max={max} />

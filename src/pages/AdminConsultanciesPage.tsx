@@ -195,7 +195,7 @@ export default function AdminConsultanciesPage() {
       )}
 
       {list.length > 0 && (
-        <div className="grid gap-3 grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-3 grid-cols-2 lg:grid-cols-5 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2">
           <Stat label="Consultancies" value={String(list.length)} hint={`${list.filter(c => c.status === 'none').length} without credits yet`} />
           <Stat label="Active" value={String(list.filter(c => c.status === 'active').length)} hint={`${list.filter(c => c.status === 'expired').length} used up`} />
           <Stat
@@ -522,7 +522,7 @@ function ConsultancyDialog({
             <DeleteConsultancyDialog consultancy={c} open={deleting} onOpenChange={setDeleting} onDeleted={onDeleted} />
 
             <div className="space-y-5 px-5 py-5 sm:px-7 sm:py-6">
-              <div className="grid gap-3 grid-cols-2 lg:grid-cols-5">
+              <div className="grid gap-3 grid-cols-2 lg:grid-cols-5 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2">
                 <Stat
                   icon={Users}
                   label="Students"

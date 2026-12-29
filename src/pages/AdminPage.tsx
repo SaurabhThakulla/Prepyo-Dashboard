@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   Activity,
@@ -6,14 +6,10 @@ import {
   ArrowRight,
   BookOpen,
   Bot,
-  Building2,
   ClipboardList,
-  CreditCard,
   Gauge,
   Loader2,
   Megaphone,
-  MessageSquareWarning,
-  PlayCircle,
   RefreshCw,
   ShieldAlert,
   Sparkles,
@@ -28,11 +24,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { api, ApiError, errorMessage } from '@/lib/api';
-import { useApp } from '@/context/AppContext';
 import AdminUsersPanel from '@/components/admin/AdminUsersPanel';
 import AdminAnnouncementCard from '@/components/admin/AdminAnnouncementCard';
-
-const OnboardingFlow = lazy(() => import('@/components/onboarding/OnboardingFlow'));
 
 interface AdminMetrics {
   questions: number;
@@ -139,12 +132,6 @@ const EXAMS: { id: string; label: string; tone: Tone }[] = [
   { id: 'FRENCH', label: 'TCF / TEF', tone: 'blue' },
 ];
 
-const QUICK_LINKS: { to: string; label: string; hint: string; icon: LucideIcon }[] = [
-  { to: '/admin/payments', label: 'Plan Management', hint: 'Approve payments', icon: CreditCard },
-  { to: '/admin/reports', label: 'Issue reports', hint: 'What learners reported', icon: MessageSquareWarning },
-  { to: '/admin/consultancies', label: 'Consultancies', hint: 'Institutions & students', icon: Building2 },
-];
-
 /** Whole-number percentage, 0 when there is nothing to divide by. */
 function percent(part: number, whole: number): number {
   if (whole <= 0) return 0;
@@ -173,9 +160,7 @@ export default function AdminPage() {
   const [error, setError] = useState<string | null>(null);
   const [forbidden, setForbidden] = useState(false);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
-  const [previewingOnboarding, setPreviewingOnboarding] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
-  const { user } = useApp();
 
   // The open tab lives in the URL, so a reload or a shared link lands on it.
   const tabParam = searchParams.get('tab');
@@ -255,69 +240,10 @@ export default function AdminPage() {
   }
 
   const { metrics, usageByModel } = data;
-  const firstName = user?.name?.split(' ')[0];
 
   return (
-    <div className="w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6 pb-10">
-      {/* Banner: who you are, what this is, and the actions that apply to the whole page. */}
-      <header className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-600 p-6 sm:p-7 text-primary-foreground shadow-lg">
-        <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-24 right-40 h-56 w-56 rounded-full bg-sky-400/20 blur-2xl" />
-
-        <div className="relative flex flex-col lg:flex-row lg:items-end justify-between gap-5">
-          <div className="space-y-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide">
-              <ShieldAlert className="h-3.5 w-3.5" /> Admin · Internal
-            </span>
-            <h1 className="font-display text-2xl sm:text-3xl font-black tracking-tight">
-              {firstName ? `Welcome back, ${firstName}` : 'Admin Observability'}
-            </h1>
-            <p className="text-sm text-white/80">
-              Live numbers from the database
-              {updatedAt && <> · updated {updatedAt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</>}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              size="sm"
-              className="font-bold bg-white text-primary hover:bg-white/90"
-              disabled={refreshing}
-              onClick={refresh}
-            >
-              <RefreshCw className={`h-4 w-4 mr-1.5 ${refreshing ? 'animate-spin' : ''}`} />
-              Refresh
-            </Button>
-            <Button
-              size="sm"
-              className="font-bold bg-white/15 text-white hover:bg-white/25 border border-white/25"
-              onClick={() => setPreviewingOnboarding(true)}
-            >
-              <PlayCircle className="h-4 w-4 mr-1.5" />
-              Preview onboarding
-            </Button>
-          </div>
-        </div>
-
-        <div className="relative mt-6 grid grid-cols-3 gap-2 sm:gap-3">
-          {QUICK_LINKS.map(link => (
-            <Link
-              key={link.to}
-              to={link.to}
-              className="group flex flex-col sm:flex-row items-center sm:items-center gap-2 sm:gap-3 rounded-xl bg-white/10 border border-white/15 px-2 py-3 sm:px-4 text-center sm:text-left transition-colors hover:bg-white/20"
-            >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/20">
-                <link.icon className="h-[18px] w-[18px]" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-xs sm:text-sm font-bold leading-tight">{link.label}</span>
-                <span className="hidden sm:block text-xs text-white/70">{link.hint}</span>
-              </span>
-              <ArrowRight className="hidden sm:block h-4 w-4 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100" />
-            </Link>
-          ))}
-        </div>
-      </header>
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 pb-10">
+      <h1 className="sr-only">Admin</h1>
 
       {error && (
         <div className="flex items-center gap-2 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-sm font-medium text-amber-800 dark:text-amber-300">
@@ -326,31 +252,38 @@ export default function AdminPage() {
         </div>
       )}
 
-      {previewingOnboarding && user && (
-        <Suspense fallback={null}>
-          <OnboardingFlow user={user} preview onDone={() => setPreviewingOnboarding(false)} />
-        </Suspense>
-      )}
-
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="justify-start bg-card shadow-sm p-1.5">
-          {[
-            { value: 'overview', label: 'Overview', icon: Gauge },
-            { value: 'users', label: 'Users', icon: Users, count: metrics.totalUsers },
-            { value: 'ai', label: 'AI usage', icon: Sparkles },
-            { value: 'announcements', label: 'Announcements', icon: Megaphone },
-          ].map(item => (
-            <TabsTrigger key={item.value} value={item.value} className="gap-2 px-4 py-2 text-sm">
-              <item.icon className="h-4 w-4" />
-              {item.label}
-              {item.count !== undefined && (
-                <span className="rounded-full bg-foreground/10 px-1.5 text-[11px] font-bold tabular-nums">
-                  {item.count.toLocaleString('en-US')}
-                </span>
-              )}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+        <div className="flex items-center justify-between gap-2 sm:gap-3">
+          <TabsList className="grid flex-1 grid-cols-4 bg-card shadow-sm sm:inline-flex sm:flex-none sm:justify-start sm:p-1.5">
+            {[
+              { value: 'overview', label: 'Overview', icon: Gauge },
+              { value: 'users', label: 'Users', icon: Users, count: metrics.totalUsers },
+              { value: 'ai', label: 'AI usage', icon: Sparkles },
+              { value: 'announcements', label: 'Announcements', short: 'Announce', icon: Megaphone },
+            ].map(item => (
+              <TabsTrigger key={item.value} value={item.value} className="min-w-0 flex-col gap-1 px-1 py-1.5 text-[11px] sm:flex-row sm:gap-2 sm:px-3 sm:py-2 sm:text-sm lg:px-4">
+                <item.icon className="h-4 w-4" />
+                {item.short ? <><span className="sm:hidden">{item.short}</span><span className="hidden sm:inline">{item.label}</span></> : item.label}
+                {item.count !== undefined && (
+                  <span className="hidden rounded-full bg-foreground/10 px-1.5 text-[11px] sm:inline font-bold tabular-nums">
+                    {item.count.toLocaleString('en-US')}
+                  </span>
+                )}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          <Button
+            variant="outline"
+            size="icon"
+            className="shrink-0"
+            aria-label="Refresh numbers"
+            title={updatedAt ? `Refresh · updated ${updatedAt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}` : 'Refresh'}
+            disabled={refreshing}
+            onClick={refresh}
+          >
+            <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+          </Button>
+        </div>
 
         <TabsContent value="overview" className="mt-6 space-y-6">
           <OverviewTab metrics={metrics} questionsByExam={data.questionsByExam ?? []} onOpen={setTab} />
@@ -397,21 +330,21 @@ function Kpi({
 }) {
   const t = TONES[tone];
   return (
-    <Card className={`p-5 flex flex-col gap-3 border ${t.card}`}>
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-sm font-bold text-foreground">{label}</span>
-        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl shadow-sm ${t.icon}`}>
+    <Card className={`min-w-0 p-4 sm:p-5 flex flex-col gap-2 sm:gap-3 border ${t.card}`}>
+      <div className="flex items-start justify-between gap-2 sm:items-center sm:gap-3">
+        <span className="text-[13px] leading-snug sm:text-sm font-bold text-foreground">{label}</span>
+        <span className={`flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl shadow-sm ${t.icon}`}>
           <Icon className="h-5 w-5" />
         </span>
       </div>
-      <div className={`font-display text-4xl font-black tabular-nums ${t.text}`}>{value}</div>
+      <div className={`font-display text-3xl sm:text-4xl font-black tabular-nums ${t.text}`}>{value}</div>
       {progress !== undefined && (
         <div className="h-2 w-full overflow-hidden rounded-full bg-foreground/10">
           <div className={`h-full rounded-full ${t.bar}`} style={{ width: `${Math.min(progress, 100)}%` }} />
         </div>
       )}
-      <div className="mt-auto flex items-center justify-between gap-2">
-        <span className="text-sm text-foreground/70">{note}</span>
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        <span className="text-xs sm:text-sm text-foreground/70">{note}</span>
         {onClick && action && (
           <button
             type="button"
@@ -478,7 +411,7 @@ function OverviewTab({
 
   return (
     <>
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         <Kpi
           icon={Users}
           tone="blue"
@@ -514,16 +447,16 @@ function OverviewTab({
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-        <Card className="p-6 space-y-6 lg:col-span-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 sm:gap-6">
+        <Card className="p-4 sm:p-6 space-y-5 sm:space-y-6 lg:col-span-3">
+          <div className="flex items-center justify-between gap-3">
             <SectionTitle
               icon={BookOpen}
               title="Question bank"
               description={`Published questions across ${plural(metrics.mocks, 'mock')}`}
             />
             <div className="text-right">
-              <div className="font-display text-3xl font-black text-foreground tabular-nums">
+              <div className="font-display text-2xl sm:text-3xl font-black text-foreground tabular-nums">
                 {examTotal.toLocaleString('en-US')}
               </div>
               <div className="text-xs font-semibold uppercase tracking-wide text-foreground/60">questions</div>
@@ -543,33 +476,33 @@ function OverviewTab({
             })}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3">
             {EXAMS.map(exam => {
               const count = questionsFor(exam.id);
               const t = TONES[exam.tone];
               return (
-                <div key={exam.id} className={`rounded-xl border p-4 space-y-1 ${t.card}`}>
+                <div key={exam.id} className={`min-w-0 rounded-xl border p-3 sm:p-4 space-y-1 ${t.card}`}>
                   <div className="flex items-center gap-2 text-sm font-bold text-foreground">
                     <span className={`h-2.5 w-2.5 rounded-full ${t.bar}`} />
                     {exam.label}
                   </div>
-                  <div className={`font-display text-3xl font-black tabular-nums ${t.text}`}>
+                  <div className={`font-display text-2xl sm:text-3xl font-black tabular-nums ${t.text}`}>
                     {count.toLocaleString('en-US')}
                   </div>
-                  <div className="text-sm text-foreground/70">{percent(count, examTotal)}% of the bank</div>
+                  <div className="text-xs sm:text-sm text-foreground/70">{percent(count, examTotal)}% of the bank</div>
                 </div>
               );
             })}
           </div>
         </Card>
 
-        <Card className="p-6 space-y-5 lg:col-span-2">
+        <Card className="p-4 sm:p-6 space-y-5 lg:col-span-2">
           <SectionTitle icon={Activity} title="Learner activity" description="All-time totals" tone="green" />
           <ul className="space-y-2.5">
             {activity.map(item => {
               const t = TONES[item.tone];
               return (
-                <li key={item.label} className={`flex items-center gap-3 rounded-xl border px-4 py-3 ${t.card}`}>
+                <li key={item.label} className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 sm:px-4 sm:py-3 ${t.card}`}>
                   <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${t.icon}`}>
                     <item.icon className="h-4 w-4" />
                   </span>
@@ -608,7 +541,7 @@ const LOCAL_STAGE_STYLE = 'bg-muted text-foreground/80 border-border';
 function ModelName({ model }: { model: string }) {
   const stages = model.split('+');
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
       {stages.map((stage, index) => {
         const slash = stage.indexOf('/');
         const provider = slash > 0 ? stage.slice(0, slash) : '';
@@ -618,7 +551,7 @@ function ModelName({ model }: { model: string }) {
           <React.Fragment key={`${stage}-${index}`}>
             {index > 0 && <ArrowRight className="h-3 w-3 text-foreground/40" aria-label="then" />}
             <span
-              className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-xs font-semibold ${style}`}
+              className={`max-w-full break-all rounded-md border px-2 py-0.5 font-mono text-xs font-semibold ${style}`}
               title={stage}
             >
               {provider && <span className="opacity-70">{provider}</span>}
@@ -647,8 +580,8 @@ function AiUsageTab({ metrics, usageByModel }: { metrics: AdminMetrics; usageByM
 
   return (
     <>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className={`p-5 space-y-3 border ${TONES.amber.card}`}>
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
+        <Card className={`col-span-2 md:col-span-1 p-4 sm:p-5 space-y-3 border ${TONES.amber.card}`}>
           <div className="flex items-center justify-between">
             <span className="text-sm font-bold text-foreground">Tokens used</span>
             <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${TONES.amber.icon}`}>
@@ -692,7 +625,7 @@ function AiUsageTab({ metrics, usageByModel }: { metrics: AdminMetrics; usageByM
         />
       </div>
 
-      <Card className="p-6 space-y-5">
+      <Card className="p-4 sm:p-6 space-y-5">
         <SectionTitle
           icon={Sparkles}
           title="Usage by model"

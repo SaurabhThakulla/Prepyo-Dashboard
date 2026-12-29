@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import PracticeResultDialog from '@/components/practice/PracticeResultDialog';
 import { api } from '@/lib/api';
 import type { Evaluation, PracticeAttempt, Question } from '@/lib/types';
-import type { StudentActivity } from './api';
+import type { LearnerBase, StudentActivity } from './api';
 
 type Item = StudentActivity['recent'][number];
 
@@ -15,11 +15,13 @@ interface Answers {
 const closest = <T extends { createdAt: string }>(list: T[], at: string) =>
   [...list].sort((a, b) => Math.abs(Date.parse(a.createdAt) - Date.parse(at)) - Math.abs(Date.parse(b.createdAt) - Date.parse(at)))[0];
 
-/** A student's answer as the result card their own history shows, for the consultancy admin. */
-export default function StudentAnswerDialog({ studentId, item, onClose }: { studentId: string; item: Item; onClose: () => void }) {
+/** A student's answer as the result card their own history shows, for the consultancy or Prepyo admin. */
+export default function StudentAnswerDialog({ studentId, item, onClose, base = '/institution/students' }: { studentId: string; item: Item; onClose: () => void; base?: LearnerBase }) {
+  // The privacy page keeps recordings to the learner, so the Prepyo admin gets no player.
+  const canListen = base === '/institution/students';
   const answers = useQuery({
     queryKey: ['institution-student-answers', studentId, item.questionId],
-    queryFn: () => api.get<Answers>(`/institution/students/${studentId}/answers/${encodeURIComponent(item.questionId ?? '')}`),
+    queryFn: () => api.get<Answers>(`${base}/${studentId}/answers/${encodeURIComponent(item.questionId ?? '')}`),
     staleTime: 60_000,
     retry: false,
   });
@@ -32,11 +34,12 @@ export default function StudentAnswerDialog({ studentId, item, onClose }: { stud
   // A spoken or written answer's full marking (and recording) is its AI evaluation.
   const rated = (item.skill === 'speaking' || item.skill === 'writing') && evaluations.length > 0;
   const attempt = !rated && attempts.length ? closest(attempts, item.at) : undefined;
-  const evaluation = !attempt && evaluations.length ? closest(evaluations, item.at) : undefined;
+  const found = !attempt && evaluations.length ? closest(evaluations, item.at) : undefined;
+  const evaluation = found && !canListen ? { ...found, hasRecording: false } : found;
   return (
     <PracticeResultDialog
       title={`${item.title || item.task || 'Answer'} · ${new Date(item.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`}
-      description="How your student's answer was marked, with the right answer."
+      description="How this answer was marked, with the right answer."
       result={{ attempt, evaluation, review, xpAwarded: 0 }}
       recording={null}
       coach={false}

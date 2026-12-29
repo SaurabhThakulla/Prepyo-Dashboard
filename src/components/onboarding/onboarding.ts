@@ -1,4 +1,4 @@
-import { EXAM_LABELS, ExamType, SkillType, UserProfile, isAdmin, isInstitutionStudent, frenchTestLabel, japaneseTest } from '@/lib/types';
+import { isCdsSchemaExam, EXAM_LABELS, ExamType, SkillType, UserProfile, isAdmin, isInstitutionStudent, frenchTestLabel, japaneseTest } from '@/lib/types';
 
 export type StudyGoal = NonNullable<UserProfile['studyGoal']>;
 export type Destination = NonNullable<UserProfile['destination']>;
@@ -190,7 +190,8 @@ export function planHeadline(user: UserProfile): string {
   const place = user.destination && user.destination !== 'other' ? destinationLabel(user.destination) : undefined;
   const parts = [`Aiming for ${exam}${target}`];
 
-  if (user.studyGoal && user.studyGoal !== 'other') {
+  // CDS and NCC are never asked for a goal; older accounts were all given "work".
+  if (user.studyGoal && user.studyGoal !== 'other' && !isCdsSchemaExam(user.targetExam)) {
     const goal = goalLabel(user.studyGoal);
     parts.push(place ? `${goal} in ${place}` : goal!);
   } else if (place) {

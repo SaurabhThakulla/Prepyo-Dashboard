@@ -1,6 +1,5 @@
 import React, { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import * as SheetPrimitive from '@radix-ui/react-dialog';
 import {
   Activity,
   AlertTriangle,
@@ -28,7 +27,6 @@ import {
   UserPlus,
   Users,
   Wallet,
-  X,
   Zap,
   CalendarClock,
 } from 'lucide-react';
@@ -38,7 +36,7 @@ import { Card } from '@/components/ui/card';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, dialogBand } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { TabsContent } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/toast';
 import { errorMessage } from '@/lib/api';
 import { formatExamDate } from '@/lib/dates';
@@ -80,7 +78,7 @@ import {
 import { EXAM_CHOICES } from './profile';
 import { LOGIN_PATH, sectionPath } from './paths';
 import { FormError } from './FormField';
-import { EXAM_TONE, FilterTabs, Kpi, TONES, useConfirm } from './ui';
+import { EXAM_TONE, FilterTabs, initialsOf, Kpi, MiniStat, ProfileDialog, TONES, UsageBox, useConfirm } from './ui';
 import StudentActivityPanel from './StudentActivity';
 import StudentProgressPanel, { scoreOutOf } from './StudentProgress';
 import { emailPaymentReceipt, rupees, today } from './FeesSection';
@@ -168,14 +166,6 @@ const activateLabel = (student: Student) => (accessEnded(student) ? 'Activate ·
 
 const isIdle = (student: Student, now: number) =>
   !student.disabled && (!student.usage.lastActiveAt || now - new Date(student.usage.lastActiveAt).getTime() > IDLE_DAYS * DAY_MS);
-
-const initialsOf = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map(word => word[0]?.toUpperCase())
-    .join('');
 
 const STATUS_TEXT = {
   none: {
@@ -948,167 +938,112 @@ function StudentSheet({
   code: string;
   actions: StudentActions;
 }) {
+  if (!student) return null;
   return (
-    <SheetPrimitive.Root open={!!student} onOpenChange={open => !open && onClose()}>
-      <SheetPrimitive.Portal>
-        <SheetPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[1px] data-[state=open]:animate-in data-[state=open]:fade-in-0" />
-        {student && (
-          <SheetPrimitive.Content className="fixed left-1/2 top-1/2 z-50 flex max-h-[88dvh] min-h-[min(30rem,88dvh)] w-[calc(100%-2rem)] max-w-4xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xl data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95">
-            {/* A soft band in the brand colour behind the student's name. */}
-            <div className="relative bg-primary px-5 pb-4 pt-5 text-primary-foreground">
-              <div className="flex items-start gap-4">
-                <span
-                  aria-hidden
-                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/15 font-display text-xl font-semibold text-primary-foreground ring-1 ring-white/25"
-                >
-                  {initialsOf(student.name) || '?'}
-                </span>
-                <div className="min-w-0 flex-1 pt-0.5">
-                  <SheetPrimitive.Title className="break-words font-display text-xl font-semibold leading-tight text-primary-foreground">{student.name}</SheetPrimitive.Title>
-                  <SheetPrimitive.Description className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-primary-foreground/80">
-                    {student.email && (
-                      <a href={`mailto:${student.email}`} className="truncate hover:text-primary-foreground hover:underline">
-                        {student.email}
-                      </a>
-                    )}
-                  </SheetPrimitive.Description>
-                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs [&>*:not(:last-child)]:bg-card">
-                    <ExamPill exam={student.exam} />
-                    <ReadinessBadge student={student} />
-                    {student.batchId && (
-                      <span className="rounded-md border border-border bg-card/70 px-2 py-0.5 text-muted-foreground">
-                        {batches.find(b => b.id === student.batchId)?.name}
-                      </span>
-                    )}
-                    {student.disabled && (
-                      <Badge variant="outline" className="normal-case tracking-normal border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-400">
-                        Turned off
-                      </Badge>
-                    )}
-                    <span className={`text-xs ${accessEnded(student) ? 'font-medium text-primary-foreground' : 'text-primary-foreground/80'}`}>
-                      {accessEnded(student) ? (bySubscription(student) ? 'Subscription ended: no AI marking' : 'Not activated: no AI marking') : `Activated until ${shortDate(student.accessUntil ?? null)}`}
-                    </span>
-                  </div>
-                </div>
-                <SheetPrimitive.Close className="rounded-full border border-white/30 bg-white/15 p-1.5 text-primary-foreground hover:bg-white/25">
-                  <X className="h-4 w-4" />
-                  <span className="sr-only">Close</span>
-                </SheetPrimitive.Close>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 px-5 pt-4">
-              {(
-                [
-                  { label: 'Latest mock', value: student.latestMock ? scoreOutOf(student.latestMock.exam, student.latestMock.score) : '—', icon: Trophy, tone: TONES.violet },
-                  { label: `Practice · ${period}`, value: String(student.usage.practiceAttempts), icon: Activity, tone: TONES.blue },
-                  { label: 'Last active', value: student.usage.lastActiveAt ? shortDate(student.usage.lastActiveAt) : 'Never', icon: Clock, tone: TONES.green },
-                ] as const
-              ).map(stat => (
-                <div key={stat.label} className={`rounded-xl border p-3 ${stat.tone.card}`}>
-                  <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${stat.tone.icon}`}>
-                    <stat.icon className="h-3.5 w-3.5" />
-                  </span>
-                  <p className="mt-2 font-display text-lg font-semibold tabular-nums leading-none text-foreground">{stat.value}</p>
-                  <p className="mt-1 truncate text-xs text-muted-foreground">{stat.label}</p>
-                </div>
-              ))}
-            </div>
-
-            <Tabs defaultValue="progress" className="mt-4 flex min-h-0 flex-1 flex-col">
-              <TabsList className="grid h-auto w-full shrink-0 grid-cols-4 gap-1 rounded-none border-x-0 border-y border-border bg-muted p-1 shadow-none">
-                {(
-                  [
-                    ['progress', 'Progress', LineChart],
-                    ['activity', 'Activity', Activity],
-                    ['fees', 'Fees', Wallet],
-                    ['account', 'Account', UserCog],
-                  ] as const
-                ).map(([tab, label, Icon]) => (
-                  <TabsTrigger
-                    key={tab}
-                    value={tab}
-                    className="h-11 gap-2 rounded-none border border-transparent px-2 text-sm font-medium text-muted-foreground shadow-none hover:text-foreground data-[state=active]:border-border data-[state=active]:bg-background data-[state=active]:font-semibold data-[state=active]:text-primary data-[state=active]:shadow-sm"
-                  >
-                    <Icon className="h-4 w-4" />
-                    {label}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-              <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6 pt-4 text-sm">
-                <TabsContent forceMount value="progress" className="mt-0 data-[state=inactive]:hidden">
-                  <StudentProgressPanel id={student.id} />
-                </TabsContent>
-                <TabsContent forceMount value="activity" className="mt-0 data-[state=inactive]:hidden space-y-6">
-                  <UsageSummary student={student} period={period} />
-                  <StudentActivityPanel id={student.id} days={days} period={period} />
-                </TabsContent>
-                <TabsContent value="fees" className="mt-0 space-y-3">
-                  {fee && (fee.set || fee.paidNpr > 0) ? (
-                    <div className="grid grid-cols-2 gap-2">
-                      <MiniStat label="Fee after discount" value={fee.set ? rupees(fee.totalNpr - fee.discountNpr) : 'Not set'} />
-                      <MiniStat label="Paid" value={rupees(fee.paidNpr)} />
-                      <MiniStat label="Balance" value={<FeeBalance fee={fee} />} />
-                      <MiniStat label="Due" value={fee.dueOn ? shortDate(fee.dueOn) : '—'} />
-                    </div>
-                  ) : (
-                    <p className="text-muted-foreground">No fee set for this student yet.</p>
-                  )}
-                  <Link to={sectionPath(code, 'fees')} className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline">
-                    <Wallet className="h-3.5 w-3.5" /> Record a payment or set the fee
-                  </Link>
-                </TabsContent>
-                <TabsContent value="account" className="mt-0 space-y-4">
-                  <div className="space-y-1.5">
-                    <p className="font-semibold text-foreground">Exam</p>
-                    <ExamSelect label={`Exam for ${student.name}`} value={student.exam} options={exams} disabled={actions.busy} onChange={next => actions.changeExam(student, next)} size="md" />
-                    <p className="text-muted-foreground">Switching the exam clears the student's target score.</p>
-                  </div>
-                  {batches.length > 0 && (
-                    <div className="space-y-1.5">
-                      <p className="font-semibold text-foreground">Batch</p>
-                      <BatchSelect
-                        label={`Batch for ${student.name}`}
-                        value={student.batchId ?? ''}
-                        batches={batches}
-                        disabled={actions.busy}
-                        onChange={next => actions.changeBatch(student, next)}
-                        allLabel="No batch"
-                        size="md"
-                      />
-                    </div>
-                  )}
-                  <div className="flex flex-wrap gap-2 border-t border-border pt-4">
-                    <Button type="button" variant="outline" size="sm" disabled={actions.busy} onClick={() => void actions.reset(student)} className="rounded-xl text-xs font-medium">
-                      <KeyRound className="mr-1.5 h-3.5 w-3.5" /> New password
-                    </Button>
-                    {!bySubscription(student) && (
-                      <Button type="button" size="sm" disabled={actions.busy} onClick={() => actions.activate(student)} className="rounded-xl text-xs font-medium">
-                        <Zap className="mr-1.5 h-3.5 w-3.5" /> {activateLabel(student)}
-                      </Button>
-                    )}
-                    <Button type="button" variant="outline" size="sm" disabled={actions.busy} onClick={() => actions.toggleDisabled(student)} className="rounded-xl text-xs font-medium">
-                      {student.disabled ? <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> : <Ban className="mr-1.5 h-3.5 w-3.5" />}
-                      {student.disabled ? 'Turn on' : 'Turn off'}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={actions.busy}
-                      onClick={() => actions.remove(student)}
-                      className="rounded-xl border-rose-500/30 text-xs font-medium text-rose-600 dark:text-rose-400"
-                    >
-                      <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Remove
-                    </Button>
-                  </div>
-                </TabsContent>
-              </div>
-            </Tabs>
-          </SheetPrimitive.Content>
+    <ProfileDialog
+      open
+      onClose={onClose}
+      name={student.name}
+      email={student.email}
+      pills={
+        <>
+          <ExamPill exam={student.exam} />
+          <ReadinessBadge student={student} />
+          {student.batchId && (
+            <span className="rounded-md border border-border bg-card/70 px-2 py-0.5 text-muted-foreground">
+              {batches.find(b => b.id === student.batchId)?.name}
+            </span>
+          )}
+          {student.disabled && (
+            <Badge variant="outline" className="normal-case tracking-normal border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-400">
+              Turned off
+            </Badge>
+          )}
+          <span className={`text-xs ${accessEnded(student) ? 'font-medium text-primary-foreground' : 'text-primary-foreground/80'}`}>
+            {accessEnded(student) ? (bySubscription(student) ? 'Subscription ended: no AI marking' : 'Not activated: no AI marking') : `Activated until ${shortDate(student.accessUntil ?? null)}`}
+          </span>
+        </>
+      }
+      stats={[
+        { label: 'Latest mock', value: student.latestMock ? scoreOutOf(student.latestMock.exam, student.latestMock.score) : '—', icon: Trophy, tone: TONES.violet },
+        { label: `Practice · ${period}`, value: String(student.usage.practiceAttempts), icon: Activity, tone: TONES.blue },
+        { label: 'Last active', value: student.usage.lastActiveAt ? shortDate(student.usage.lastActiveAt) : 'Never', icon: Clock, tone: TONES.green },
+      ]}
+      tabs={[
+        ['progress', 'Progress', LineChart],
+        ['activity', 'Activity', Activity],
+        ['fees', 'Fees', Wallet],
+        ['account', 'Account', UserCog],
+      ]}
+    >
+      <TabsContent forceMount value="progress" className="mt-0 data-[state=inactive]:hidden">
+        <StudentProgressPanel id={student.id} />
+      </TabsContent>
+      <TabsContent forceMount value="activity" className="mt-0 data-[state=inactive]:hidden space-y-6">
+        <UsageSummary student={student} period={period} />
+        <StudentActivityPanel id={student.id} days={days} period={period} />
+      </TabsContent>
+      <TabsContent value="fees" className="mt-0 space-y-3">
+        {fee && (fee.set || fee.paidNpr > 0) ? (
+          <div className="grid grid-cols-2 gap-2">
+            <MiniStat label="Fee after discount" value={fee.set ? rupees(fee.totalNpr - fee.discountNpr) : 'Not set'} />
+            <MiniStat label="Paid" value={rupees(fee.paidNpr)} />
+            <MiniStat label="Balance" value={<FeeBalance fee={fee} />} />
+            <MiniStat label="Due" value={fee.dueOn ? shortDate(fee.dueOn) : '—'} />
+          </div>
+        ) : (
+          <p className="text-muted-foreground">No fee set for this student yet.</p>
         )}
-      </SheetPrimitive.Portal>
-    </SheetPrimitive.Root>
+        <Link to={sectionPath(code, 'fees')} className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline">
+          <Wallet className="h-3.5 w-3.5" /> Record a payment or set the fee
+        </Link>
+      </TabsContent>
+      <TabsContent value="account" className="mt-0 space-y-4">
+        <div className="space-y-1.5">
+          <p className="font-semibold text-foreground">Exam</p>
+          <ExamSelect label={`Exam for ${student.name}`} value={student.exam} options={exams} disabled={actions.busy} onChange={next => actions.changeExam(student, next)} size="md" />
+          <p className="text-muted-foreground">Switching the exam clears the student's target score.</p>
+        </div>
+        {batches.length > 0 && (
+          <div className="space-y-1.5">
+            <p className="font-semibold text-foreground">Batch</p>
+            <BatchSelect
+              label={`Batch for ${student.name}`}
+              value={student.batchId ?? ''}
+              batches={batches}
+              disabled={actions.busy}
+              onChange={next => actions.changeBatch(student, next)}
+              allLabel="No batch"
+              size="md"
+            />
+          </div>
+        )}
+        <div className="flex flex-wrap gap-2 border-t border-border pt-4">
+          <Button type="button" variant="outline" size="sm" disabled={actions.busy} onClick={() => void actions.reset(student)} className="rounded-xl text-xs font-medium">
+            <KeyRound className="mr-1.5 h-3.5 w-3.5" /> New password
+          </Button>
+          {!bySubscription(student) && (
+            <Button type="button" size="sm" disabled={actions.busy} onClick={() => actions.activate(student)} className="rounded-xl text-xs font-medium">
+              <Zap className="mr-1.5 h-3.5 w-3.5" /> {activateLabel(student)}
+            </Button>
+          )}
+          <Button type="button" variant="outline" size="sm" disabled={actions.busy} onClick={() => actions.toggleDisabled(student)} className="rounded-xl text-xs font-medium">
+            {student.disabled ? <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> : <Ban className="mr-1.5 h-3.5 w-3.5" />}
+            {student.disabled ? 'Turn on' : 'Turn off'}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={actions.busy}
+            onClick={() => actions.remove(student)}
+            className="rounded-xl border-rose-500/30 text-xs font-medium text-rose-600 dark:text-rose-400"
+          >
+            <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Remove
+          </Button>
+        </div>
+      </TabsContent>
+    </ProfileDialog>
   );
 }
 
@@ -1665,52 +1600,20 @@ function EmailDialog({ student, onSaved }: { student: Student; onSaved: () => vo
 
 /** What the student used in the period, in plain words, and how much of their AI marking is left. */
 function UsageSummary({ student, period }: { student: Student; period: string }) {
-  const used = Math.round(student.usage.aiGradingsThisMonth * 10) / 10;
-  const share = Math.min(100, (used / AI_GRADINGS_PER_MONTH) * 100);
-  const counts = [
-    { icon: Trophy, value: student.usage.mocksCompleted, label: 'Mock tests finished', tone: TONES.violet },
-    { icon: Sparkles, value: student.usage.aiEvaluations, label: 'Speaking & writing answers marked by AI', tone: TONES.blue },
-    { icon: MessageCircle, value: student.usage.tutorMessages, label: 'Questions asked to the AI tutor', tone: TONES.green },
-  ];
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-background">
-      <p className="border-b border-border px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">In the last {period}</p>
-      <div className="grid divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-        {counts.map(c => (
-          <div key={c.label} className="flex items-center gap-3 px-4 py-3">
-            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${c.tone.icon}`}>
-              <c.icon className="h-4 w-4" />
-            </span>
-            <div className="min-w-0">
-              <p className="font-display text-xl font-semibold leading-none tabular-nums text-foreground">{c.value}</p>
-              <p className="mt-1 text-xs leading-snug text-muted-foreground">{c.label}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="border-t border-border px-4 py-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-          <p className="font-medium text-foreground">AI marking allowance</p>
-          <p className="text-xs text-muted-foreground">
-            <span className="font-semibold tabular-nums text-foreground">{used.toLocaleString('en-US')}</span> of{' '}
-            {AI_GRADINGS_PER_MONTH.toLocaleString('en-US')} used
-            {student.accessUntil ? ` · resets ${formatExamDate(gradingPeriodEnd(student.accessUntil))}` : ' · not activated'}
-          </p>
-        </div>
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
-          <div className={`h-full rounded-full ${share >= 90 ? 'bg-rose-500' : share >= 70 ? 'bg-amber-500' : 'bg-emerald-500'}`} style={{ width: `${share}%` }} />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function MiniStat({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="rounded-xl border border-border bg-muted/30 px-3 py-2.5">
-      <p className="text-[11px] font-semibold text-muted-foreground">{label}</p>
-      <p className="font-display text-base font-medium tabular-nums text-foreground">{value}</p>
-    </div>
+    <UsageBox
+      title={`In the last ${period}`}
+      counts={[
+        { icon: Trophy, value: student.usage.mocksCompleted, label: 'Mock tests finished', tone: TONES.violet },
+        { icon: Sparkles, value: student.usage.aiEvaluations, label: 'Speaking & writing answers marked by AI', tone: TONES.blue },
+        { icon: MessageCircle, value: student.usage.tutorMessages, label: 'Questions asked to the AI tutor', tone: TONES.green },
+      ]}
+      gradings={{
+        used: student.usage.aiGradingsThisMonth,
+        limit: AI_GRADINGS_PER_MONTH,
+        note: student.accessUntil ? `resets ${formatExamDate(gradingPeriodEnd(student.accessUntil))}` : 'not activated',
+      }}
+    />
   );
 }
 

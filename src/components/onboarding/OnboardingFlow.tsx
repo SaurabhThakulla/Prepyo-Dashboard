@@ -441,7 +441,7 @@ export default function OnboardingFlow({
         // CDS and NCC are not asked for a target: they start on the usual one.
         ...(!language ? { targetScore: SCORE_SCALE[exam].fallback } : steps.includes('score') && score !== 'unsure' ? { targetScore: Number(score) } : {}),
         ...(language && examDate && examDate !== 'unbooked' ? { examDate } : {}),
-        ...(!language ? { studyGoal: 'work' as const } : steps.includes('goal') && studyGoal ? { studyGoal } : {}),
+        ...(steps.includes('goal') && studyGoal ? { studyGoal } : {}),
         destination: exam === 'EPS_TOPIK' ? 'south-korea' : exam === 'JLPT' ? 'japan' : exam === 'FRENCH' ? 'canada' : 'other',
         ...(referralSource ? { referralSource } : {}),
         ...(planId ? { onboardingPlan: planId } : {}),

@@ -48,7 +48,7 @@ export default function AdminAnnouncementCard() {
   };
 
   return (
-    <Card className="p-6">
+    <Card className="p-4 sm:p-6">
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
         <div className="space-y-5 lg:col-span-3">
           <div className="flex items-center gap-3">
@@ -122,7 +122,7 @@ export default function AdminAnnouncementCard() {
             </div>
           ) : (
             <div className="flex justify-end">
-              <Button type="button" disabled={!ready} onClick={() => setConfirming(true)} className="font-bold">
+              <Button type="button" disabled={!ready} onClick={() => setConfirming(true)} className="w-full font-bold sm:w-auto">
                 <Megaphone className="mr-1.5 h-4 w-4" />
                 Send to all learners
               </Button>
