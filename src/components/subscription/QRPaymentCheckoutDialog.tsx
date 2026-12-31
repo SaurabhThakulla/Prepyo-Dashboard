@@ -10,6 +10,7 @@ import { formatPlanName, planAccessDays, planCurrency } from '@/lib/subscription
 import { useToast } from '@/components/ui/toast';
 import { PAYMENT_METHODS, UPI_METHOD } from '@/lib/paymentMethods';
 import { openPaddleCheckout, paddlePriceFor } from '@/lib/paddle';
+import { trackAd } from '@/lib/metaPixel';
 import { useCheckoutOptions } from '@/lib/hooks/useResources';
 import { localPhone } from '@/lib/phone';
 import { CheckCircle2, Clock3, ImagePlus, RefreshCw, X } from 'lucide-react';
@@ -87,7 +88,10 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
       planId: selectedPlan.id,
       userId: user.id,
       email: user.email,
-      onCompleted: () => {
+      onCompleted: sale => {
+        if (!user.institution) {
+          trackAd('Purchase', { value: sale?.totals?.total, currency: sale?.currency_code }, sale?.transaction_id);
+        }
         toast.success('Payment received', 'Your purchase starts in a moment. You will get a notification here.');
         // The webhook usually lands within seconds of the overlay's success screen.
         for (const ms of [3000, 10000]) window.setTimeout(() => void refreshUser(), ms);
@@ -139,6 +143,8 @@ export default function QRPaymentCheckoutDialog({ open, onOpenChange, selectedPl
         setUpiOrder(res.order);
         setAutoPaid(true);
         setSuccess(true);
+        // The plan's price, not the amount paid: its paise identify the learner.
+        if (!user?.institution) trackAd('Purchase', { value: selectedPlan?.priceNPR, currency: 'INR' }, res.order.id);
         await refreshUser();
         onSuccess?.();
       } catch {

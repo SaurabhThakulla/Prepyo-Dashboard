@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { GoogleAuthState } from '@/lib/hooks/useGoogleAuth';
 import { useAdminLogin } from '@/lib/hooks/useAdminLogin';
 
-export default function AuthPanel({ auth }: { auth: GoogleAuthState }) {
+export default function AuthPanel({ auth, french = false }: { auth: GoogleAuthState; french?: boolean }) {
   const { buttonRef, agreeTerms, setAgreeTerms, loading, error, buttonReady, configured, blockedClick } = auth;
   const [mode, setMode] = useState<'google' | 'admin'>('google');
   const admin = useAdminLogin();
@@ -97,10 +97,12 @@ export default function AuthPanel({ auth }: { auth: GoogleAuthState }) {
     <div className="w-full max-w-md mx-auto py-6">
       <div className="space-y-1.5 mb-6">
         <h1 className="font-display text-2xl sm:text-3xl font-black text-foreground tracking-tight">
-          Sign in to Prepyo
+          {french ? 'Free TCF & TEF Canada level check' : 'Sign in to Prepyo'}
         </h1>
         <p className="text-xs sm:text-sm text-muted-foreground">
-          Continue with your Google account. If you are new, your account is created the first time you sign in.
+          {french
+            ? 'All four skills in about 45 minutes, with your NCLC estimate. Continue with Google to start, or to sign back in.'
+            : 'Continue with your Google account. If you are new, your account is created the first time you sign in.'}
         </p>
       </div>
 

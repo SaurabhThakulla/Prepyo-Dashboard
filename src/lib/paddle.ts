@@ -48,9 +48,21 @@ export function paddlePriceFor(planId: string, options?: CheckoutOptions | null,
 }
 
 // Paddle.js v2, loaded on first use. Only what we call is typed.
+interface PaddleEvent {
+  name?: string;
+  data?: PaddleSale;
+}
+
+/** The paid checkout, as Paddle reports it. `total` is in dollars, not cents. */
+export interface PaddleSale {
+  transaction_id?: string;
+  currency_code?: string;
+  totals?: { total?: number };
+}
+
 interface PaddleJS {
   Environment: { set: (env: string) => void };
-  Initialize: (opts: { token: string; eventCallback: (e: { name?: string }) => void }) => void;
+  Initialize: (opts: { token: string; eventCallback: (e: PaddleEvent) => void }) => void;
   Checkout: { open: (opts: unknown) => void };
 }
 
@@ -61,7 +73,7 @@ declare global {
 }
 
 let loading: Promise<PaddleJS> | null = null;
-let onCompleted: (() => void) | null = null;
+let onCompleted: ((sale?: PaddleSale) => void) | null = null;
 
 function loadPaddle(config: PaddleConfig): Promise<PaddleJS> {
   loading ??= new Promise<PaddleJS>((resolve, reject) => {
@@ -75,7 +87,7 @@ function loadPaddle(config: PaddleConfig): Promise<PaddleJS> {
       paddle.Initialize({
         token: config.clientToken,
         eventCallback: e => {
-          if (e.name === 'checkout.completed') onCompleted?.();
+          if (e.name === 'checkout.completed') onCompleted?.(e.data);
         },
       });
       resolve(paddle);
@@ -93,7 +105,7 @@ function loadPaddle(config: PaddleConfig): Promise<PaddleJS> {
 /** Opens Paddle's overlay. The webhook grants the plan from customData (billing/paddle.go). */
 export async function openPaddleCheckout(
   config: PaddleConfig,
-  args: { priceId: string; planId: string; userId: string; email?: string; onCompleted: () => void },
+  args: { priceId: string; planId: string; userId: string; email?: string; onCompleted: (sale?: PaddleSale) => void },
 ) {
   const paddle = await loadPaddle(config);
   onCompleted = args.onCompleted;

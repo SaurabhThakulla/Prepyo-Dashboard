@@ -96,7 +96,6 @@ function SubscriptionPlans() {
 
   return (
     <div className="w-full pt-5 sm:pt-8 pb-16 space-y-4 sm:space-y-6">
-      <RenewalCard />
       <QueuedPlansCard />
 
       <div className="px-4 sm:px-6 lg:px-8 text-center">
@@ -267,6 +266,8 @@ function SubscriptionPlans() {
           IP Geolocation by DB-IP
         </a>
       </p>
+
+      <RenewalCard />
 
       {/* QR Payment Checkout */}
       <QRPaymentCheckoutDialog

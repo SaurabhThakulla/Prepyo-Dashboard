@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, RefreshCw } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardTitle, CardDescription } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toast';
 import { useApp } from '@/context/AppContext';
 import { api, errorMessage } from '@/lib/api';
@@ -17,6 +17,14 @@ interface Renewal {
   cancelAt: string | null;
 }
 
+/** What each renewing plan gives over Basic. Must agree with its card (buildSubscriptionCards). */
+const LOSES: Record<string, string[]> = {
+  elite: ['Unlimited practice', 'Your monthly full mocks', 'AI Coach'],
+  elite_asia: ['Unlimited practice', 'Unlimited full mocks', 'Help in English'],
+  french_monthly: ['Unlimited practice', 'Your monthly full mocks', 'Help in English', 'AI Coach'],
+  french_annual: ['Unlimited practice', 'Your monthly full mocks', 'Help in English', 'AI Coach'],
+};
+
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
 /** The learner's card plan that renews by itself (billing/paddle_renewal.go): when it is charged next, and how to stop it. */
@@ -30,6 +38,8 @@ export default function RenewalCard() {
     queryKey,
     queryFn: async () => (await api.get<{ renewal: Renewal | null }>('/subscriptions/renewal')).renewal,
   });
+  // Null until the learner opens or closes it.
+  const [open, setOpen] = useState<boolean | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [cancelling, setCancelling] = useState(false);
 
@@ -40,6 +50,7 @@ export default function RenewalCard() {
     try {
       const data = await api.post<{ renewal: Renewal | null }>('/subscriptions/renewal/cancel', {});
       queryClient.setQueryData(queryKey, data.renewal);
+      setOpen(true);
       setConfirming(false);
       toast.success('Renewal cancelled', 'You will not be charged again.');
     } catch (err) {
@@ -55,36 +66,58 @@ export default function RenewalCard() {
   else if (renewal.status === 'past_due') text = 'The last payment did not go through. Update your card with the link in the email from Paddle, or cancel here.';
   else if (renewal.nextBilledAt) text = `Renews on ${day(renewal.nextBilledAt)} for ${formatCardPrice(renewal.planId, renewal.priceUSD)}, plus any tax.`;
 
+  const ends = renewal.status === 'active' && renewal.nextBilledAt ? `after ${day(renewal.nextBilledAt)}` : 'when your paid time ends';
+  const setDialog = (next: boolean) => {
+    setOpen(next);
+    if (!next) setConfirming(false);
+  };
+
   return (
-    <div className="px-3 sm:px-6 lg:px-8">
-      <Card className="mx-auto max-w-4xl p-5 space-y-3">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-2.5">
-            <RefreshCw className="w-4 h-4 text-primary mt-0.5 shrink-0" aria-hidden />
-            <div>
-              <CardTitle className="text-sm">{name}</CardTitle>
-              <CardDescription className="text-xs">{text}</CardDescription>
-            </div>
-          </div>
-          {!renewal.cancelAt && !confirming && (
-            <Button size="sm" variant="outline" onClick={() => setConfirming(true)} className="font-bold text-xs">
-              Cancel renewal
-            </Button>
+    <div className="text-center">
+      <Button size="sm" variant="link" onClick={() => setDialog(true)} className="text-[11px] font-normal text-muted-foreground">
+        Manage plan
+      </Button>
+      {/* A failed payment needs the learner, so it opens by itself. */}
+      <Dialog open={open ?? (renewal.status === 'past_due' && !renewal.cancelAt)} onOpenChange={setDialog}>
+        <DialogContent centered className="max-w-md">
+          <DialogHeader className="pr-8 text-left">
+            <DialogTitle>{confirming ? `Cancel ${name}?` : name}</DialogTitle>
+            <DialogDescription className="text-sm">
+              {confirming ? `You keep ${name} for the time you paid for. You will lose this ${ends}, and go back to Basic:` : text}
+            </DialogDescription>
+          </DialogHeader>
+          {confirming ? (
+            <>
+              <ul className="space-y-2.5 rounded-xl bg-muted/60 p-4 text-sm font-medium text-foreground">
+                {(LOSES[renewal.planId] ?? [`Everything in ${name}`]).map(item => (
+                  <li key={item} className="flex items-center gap-2.5">
+                    <X className="h-4 w-4 shrink-0 text-rose-500" aria-hidden />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+              <DialogFooter>
+                <Button variant="outline" disabled={cancelling} onClick={cancel}>
+                  {cancelling && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+                  Yes, cancel renewal
+                </Button>
+                <Button disabled={cancelling} onClick={() => setDialog(false)}>
+                  Keep my plan
+                </Button>
+              </DialogFooter>
+            </>
+          ) : (
+            <DialogFooter>
+              {!renewal.cancelAt && (
+                <Button variant="outline" onClick={() => setConfirming(true)}>
+                  Cancel renewal
+                </Button>
+              )}
+              <Button onClick={() => setDialog(false)}>Done</Button>
+            </DialogFooter>
           )}
-        </div>
-        {confirming && (
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="text-xs text-muted-foreground">Stop future payments? You keep the time you already paid for.</p>
-            <Button size="sm" disabled={cancelling} onClick={cancel} className="font-bold text-xs">
-              {cancelling && <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" />}
-              Yes, cancel renewal
-            </Button>
-            <Button size="sm" variant="outline" disabled={cancelling} onClick={() => setConfirming(false)} className="font-bold text-xs">
-              Keep renewing
-            </Button>
-          </div>
-        )}
-      </Card>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
