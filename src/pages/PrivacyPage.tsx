@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { AdConsentChoice } from '@/components/AdConsent';
 
 export default function PrivacyPage() {
   const navigate = useNavigate();
@@ -73,7 +74,7 @@ export default function PrivacyPage() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20 mb-4">
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Effective Date: 18 December 2026</span>
+            <span>Effective Date: 31 December 2026</span>
           </div>
           <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-foreground mb-4">
             Privacy Policy
@@ -251,10 +252,36 @@ export default function PrivacyPage() {
           </ul>
         </section>
 
-        {/* Section 7: Contact Us */}
-        <section id="contact" className="space-y-3">
+        {/* Section 7: Advertising. Must match what src/lib/metaPixel.ts and the landing site send. */}
+        <section id="advertising" className="space-y-3">
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2.5">
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-muted text-foreground text-xs font-mono font-bold">7</span>
+            Advertising & the Meta Pixel
+          </h2>
+          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+            We advertise on Facebook and Instagram. If you allow it, we use the Meta pixel, a tool from Meta Platforms, to see which ads bring people to Prepyo and to show our ads to people who visited us. It stays off until you choose Allow, and Prepyo works the same either way.
+          </p>
+          <ul className="list-disc pl-5 space-y-1.5 text-sm sm:text-base text-muted-foreground">
+            <li>
+              <strong>What Meta receives:</strong> the pages you open on www.prepyo.online and our sign-in page, that you created an account, and that you bought a plan by card or UPI, with its price and currency. Meta also receives your IP address, your browser type and its own cookie identifiers, and may link them to your Facebook or Instagram account.
+            </li>
+            <li>
+              <strong>What we do not send:</strong> your name, email, answers, recordings or scores. Accounts that belong to an institution are not included in sign-up or purchase events.
+            </li>
+            <li>
+              <strong>Where it goes:</strong> Meta may process this information outside your country, including in the United States, under its own privacy policy.
+            </li>
+            <li>
+              <strong>Your choice:</strong> we remember it for 6 months. You can change it here at any time.
+            </li>
+          </ul>
+          <AdConsentChoice />
+        </section>
+
+        {/* Section 8: Contact Us */}
+        <section id="contact" className="space-y-3">
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2.5">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-muted text-foreground text-xs font-mono font-bold">8</span>
             Contact Our Data Protection Team
           </h2>
           <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">

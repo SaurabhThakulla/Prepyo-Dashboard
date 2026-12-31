@@ -1,16 +1,18 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useApp } from '@/context/AppContext';
 import { useSubscriptionPlans } from '@/lib/hooks/useResources';
 import { Sun, Moon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import AuthHeroPanel from './AuthHeroPanel';
 import AuthPanel from './AuthPanel';
+import { wantsFrench } from '@/components/onboarding/onboarding';
 import { useGoogleAuth } from '@/lib/hooks/useGoogleAuth';
 
 export default function UnifiedAuth() {
   const { theme, toggleTheme } = useApp();
   const auth = useGoogleAuth();
+  const french = wantsFrench(useLocation().search);
 
   // The free plan's name and price are shown in the hero. If the endpoint is
   // down the card falls back to static copy rather than blocking sign-in.
@@ -20,7 +22,7 @@ export default function UnifiedAuth() {
 
   return (
     <div className="min-h-dvh lg:h-dvh w-full flex flex-col lg:flex-row bg-background lg:overflow-hidden">
-      <AuthHeroPanel freePlan={freePlan} />
+      <AuthHeroPanel freePlan={freePlan} french={french} />
 
       <div className="w-full lg:w-7/12 xl:w-1/2 min-h-dvh lg:h-dvh flex flex-col justify-between gap-4 p-5 sm:p-8 xl:p-10 overflow-y-auto bg-background">
         <div className="flex items-center justify-between pb-1">
@@ -50,7 +52,7 @@ export default function UnifiedAuth() {
           </div>
         </div>
 
-        <AuthPanel auth={auth} />
+        <AuthPanel auth={auth} french={french} />
 
         <div className="pt-2 text-center text-xs text-muted-foreground border-t border-border/60 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
           <span>Protected by Prepyo 256-bit encryption</span>

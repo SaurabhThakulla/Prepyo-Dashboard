@@ -8,6 +8,14 @@ export function inIndia(timeZone = Intl.DateTimeFormat().resolvedOptions().timeZ
   return timeZone === 'Asia/Kolkata' || timeZone === 'Asia/Calcutta';
 }
 
+const CANADA_ZONES =
+  /^(Canada\/.+|America\/(Toronto|Montreal|Vancouver|Edmonton|Calgary|Winnipeg|Regina|Halifax|Moncton|St_Johns|Whitehorse|Yellowknife|Iqaluit|Glace_Bay|Goose_Bay|Swift_Current|Thunder_Bay|Dawson|Dawson_Creek|Fort_Nelson|Rankin_Inlet|Inuvik|Cambridge_Bay|Resolute))$/;
+
+/** Whether sign-in should speak of TCF and TEF: the landing page's `?exam=french` links, or a browser in Canada. */
+export function wantsFrench(search: string, timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone): boolean {
+  return new URLSearchParams(search).get('exam') === 'french' || CANADA_ZONES.test(timeZone);
+}
+
 export function shouldShowOnboarding(user: UserProfile | null): boolean {
   // A consultancy sets up its students' exam itself, so they skip onboarding.
   if (!user || isAdmin(user) || isInstitutionStudent(user)) return false;

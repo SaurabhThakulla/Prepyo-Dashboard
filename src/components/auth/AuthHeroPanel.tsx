@@ -5,15 +5,15 @@ import { SubscriptionPlan } from '@/lib/types';
 import { formatPlanName } from '@/lib/subscriptions';
 import { inIndia } from '@/components/onboarding/onboarding';
 
-export default function AuthHeroPanel({ freePlan }: { freePlan: SubscriptionPlan | null }) {
+export default function AuthHeroPanel({ freePlan, french }: { freePlan: SubscriptionPlan | null; french: boolean }) {
   // India is offered UPSC CDS and NCC only.
-  const india = inIndia();
+  const india = !french && inIndia();
   return (
     <div className="hidden lg:flex lg:w-5/12 xl:w-1/2 h-screen max-h-screen relative flex-col justify-between p-8 xl:p-12 overflow-hidden bg-slate-950 text-white">
       <div className="absolute inset-0 z-0 pointer-events-none">
         <img
           src="/images/auth-hero.jpg"
-          alt={india ? 'Student preparing for CDS' : 'Student preparing for PTE and IELTS in Kathmandu'}
+          alt={french ? 'Student practising French with headphones' : india ? 'Student preparing for CDS' : 'Student preparing for a language test in Kathmandu'}
           loading="eager"
           fetchPriority="high"
           className="absolute inset-0 object-cover object-center w-full h-full brightness-[0.85]"
@@ -33,32 +33,38 @@ export default function AuthHeroPanel({ freePlan }: { freePlan: SubscriptionPlan
                 prep<span className="text-primary">yo</span>
               </span>
               <span className="text-xs font-black uppercase tracking-wider bg-primary/25 text-blue-200 px-2 py-0.5 rounded-md border border-primary/40">
-                {india ? 'IN' : 'NP'}
+                {french ? 'CA' : india ? 'IN' : 'NP'}
               </span>
             </div>
-          </div>
-
-          <div className="flex items-center gap-1.5 bg-black/60 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/20 text-xs font-semibold text-slate-200">
-            <span className="text-amber-400">★</span>
-            <span>4.9/5 • 12k+ Students</span>
           </div>
         </div>
 
         <div className="space-y-2 max-w-lg pt-2">
           <h2 className="font-display text-2xl xl:text-3xl font-black text-white leading-tight tracking-tight drop-shadow-md">
-            {india ? 'Crack CDS & NCC exams' : <>Master PTE 79+ &amp; IELTS 8.0 with AI</>}
+            {french ? 'Know your NCLC level before test day' : india ? 'Crack CDS & NCC exams' : 'One place to practise for your language test'}
           </h2>
           <p className="text-sm text-slate-300 leading-relaxed font-normal">
-            {india
+            {french
+              ? 'Practise listening, reading, writing and speaking for TCF Canada or TEF Canada, with AI marking on your writing and speaking.'
+              : india
               ? 'CDS English, General Knowledge and Elementary Maths, timed and negatively marked, plus NCC B and C certificate exam practice.'
-              : 'Nepal’s premier realistic exam simulator tuned with authentic Pearson & Cambridge scoring rubrics.'}
+              : 'PTE, IELTS, TCF, TEF, EPS-TOPIK and JLPT: practise the real question types, sit full mock tests and see what to improve.'}
           </p>
         </div>
       </div>
 
       <div className="relative z-10 space-y-3.5">
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5">
-          {india ? (
+          {french ? (
+            <HeroCard
+              icon={<Gift className="w-4 h-4" />}
+              iconClass="bg-amber-500/20 text-amber-400"
+              title="TCF & TEF Canada"
+              badge={<Badge variant="secondary" className="text-xs py-0 font-bold shrink-0">Free start</Badge>}
+              tickClass="text-primary"
+              points={['Level check with NCLC estimate', '5 practice tasks a day', '1 full mock test']}
+            />
+          ) : india ? (
             <HeroCard
               icon={<Gift className="w-4 h-4" />}
               iconClass="bg-amber-500/20 text-amber-400"
@@ -74,7 +80,7 @@ export default function AuthHeroPanel({ freePlan }: { freePlan: SubscriptionPlan
               title={formatPlanName(freePlan?.name || freePlan?.id) || 'Instant Free Starter'}
               badge={<Badge variant="secondary" className="text-xs py-0 font-bold shrink-0">NPR {freePlan?.priceNPR ?? 0}</Badge>}
               tickClass="text-primary"
-              points={freePlan?.features?.length ? freePlan.features : ['Nepali Accent AI Engine']}
+              points={freePlan?.features?.length ? freePlan.features : ['5 practice tasks a day', '1 full mock test']}
             />
           )}
           <HeroCard
@@ -88,7 +94,12 @@ export default function AuthHeroPanel({ freePlan }: { freePlan: SubscriptionPlan
         </div>
 
         <div className="flex items-center justify-between text-xs text-slate-300 px-1 font-medium">
-          {india ? (
+          {french ? (
+            <>
+              <span>🇨🇦 French practice for Canada</span>
+              <span className="text-primary font-semibold">TCF · TEF</span>
+            </>
+          ) : india ? (
             <>
               <span>🇮🇳 Defence exam practice for India</span>
               <span className="text-primary font-semibold">CDS · NCC</span>
@@ -96,7 +107,7 @@ export default function AuthHeroPanel({ freePlan }: { freePlan: SubscriptionPlan
           ) : (
             <>
               <span>🇳🇵 Kathmandu • Pokhara • Lalitpur • Chitwan</span>
-              <span className="text-primary font-semibold">Nepal Official</span>
+              <span className="text-primary font-semibold">6 language tests</span>
             </>
           )}
         </div>

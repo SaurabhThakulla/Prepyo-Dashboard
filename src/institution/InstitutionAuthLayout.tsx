@@ -67,11 +67,6 @@ export default function InstitutionAuthLayout({ title, subtitle, children }: Pro
                 </span>
               </div>
             </Link>
-
-            <div className="flex items-center gap-1.5 bg-black/60 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/20 text-xs font-semibold text-slate-200">
-              <span className="text-amber-400">★</span>
-              <span>4.9/5 • 10+ Partners</span>
-            </div>
           </div>
 
           <div className="space-y-2 max-w-lg pt-2">
@@ -110,7 +105,6 @@ export default function InstitutionAuthLayout({ title, subtitle, children }: Pro
 
           <div className="flex items-center justify-between text-xs text-slate-300 px-1 font-medium">
             <span>🇳🇵 Kathmandu • Pokhara • Lalitpur • Chitwan</span>
-            <span className="text-primary font-semibold">Nepal Official</span>
           </div>
         </div>
       </div>

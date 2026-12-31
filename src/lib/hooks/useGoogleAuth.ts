@@ -4,6 +4,7 @@ import { useApp } from '@/context/AppContext';
 import { ApiError, errorMessage } from '@/lib/api';
 import { useToast } from '@/components/ui/toast';
 import { GoogleCredentialResponse, googleClientId, loadGoogleIdentity } from '@/lib/google';
+import { isNewAccount, trackAd } from '@/lib/metaPixel';
 
 const TERMS_REQUIRED = 'Please accept the Terms of Service and Privacy Policy to continue.';
 
@@ -39,6 +40,7 @@ export function useGoogleAuth() {
       setLoading(true);
       try {
         const account = await signInWithGoogle(response.credential);
+        if (isNewAccount(account.createdAt) && !account.institution) trackAd('CompleteRegistration');
         toast.success('Signed in', `Welcome to Prepyo, ${account.name}.`);
 
         // Only same-origin redirects, so ?next= cannot bounce you off-site.
