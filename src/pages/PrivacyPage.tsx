@@ -136,7 +136,7 @@ export default function PrivacyPage() {
                 Account & Profile Information
               </div>
               <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                The verified email address on your Google account (used as your primary account identifier), the name on that account, target exam (PTE/IELTS), and target band score. Google never shares your password with us.
+                The verified email address on your Google account (used as your primary account identifier), the name on that account, target exam (PTE/IELTS), and target band score. If the link you signed up from says which post or ad it was, we save that too. Google never shares your password with us.
               </p>
             </div>
 

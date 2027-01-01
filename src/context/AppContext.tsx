@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { useQueryClient } from '@tanstack/react-query';
 import { rememberInstitution } from '@/lib/signOutPath';
 import { api, ApiError, SESSION_REPLACED_EVENT } from '@/lib/api';
+import { signupSource } from '@/lib/signupSource';
 import SessionReplaced from '@/components/auth/SessionReplaced';
 import SignInWarning from '@/components/auth/SignInWarning';
 import '@/lib/google';
@@ -322,7 +323,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [refreshUser]);
 
   const signInWithGoogle = useCallback(async (credential: string) => {
-    const data = await api.post<{ user: UserProfile }>('/auth/google', { credential });
+    const data = await api.post<{ user: UserProfile }>('/auth/google', { credential, source: signupSource() });
     applyUser(data.user);
     setLoading(false);
     // Pull the full profile in the background; the caller can navigate now.

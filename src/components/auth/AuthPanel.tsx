@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { GoogleAuthState } from '@/lib/hooks/useGoogleAuth';
 import { useAdminLogin } from '@/lib/hooks/useAdminLogin';
+import OpenInBrowser from './OpenInBrowser';
 
 export default function AuthPanel({ auth, french = false }: { auth: GoogleAuthState; french?: boolean }) {
   const { buttonRef, agreeTerms, setAgreeTerms, loading, error, buttonReady, configured, blockedClick } = auth;
@@ -105,6 +106,8 @@ export default function AuthPanel({ auth, french = false }: { auth: GoogleAuthSt
             : 'Continue with your Google account. If you are new, your account is created the first time you sign in.'}
         </p>
       </div>
+
+      <OpenInBrowser />
 
       <div className="space-y-4">
         <div className="space-y-1">

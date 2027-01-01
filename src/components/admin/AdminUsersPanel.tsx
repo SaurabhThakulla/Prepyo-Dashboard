@@ -34,6 +34,8 @@ interface AdminUser {
   createdAt: string;
   /** How they found Prepyo (youtube, instagram…), from onboarding; empty if not answered. */
   referralSource: string;
+  /** The link they signed up from, by its utm_ tags; empty if it had none. */
+  signupSource?: string;
   /** The other onboarding answers; empty when not asked or not answered. */
   studyGoal?: StudyGoal | '';
   targetScore?: number | null;
@@ -370,7 +372,7 @@ export default function AdminUsersPanel() {
                 <Input
                   value={search}
                   onChange={e => setSearch(e.target.value)}
-                  placeholder="Search name or email"
+                  placeholder="Search name, email or signup link"
                   className="h-8 pl-9 w-full rounded-[3px] md:w-64"
                 />
               </div>
@@ -733,6 +735,7 @@ function UserDialog({ user, saving, onClose, onRole, onExam }: {
         <Section title="Onboarding answers">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             <MiniStat label="Found us via" value={REFERRAL_LABELS[user.referralSource] ?? 'Not answered'} />
+            <MiniStat label="Signup link" value={user.signupSource || 'Not tracked'} />
             {onboardingAnswers(user).map(([label, answer]) => <MiniStat key={label} label={label} value={answer} />)}
           </div>
         </Section>

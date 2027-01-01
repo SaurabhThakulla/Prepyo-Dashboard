@@ -6,6 +6,9 @@ import App from './App';
 import { AppProvider } from '@/context/AppContext';
 import QueryProvider from '@/context/QueryProvider';
 import { ToastProvider } from '@/components/ui/toast';
+import { rememberSignupSource } from '@/lib/signupSource';
+
+rememberSignupSource();
 const container = document.getElementById('root');
 if (!container) throw new Error('index.html is missing #root');
 
