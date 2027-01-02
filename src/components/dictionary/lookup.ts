@@ -108,3 +108,41 @@ export async function withBase(entry: DictionaryEntry): Promise<DictionaryEntry>
 export function prefetch(word: string, lang: DictionaryLang = 'en'): void {
   lookUp(word, lang).then(entry => entry && withBase(entry), () => null).catch(() => null);
 }
+
+/** A French speaker saying a word, with the page that names the speaker and the licence. */
+export interface Recording { url: string; page: string }
+interface SoundFile { title: string; videoinfo?: { url: string; descriptionurl: string; derivatives?: { src: string; type?: string }[] }[] }
+
+const SOUNDS = 'https://fr.wiktionary.org/w/api.php?origin=*&format=json&formatversion=2&action=query&redirects=1&generator=images&gimlimit=max&prop=videoinfo&viprop=url|derivatives&titles=';
+// Said two ways in French: the recording of the common one ("is", not "east"; silent s). Checked by their sound.
+const COMMON_SOUND: Record<string, string> = { est: 'LoquaxFR-est', plus: 'LoquaxFR-plus', tous: 'WikiLucas00-tous (s muet)' };
+const recordings = new Map<string, Promise<Recording | null>>();
+
+export function pickRecording(word: string, files: SoundFile[]): Recording | null {
+  const wanted = (COMMON_SOUND[word.toLowerCase()] ?? word).toLowerCase();
+  const named = (start: string) => files.find(f => {
+    const name = f.title.replace(/^[^:]+:/, '').replace(/\.\w+$/, '').replace(/’/g, "'").toLowerCase();
+    return name.startsWith(start) && name.endsWith(`-${wanted}`);
+  });
+  // Lingua Libre's recordings say the word alone; the older "Fr-" ones may add an article.
+  const info = (named('ll-q150 (fra)-') ?? named('fr-'))?.videoinfo?.[0];
+  // MP3 only: iPhones do not play the OGG originals.
+  const url = info?.derivatives?.find(d => d.type === 'audio/mpeg')?.src;
+  return info && url ? { url, page: info.descriptionurl } : null;
+}
+
+/** A French speaker's free recording of a word (Wikimedia Commons, as French Wiktionary lists it), or null. */
+export function findRecording(word: string): Promise<Recording | null> {
+  let hit = recordings.get(word);
+  if (!hit) {
+    hit = fetch(SOUNDS + encodeURIComponent([...new Set([word.toLowerCase(), word])].join('|')))
+      .then(async res => {
+        if (!res.ok) throw new Error(`recordings ${res.status}`);
+        return pickRecording(word, ((await res.json()) as { query?: { pages?: SoundFile[] } }).query?.pages ?? []);
+      })
+      // Not remembered, so the next tap tries again.
+      .catch(() => { recordings.delete(word); return null; });
+    recordings.set(word, hit);
+  }
+  return hit;
+}

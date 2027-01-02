@@ -7,7 +7,7 @@ import { useApp } from '@/context/AppContext';
 import { hasBrowserVoice } from '@/lib/learn/speech';
 import SaveWordButton from '@/components/vocab/SaveWordButton';
 import { MAX_NOTE, sentenceAt, vocabLanguage } from '@/lib/vocab';
-import { cleanWord, lookUp, prefetch, withBase, type DictionaryEntry, type DictionaryLang } from './lookup';
+import { cleanWord, findRecording, lookUp, prefetch, withBase, type DictionaryEntry, type DictionaryLang, type Recording } from './lookup';
 
 // Places where a lookup would help in an exam, or where a word is something you type or click.
 const SKIP =
@@ -72,7 +72,7 @@ function sentenceAround(range: Range): string {
   return sentenceAt(block.textContent ?? '', before.toString().length);
 }
 
-type State = { word: string; example: string; entry?: DictionaryEntry | null; failed?: boolean };
+type State = { word: string; example: string; entry?: DictionaryEntry | null; failed?: boolean; recording?: Recording | null };
 
 // The device's own voice: free and instant.
 function speak(word: string, lang: DictionaryLang) {
@@ -90,6 +90,30 @@ function speak(word: string, lang: DictionaryLang) {
   window.speechSynthesis.speak(u);
 }
 
+let playing: HTMLAudioElement | null = null;
+let turn = 0;
+
+/** Stops any word being said or about to be; returns the new turn, so a late answer can tell it is stale. */
+function hush(): number {
+  playing?.pause();
+  playing = null;
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  return ++turn;
+}
+
+/** French in a French speaker's recording, as many devices have only an English voice; else the device's voice. */
+async function say(word: string, lang: DictionaryLang) {
+  const mine = hush();
+  const recording = lang === 'fr' ? await findRecording(word) : null;
+  if (mine !== turn) return;
+  if (!recording) return speak(word, lang);
+  playing = new Audio(recording.url);
+  playing.play().catch((e: unknown) => {
+    // A browser that refuses sound no tap started still plays it from the button.
+    if (mine === turn && (e as Error)?.name !== 'NotAllowedError') speak(word, lang);
+  });
+}
+
 /** Hover a word in a question or passage to see it marked; click (or tap) it to see what it means. */
 export default function DictionaryPopup() {
   const { pathname, search } = useLocation();
@@ -103,12 +127,14 @@ export default function DictionaryPopup() {
     if (off) return;
     const open = (word: string, example: string) => {
       setState({ word, example });
+      const mine = hush();
       // A French learner's page mixes both languages: the lookup says which voice to use.
-      if (lang === 'en') speak(word, 'en');
+      if (lang === 'en') void say(word, 'en');
+      else void findRecording(word).then(recording => setState(s => (s?.word === word ? { ...s, recording } : s)));
       const show = (entry: DictionaryEntry | null) => setState(s => (s?.word === word ? { ...s, entry } : s));
       lookUp(word, lang).then(
         entry => {
-          if (lang === 'fr') speak(word, entry?.lang ?? 'fr');
+          if (lang === 'fr' && mine === turn) void say(word, entry?.lang ?? 'fr');
           // Show the word's own meanings now; the base word's follow when they arrive.
           show(entry);
           if (entry?.baseWord) withBase(entry).then(show, () => null);
@@ -180,6 +206,7 @@ export default function DictionaryPopup() {
   useEffect(() => { if (off) setState(null); }, [off]);
   useEffect(() => { if (state) setHover(null); }, [state]);
 
+  const close = () => { hush(); setState(null); };
   const entry = state?.entry;
   const voiceLang = entry?.lang ?? lang;
   return (
@@ -192,7 +219,7 @@ export default function DictionaryPopup() {
         style={{ left: hover.left - 2, top: hover.top - 1, width: hover.width + 4, height: hover.height + 2 }}
       />
     )}
-    <Dialog open={!!state} onOpenChange={o => { if (!o) setState(null); }}>
+    <Dialog open={!!state} onOpenChange={o => { if (!o) close(); }}>
       <DialogContent data-no-dictionary className="max-w-2xl">
         <DialogTitle className="text-xl font-black text-primary">Dictionary</DialogTitle>
         <DialogDescription className="sr-only">Meaning and examples of the selected word</DialogDescription>
@@ -200,7 +227,7 @@ export default function DictionaryPopup() {
         <div className="flex items-center gap-3 border-t border-border pt-4">
           <span className="rounded-lg bg-primary/10 px-4 py-1.5 font-bold text-primary">{state?.word}</span>
           {entry?.baseWord && <span className="text-sm text-muted-foreground">from "{entry.baseWord}"</span>}
-          {(voiceLang === 'en' || hasBrowserVoice('fr')) && <button type="button" onClick={() => state && speak(state.word, voiceLang)} aria-label="Pronounce" className="rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+          {(voiceLang === 'en' || state?.recording || hasBrowserVoice('fr')) && <button type="button" onClick={() => state && void say(state.word, voiceLang)} aria-label="Pronounce" className="rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
             <Volume2 className="h-4 w-4" />
           </button>}
           {/* Only words of the learner's own exam language: an English word on a Korean page is not one to collect. */}
@@ -238,8 +265,13 @@ export default function DictionaryPopup() {
         )}
 
         <div className="flex items-center justify-between gap-3">
-          <span className="text-[11px] text-muted-foreground">From Wiktionary</span>
-          <Button variant="outline" className="rounded-full px-6" onClick={() => setState(null)}>Go Back</Button>
+          <span className="text-[11px] text-muted-foreground">
+            From Wiktionary
+            {voiceLang === 'fr' && state?.recording && (
+              <> · <a href={state.recording.page} target="_blank" rel="noreferrer" className="underline hover:text-foreground">Voice: Wikimedia Commons</a></>
+            )}
+          </span>
+          <Button variant="outline" className="rounded-full px-6" onClick={close}>Go Back</Button>
         </div>
       </DialogContent>
     </Dialog>
