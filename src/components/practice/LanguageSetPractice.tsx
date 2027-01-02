@@ -23,6 +23,7 @@ import QuestionInfoMenu from '@/components/practice/QuestionInfoMenu';
 import QuestionHeader from '@/components/practice/QuestionHeader';
 import KoreanHelp from '@/components/practice/KoreanHelp';
 import PromptAudio from '@/components/practice/PromptAudio';
+import { tellLessonNews } from '@/components/onboarding/tourSteps';
 import QuestionFigure from '@/components/practice/QuestionFigure';
 import OptionContent, { hasPictureOptions, MarkedText } from '@/components/practice/OptionContent';
 import ConversationPassage, { conversationTurns } from '@/components/practice/ConversationPassage';
@@ -324,6 +325,7 @@ export default function LanguageSetPractice({
         if (!newlyCompleted.includes(qid)) newlyCompleted.push(qid);
       }
       setResults(nextResults);
+      tellLessonNews('done');
       setCompletedIds(newlyCompleted);
       saveCompleted(activeExam, selectedSkill, typeParam, newlyCompleted);
       void queryClient.invalidateQueries({ queryKey: ['practice-history'] });
@@ -771,7 +773,7 @@ export default function LanguageSetPractice({
             })}
           </div>
 
-          <div className="sticky bottom-[calc(var(--mobile-nav-h,0px)+0.5rem)] z-20 sm:bottom-[var(--mobile-nav-h,0px)] sm:-mx-6 lg:-mx-8 sm:[&>div]:rounded-none sm:[&>div]:border-x-0 sm:[&>div]:border-b-0 sm:[&>div]:px-6 lg:[&>div]:px-8">
+          <div data-tour-foot className="sticky bottom-[calc(var(--mobile-nav-h,0px)+0.5rem)] z-20 sm:bottom-[var(--mobile-nav-h,0px)] sm:-mx-6 lg:-mx-8 sm:[&>div]:rounded-none sm:[&>div]:border-x-0 sm:[&>div]:border-b-0 sm:[&>div]:px-6 lg:[&>div]:px-8">
             <PracticeActionBar
               hideMiddleOnPhone
               middle={

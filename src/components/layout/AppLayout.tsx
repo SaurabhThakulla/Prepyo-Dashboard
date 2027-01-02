@@ -20,6 +20,7 @@ import DictionaryPopup from '@/components/dictionary/DictionaryPopup';
 const PASTE_GUARD = false;
 
 const AITutorDrawer = lazy(() => import('@/components/ai/AITutorDrawer'));
+const FrenchTour = lazy(() => import('@/components/onboarding/FrenchTour'));
 const GlobalMiniPlayer = lazy(() => import('@/components/tutorials/GlobalMiniPlayer'));
 
 const ONBOARDING_PENDING_KEY = 'prepyo_onboarding_pending';
@@ -254,6 +255,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     </div>
 
     {!locked && <DictionaryPopup />}
+
+    {/* It watches a practice task, but never comes into an exam. */}
+    {user && activeExam === 'FRENCH' && !locked && (
+      <Suspense fallback={null}>
+        <FrenchTour userId={user.id} />
+      </Suspense>
+    )}
 
     </>
   );

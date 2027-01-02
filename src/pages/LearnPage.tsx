@@ -222,6 +222,7 @@ function UnitPath({
             <li
               key={lesson.id}
               id={current ? 'learn-up-next' : undefined}
+              data-lesson={current ? lessonHref(unit.id, lesson.id) : undefined}
               style={{ bottom: spots[i].v, left: `calc(50% + ${spots[i].x.toFixed(1)}px)` }}
               className="absolute z-[1] flex -translate-x-1/2 translate-y-1/2 flex-col items-center"
             >

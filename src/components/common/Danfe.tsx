@@ -156,7 +156,7 @@ export default function Danfe({ hello = false, happy = false, talking = false, p
           </g>
 
           {[298, 382].map(cx => (
-            <g key={cx} fill="#FFB02E">
+            <g key={cx} className="dz-leg" fill="#FFB02E">
               <rect x={cx - 11} y={452} width={22} height={40} rx={11} />
               <circle cx={cx - 17} cy={503} r={11.5} />
               <circle cx={cx + 17} cy={503} r={11.5} />

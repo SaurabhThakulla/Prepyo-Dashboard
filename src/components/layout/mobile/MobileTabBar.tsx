@@ -49,6 +49,7 @@ export default function MobileTabBar() {
 
   return (
     <nav
+      data-tour-foot
       aria-label="Main"
       className={cn(
         'lg:hidden fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 mx-auto h-[3.75rem] max-w-md',
@@ -91,6 +92,7 @@ export default function MobileTabBar() {
             <li key={tab.id} className="flex">
               <Link
                 to={tab.href}
+                data-tour={`nav-${tab.id}`}
                 aria-current={active ? 'page' : undefined}
                 onClick={event => {
                   // Tapping the tab you are already on takes you to its top,

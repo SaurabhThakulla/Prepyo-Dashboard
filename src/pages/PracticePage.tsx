@@ -76,6 +76,7 @@ import ClampedPrompt from '@/components/practice/ClampedPrompt';
 import { useExclusivePanel } from '@/components/layout/sidePanels';
 import ScoringProgress from '@/components/practice/ScoringProgress';
 import { recordQuestionAttempt } from '@/lib/questionStorage';
+import { tellLessonNews } from '@/components/onboarding/tourSteps';
 import BookmarkButton from '@/components/practice/BookmarkButton';
 import QuestionInfoMenu from '@/components/practice/QuestionInfoMenu';
 
@@ -382,6 +383,9 @@ function PracticePageContent() {
   const [delivery, setDelivery] = useState<Delivery | undefined>(undefined);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<SubmitResult | null>(null);
+  useEffect(() => {
+    if (result) tellLessonNews('done');
+  }, [result]);
   // A result opens as a pop-up rather than under the answer; a button shows it again.
   const [showResult, setShowResult] = useState(false);
   useEffect(() => setShowResult(result !== null), [result]);

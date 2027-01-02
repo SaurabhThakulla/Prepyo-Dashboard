@@ -6,6 +6,7 @@ import {
   Building2,
   ChevronDown,
   ChevronRight,
+  Compass,
   CreditCard,
   Crown,
   Home,
@@ -28,6 +29,7 @@ import {
 import { useApp } from '@/context/AppContext';
 import ReportIssueDialog from '@/components/support/ReportIssueDialog';
 import { signedOutPath } from '@/lib/signOutPath';
+import { startFrenchTour } from '@/components/onboarding/tourSteps';
 import { accountLines } from '@/lib/account';
 import { examLabel, isAdmin, isInstitutionStudent, isPremiumUser, UserProfile } from '@/lib/types';
 import AnimatedLogo from './AnimatedLogo';
@@ -136,6 +138,7 @@ export default function TopNav() {
         {/* Brand, and the exam being studied */}
         <Link
           to={isAdmin(user) ? '/admin' : '/dashboard'}
+          data-tour="nav-home"
           title={user?.institution ? `${user.institution.name} Home` : 'Home'}
           className="group flex shrink-0 justify-self-start items-center gap-2.5 xl:gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-white max-w-[180px] xl:max-w-[260px] min-w-0"
         >
@@ -167,7 +170,7 @@ export default function TopNav() {
             // Learn's lessons are too many for a menu, and the word bank is one page: these tabs go straight there.
             if (section.id === 'learn' || section.id === 'vocab') {
               return (
-                <Link key={section.id} to={`/${section.id}`} aria-current={isCurrent ? 'page' : undefined} title={section.description} className={tabClass(isCurrent, false)}>
+                <Link key={section.id} to={`/${section.id}`} data-tour={`nav-${section.id}`} aria-current={isCurrent ? 'page' : undefined} title={section.description} className={tabClass(isCurrent, false)}>
                   <Icon className="h-4 w-4" />
                   <span>{section.label}</span>
                 </Link>
@@ -177,6 +180,7 @@ export default function TopNav() {
               <button
                 key={section.id}
                 type="button"
+                data-tour={`nav-${section.id}`}
                 // Opening a menu changes nothing yet, so it does not end a running task.
                 data-stay
                 onClick={() => setOpenId(isOpen ? null : section.id)}
@@ -313,6 +317,15 @@ export default function TopNav() {
                   ),
                 )}
                 <DropdownMenuSeparator className="mx-2 my-1" />
+                {activeExam === 'FRENCH' && user && !isAdmin(user) && (
+                  <DropdownMenuItem onSelect={() => startFrenchTour({ userId: user.id, then: '/dashboard' })} className={MENU_ITEM}>
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/[0.08] text-primary transition group-hover:bg-primary group-hover:text-primary-foreground dark:bg-white/[0.06] dark:text-blue-300">
+                      <Compass className="h-4 w-4" />
+                    </span>
+                    <span className="flex-1 font-medium">App tour</span>
+                    <ChevronRight className="h-4 w-4 text-muted-foreground/50 transition group-hover:translate-x-0.5 group-hover:text-primary" />
+                  </DropdownMenuItem>
+                )}
                 {/* data-stay: neither ends a running practice. */}
                 <DropdownMenuItem data-stay onSelect={() => setIsReportOpen(true)} className={MENU_ITEM}>
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/[0.08] text-primary transition group-hover:bg-primary group-hover:text-primary-foreground dark:bg-white/[0.06] dark:text-blue-300">

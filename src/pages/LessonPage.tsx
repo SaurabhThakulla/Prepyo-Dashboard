@@ -14,6 +14,7 @@ import { stopSpeech, useLearnVoice } from '@/lib/learn/speech';
 import { layoutFor, lengthFor, sceneImage } from '@/lib/learn/world';
 import { UNIT_STORY } from '@/data/learnStory';
 import { playSfx } from '@/lib/learn/sfx';
+import { tellLessonNews } from '@/components/onboarding/tourSteps';
 
 type Phase = 'answer' | 'checked';
 
@@ -108,6 +109,7 @@ function LessonRun({ unitId, lessonId }: { unitId: string; lessonId: string }) {
     if (position + 1 >= queue.length) {
       const firstTime = lessonState(progress, unit, index, course.units) !== 'done';
       setResult({ earned: finishLesson(unit.id, lesson.id, mistakes), firstTime });
+      tellLessonNews('done');
       return;
     }
     setPosition(p => p + 1);
@@ -120,6 +122,7 @@ function LessonRun({ unitId, lessonId }: { unitId: string; lessonId: string }) {
     if (exercise.kind !== 'choice' || selected === null) return;
     setPhase('checked');
     playSfx(selected === exercise.answer ? 'right' : 'wrong');
+    tellLessonNews(selected === exercise.answer ? 'right' : 'wrong');
     if (selected !== exercise.answer) {
       setMistakes(m => m + 1);
       // In a lesson a miss comes round again; in a test it only costs a life.
@@ -251,6 +254,7 @@ function LessonRun({ unitId, lessonId }: { unitId: string; lessonId: string }) {
             onDone={wrong => {
               setMistakes(m => m + wrong);
               setMatchDone(true);
+              tellLessonNews('right');
             }}
           />
         )}

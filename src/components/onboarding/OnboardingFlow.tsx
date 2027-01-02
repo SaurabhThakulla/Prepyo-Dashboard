@@ -32,6 +32,7 @@ import {
   isPaidTier,
   planAccessDays,
 } from '@/lib/subscriptions';
+import { startFrenchTour } from './tourSteps';
 import { EXAM_LABELS, ExamType, FRENCH_LEVELS, FRENCH_TESTS, FrenchLevel, FrenchTest, JLPTLevel, SubscriptionPlan, SubscriptionTier, UserProfile, frenchTestLabel, ieltsModuleOf, japaneseTest } from '@/lib/types';
 import {
   OnboardingStart,
@@ -458,8 +459,11 @@ export default function OnboardingFlow({
         );
       }
       toast.success(`You're set for ${testName}`, 'Your plan is on your dashboard.');
+      const startPath = STARTS.find(option => option.id === start)?.path ?? '/dashboard';
+      // A French learner is shown round first; the tour ends at the start they chose.
+      if (isFrench) startFrenchTour({ userId: user.id, then: startPath });
       onDone();
-      navigate(STARTS.find(option => option.id === start)?.path ?? '/dashboard');
+      navigate(isFrench ? '/dashboard' : startPath);
     } catch (err) {
       setSaveError(errorMessage(err));
     } finally {

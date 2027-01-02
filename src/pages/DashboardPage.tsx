@@ -97,7 +97,11 @@ export default function DashboardPage() {
           {(activeExam === 'EPS_TOPIK' || activeExam === 'JLPT') && <WorkFieldSelect exam={activeExam} />}
           {activeExam === 'CDS' && <CdsTrackSwitch />}
           {activeExam === 'NCC' && <NccWingSwitch />}
-          {activeExam === 'FRENCH' && <FrenchSwitch />}
+          {activeExam === 'FRENCH' && (
+            <div data-tour="french-switch" className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              <FrenchSwitch />
+            </div>
+          )}
           <ExamCountdown
             examDate={examDate}
             daysLeft={daysLeft}
@@ -109,7 +113,7 @@ export default function DashboardPage() {
       {/* Today's words, for every exam with vocab. */}
       {language && (
         <Suspense fallback={<Skeleton className="h-64 w-full rounded-2xl" />}>
-          <DailyWords key={language} language={language} home />
+          <div data-tour="daily-vocab"><DailyWords key={language} language={language} home /></div>
         </Suspense>
       )}
 
@@ -181,12 +185,16 @@ export default function DashboardPage() {
       )}
 
       {/* Full-width Current Plan Banner */}
-      <div>
+      <div data-tour="plan">
         <CurrentPlanCard user={user} aiGraded={!isCds} />
       </div>
 
       {/* French: NCLC per skill from the level check and mocks. */}
-      {activeExam === 'FRENCH' && <FrenchLevelCheckCard />}
+      {activeExam === 'FRENCH' && (
+        <div data-tour="french-level">
+          <FrenchLevelCheckCard />
+        </div>
+      )}
       {!isCds && activeExam !== 'FRENCH' && <SkillProfileCard progress={progress} />}
 
       <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-sm">
