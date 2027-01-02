@@ -72,7 +72,7 @@ const Spoken = ({ text, from = 0 }: { text: string; from?: number }) => (
   </>
 );
 
-/** Starts when onboarding (or "App tour") asks for it, for the learner who asked. */
+/** Starts when onboarding (or "Tutorial") asks for it, for the learner who asked. */
 export default function FrenchTour({ userId }: { userId: string }) {
   const [tour, setTour] = useState<PendingTour | null>(() => pendingFrenchTour(userId));
   useEffect(() => onFrenchTourStart(next => next.userId === userId && setTour(next)), [userId]);
@@ -147,7 +147,7 @@ function Tour({ tour, onEnd }: { tour: PendingTour; onEnd: () => void }) {
     setIndex(watched && !opened?.startsWith(watched) ? index + 2 * by : index + by);
   };
   const body = last && found.length < STOPS.length
-    ? `You found ${found.length} of ${STOPS.length} golden feathers. To look for the rest, open your profile and choose “App tour”.`
+    ? `You found ${found.length} of ${STOPS.length} golden feathers. To look for the rest, tap “Tutorial” on your home page.`
     : step.body;
 
   const spark = (x: number, y: number, dx: number, dy: number, size = 1, duration = 650) => {

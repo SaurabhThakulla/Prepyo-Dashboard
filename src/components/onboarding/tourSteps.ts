@@ -132,7 +132,7 @@ export const FRENCH_TOUR: TourStep[] = [
   {
     path: '/dashboard',
     title: 'You are ready. Bonne chance!',
-    body: 'You found every golden feather! To play again, open your profile and choose “App tour”.',
+    body: 'You found every golden feather! To play again, tap “Tutorial” on your home page.',
   },
 ];
 

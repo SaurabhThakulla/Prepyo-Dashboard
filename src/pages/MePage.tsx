@@ -136,7 +136,7 @@ export default function MePage() {
       trailing: <Switch on={theme === 'dark'} />,
     },
     ...(activeExam === 'FRENCH' && !admin
-      ? [{ label: 'App tour', sublabel: 'See where everything is', icon: Compass, tint: 'text-sky-600 bg-sky-500/10', onClick: () => startFrenchTour({ userId: user.id, then: '/dashboard' }) }]
+      ? [{ label: 'Tutorial', sublabel: 'See where everything is', icon: Compass, tint: 'text-sky-600 bg-sky-500/10', onClick: () => startFrenchTour({ userId: user.id, then: '/dashboard' }) }]
       : []),
     { label: 'Report an issue', sublabel: 'Something broken or wrong?', icon: Bug, tint: 'text-amber-600 bg-amber-500/10', onClick: () => setIsReportOpen(true) },
     { label: 'Terms & privacy', icon: FileText, tint: 'text-slate-600 bg-slate-500/10 dark:text-slate-300', href: '/terms' },

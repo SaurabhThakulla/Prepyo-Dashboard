@@ -8,12 +8,13 @@ import DashboardQuickTests from '@/components/dashboard/DashboardQuickTests';
 import SkillProfileCard from '@/components/dashboard/SkillProfileCard';
 import MistakesPage from '@/pages/MistakesPage';
 import { planHeadline } from '@/components/onboarding/onboarding';
+import { startFrenchTour } from '@/components/onboarding/tourSteps';
 import { useDashboardSummary } from '@/lib/hooks/useDashboardSummary';
 import { daysUntilExam, formatExamDate } from '@/lib/dates';
-import { EXAM_LABELS, isCdsSchemaExam } from '@/lib/types';
+import { EXAM_LABELS, isAdmin, isCdsSchemaExam } from '@/lib/types';
 import { vocabLanguage } from '@/lib/vocab';
 import { DashboardPageSkeleton } from '@/components/layout/PageSkeleton';
-import { BookOpen, Calculator, Globe } from 'lucide-react';
+import { BookOpen, Calculator, Compass, Globe } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import WorkFieldSelect from '@/components/dashboard/WorkFieldSelect';
 import JLPTLevelSwitch from '@/components/dashboard/JLPTLevelSwitch';
@@ -102,11 +103,23 @@ export default function DashboardPage() {
               <FrenchSwitch />
             </div>
           )}
-          <ExamCountdown
-            examDate={examDate}
-            daysLeft={daysLeft}
-            onEdit={() => setIsExamDateOpen(true)}
-          />
+          <div className="flex gap-3">
+            <ExamCountdown
+              examDate={examDate}
+              daysLeft={daysLeft}
+              onEdit={() => setIsExamDateOpen(true)}
+            />
+            {activeExam === 'FRENCH' && user && !isAdmin(user) && (
+              <button
+                type="button"
+                onClick={() => startFrenchTour({ userId: user.id, then: '/dashboard' })}
+                className="flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl bg-white px-3 text-xs font-bold text-primary shadow-sm transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:px-4"
+              >
+                <Compass className="h-4 w-4" aria-hidden />
+                Tutorial
+              </button>
+            )}
+          </div>
         </div>
       </div>
 

@@ -322,7 +322,7 @@ export default function TopNav() {
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/[0.08] text-primary transition group-hover:bg-primary group-hover:text-primary-foreground dark:bg-white/[0.06] dark:text-blue-300">
                       <Compass className="h-4 w-4" />
                     </span>
-                    <span className="flex-1 font-medium">App tour</span>
+                    <span className="flex-1 font-medium">Tutorial</span>
                     <ChevronRight className="h-4 w-4 text-muted-foreground/50 transition group-hover:translate-x-0.5 group-hover:text-primary" />
                   </DropdownMenuItem>
                 )}
